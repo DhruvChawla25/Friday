@@ -26,6 +26,24 @@ targets:
     type: application
     platform: macOS
     sources: [Friday]
+    dependencies:
+      # macOS Now Playing for any app, loaded by /usr/bin/perl (see SystemNowPlaying.swift).
+      # Built first, not linked: the step below copies it into Contents/Frameworks.
+      - target: FridayNowPlaying
+        link: false
+        embed: false
+    postBuildScripts:
+      - name: Embed Now Playing helper
+        script: |
+          set -e
+          dest="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
+          mkdir -p "$dest"
+          ditto "$BUILT_PRODUCTS_DIR/libFridayNowPlaying.dylib" "$dest/libFridayNowPlaying.dylib"
+          codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$dest/libFridayNowPlaying.dylib"
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/libFridayNowPlaying.dylib
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/libFridayNowPlaying.dylib
     entitlements:
       path: Friday/App/Friday.entitlements
       properties:
@@ -55,10 +73,12 @@ targets:
         com.apple.security.temporary-exception.mach-lookup.global-name:
           - com.dhruvchawla.friday.online
         # Apple Events, all local: Chrome (WhatsApp Web's unread number when the Mac app is
-        # missing; what YouTube tabs are playing) and Spotify (what is playing, play/pause/skip).
+        # missing; what YouTube tabs are playing), Brave (YouTube tabs) and Spotify (what is
+        # playing, play/pause/skip).
         com.apple.security.automation.apple-events: true
         com.apple.security.temporary-exception.apple-events:
           - com.google.Chrome
+          - com.brave.Browser
           - com.spotify.client
     info:
       path: Friday/App/Info.plist
@@ -66,7 +86,7 @@ targets:
         CFBundleDisplayName: Friday
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSAppleEventsUsageDescription: Friday asks Spotify and Chrome what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
+        NSAppleEventsUsageDescription: Friday asks Spotify, Chrome and Brave what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
         NSCalendarsFullAccessUsageDescription: Friday shows how many events you have left today and what is next.
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Dhruv Chawla. MIT License."
@@ -75,6 +95,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.dhruvchawla.friday
         PRODUCT_NAME: Friday
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  FridayNowPlaying:
+    type: library.dynamic
+    platform: macOS
+    sources: [FridayNowPlaying]
+    settings:
+      base:
+        PRODUCT_NAME: FridayNowPlaying
+        EXECUTABLE_PREFIX: lib
+        CLANG_ENABLE_OBJC_ARC: YES
+        SKIP_INSTALL: YES
+        OTHER_LDFLAGS: [-framework, Foundation]
 
   FridayTests:
     type: bundle.unit-test

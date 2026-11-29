@@ -26,6 +26,9 @@ xcodebuild -project Friday.xcodeproj -scheme Friday -configuration Release \
 
 # Re-sign with the stable identity, keeping the app's entitlements and flags.
 security unlock-keychain -p "$(cat "$PASSFILE")" "$KC"
+for lib in "$APP"/Contents/Frameworks/*.dylib; do
+  [ -f "$lib" ] && codesign --force --sign "$NAME" --keychain "$KC" --timestamp=none "$lib"
+done
 codesign --force --sign "$NAME" --keychain "$KC" \
   --preserve-metadata=entitlements,flags,runtime --timestamp=none "$APP"
 codesign --verify --strict "$APP"

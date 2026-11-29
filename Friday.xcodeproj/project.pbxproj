@@ -46,6 +46,7 @@
 		6C6243FFFF0223BC4E8EDA0B /* AppleScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5404F92A612ED68C12AAFB7E /* AppleScriptRunner.swift */; };
 		6F6784FDE2162DC28CE58170 /* MediaSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486782BAB8D19B308FA38AA6 /* MediaSection.swift */; };
 		74900CC21BD6F44FE6AA3D35 /* TranscriptUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE01FFF663C32512E9630BC1 /* TranscriptUsage.swift */; };
+		74D59351B342EA69444E5C46 /* FridayNowPlaying.m in Sources */ = {isa = PBXBuildFile; fileRef = 5CDE0AE8F9F85C8EBF0E920D /* FridayNowPlaying.m */; };
 		75AD49F2295A8BBF8436EADE /* WhatsAppWebFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD29A0E9194A022BAC446703 /* WhatsAppWebFallback.swift */; };
 		7628F79DA2603DA623DCF6D4 /* FridayOnlineConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F89319B5B9FAA9DEFC790D /* FridayOnlineConnector.swift */; };
 		79B7F528C9BB6D16DAF87A93 /* TabTitleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4277845D17F95101B4E307F0 /* TabTitleParser.swift */; };
@@ -82,6 +83,7 @@
 		BDE826542CF6C1A20EF0F8EA /* QuitAppSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601C0E004D40AD615319D7CF /* QuitAppSkillTests.swift */; };
 		BE786A4C9AE6031B475D72D1 /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7FD8DBCD28E3E20A6B4B20 /* MemoryStore.swift */; };
 		BF085BCFC31281AF346131F0 /* OrbPositionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00FCF4B9AA371FEFEBEBD2F8 /* OrbPositionStore.swift */; };
+		C0EDA9973EA7E91C89378379 /* SystemNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1D848EE8406F4279DD7C00 /* SystemNowPlaying.swift */; };
 		C1308CD6A77B39C7001CCB9B /* FridayOnlineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA0BD30364E6798E9843718 /* FridayOnlineProvider.swift */; };
 		C745348E2459574B990B3305 /* CalendarAccessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16CAB51DA529BEDD57CC288C /* CalendarAccessTests.swift */; };
 		C9F5733C699D437DA106C177 /* AIUsageSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29EA19B87E54AAF1C92A1ED /* AIUsageSection.swift */; };
@@ -106,6 +108,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = FC4FC60C7F3B801CCB777098;
 			remoteInfo = Friday;
+		};
+		A170684FAB9B50E1CDDD76F6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5D81125920C87ABC678B7C36 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 22CC170D56DBC8B6CDCFC579;
+			remoteInfo = FridayNowPlaying;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -147,10 +156,12 @@
 		486782BAB8D19B308FA38AA6 /* MediaSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSection.swift; sourceTree = "<group>"; };
 		49FD1CC60F198B7937659E29 /* WhatsAppWebFallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppWebFallbackTests.swift; sourceTree = "<group>"; };
 		4A99A8D5F21E5DC809B063D9 /* DashboardPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPanel.swift; sourceTree = "<group>"; };
+		4F1D848EE8406F4279DD7C00 /* SystemNowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemNowPlaying.swift; sourceTree = "<group>"; };
 		5404F92A612ED68C12AAFB7E /* AppleScriptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleScriptRunner.swift; sourceTree = "<group>"; };
 		5561C54DA7451F35932BA182 /* InstallSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallSkillTests.swift; sourceTree = "<group>"; };
 		568A4FEE52899BCBC6765174 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5AB0D307216B165DF37302F5 /* OrbController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbController.swift; sourceTree = "<group>"; };
+		5CDE0AE8F9F85C8EBF0E920D /* FridayNowPlaying.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FridayNowPlaying.m; sourceTree = "<group>"; };
 		601C0E004D40AD615319D7CF /* QuitAppSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuitAppSkillTests.swift; sourceTree = "<group>"; };
 		682F6486CAE6E9C5CCA126BE /* ClaudeStatusLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeStatusLine.swift; sourceTree = "<group>"; };
 		69531FECBEC3769B7709219B /* LogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTests.swift; sourceTree = "<group>"; };
@@ -199,6 +210,7 @@
 		E5D410E814C4AA2186B24A0F /* ScreenEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenEnvironment.swift; sourceTree = "<group>"; };
 		EC4EEC3BB30C3BD1A1925DD4 /* CaptureLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureLogic.swift; sourceTree = "<group>"; };
 		F139B9C95E542FCFF18D8B8D /* UsageFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageFormat.swift; sourceTree = "<group>"; };
+		F744670B95F2C70E0FCDC121 /* FridayNowPlaying.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = FridayNowPlaying.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		F871AAA121CEF2AF95B49076 /* FridayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FridayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F948FBCEECC0E97CFDC17AF5 /* OrbPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbPlacementTests.swift; sourceTree = "<group>"; };
 		FAABAEF55B59579C582A9309 /* ClaudeUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeUsageProvider.swift; sourceTree = "<group>"; };
@@ -225,6 +237,7 @@
 			isa = PBXGroup;
 			children = (
 				F3C99D8B127238FDB9F36D1B /* Friday */,
+				87A0ACC6DC3005A2E76860C6 /* FridayNowPlaying */,
 				86AD9412778AB6B1541918B7 /* FridayTests */,
 				4A1B4EA29D7631AC0AB91B51 /* Products */,
 			);
@@ -249,6 +262,7 @@
 			isa = PBXGroup;
 			children = (
 				39A3B17108AF73EEF30F26A1 /* Friday.app */,
+				F744670B95F2C70E0FCDC121 /* FridayNowPlaying.dylib */,
 				F871AAA121CEF2AF95B49076 /* FridayTests.xctest */,
 			);
 			name = Products;
@@ -343,6 +357,14 @@
 			path = FridayTests;
 			sourceTree = "<group>";
 		};
+		87A0ACC6DC3005A2E76860C6 /* FridayNowPlaying */ = {
+			isa = PBXGroup;
+			children = (
+				5CDE0AE8F9F85C8EBF0E920D /* FridayNowPlaying.m */,
+			);
+			path = FridayNowPlaying;
+			sourceTree = "<group>";
+		};
 		903A81F22B773994A6EFCC8B /* Media */ = {
 			isa = PBXGroup;
 			children = (
@@ -350,6 +372,7 @@
 				2BE75584C5539D707277CDEE /* MediaCenter.swift */,
 				068071984C51D109D18EF412 /* MediaItem.swift */,
 				0F957259D419A3F7A503C385 /* MediaScripts.swift */,
+				4F1D848EE8406F4279DD7C00 /* SystemNowPlaying.swift */,
 			);
 			path = Media;
 			sourceTree = "<group>";
@@ -464,16 +487,35 @@
 			productReference = F871AAA121CEF2AF95B49076 /* FridayTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		22CC170D56DBC8B6CDCFC579 /* FridayNowPlaying */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 59309A13DB078BC94C85E80C /* Build configuration list for PBXNativeTarget "FridayNowPlaying" */;
+			buildPhases = (
+				EDCCB2AE7F8312C736ECFCDB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FridayNowPlaying;
+			packageProductDependencies = (
+			);
+			productName = FridayNowPlaying;
+			productReference = F744670B95F2C70E0FCDC121 /* FridayNowPlaying.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
 		FC4FC60C7F3B801CCB777098 /* Friday */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1DB4B19F19D791157FCFA6F8 /* Build configuration list for PBXNativeTarget "Friday" */;
 			buildPhases = (
 				2CDA7FB6841E99D73B7B83F5 /* Sources */,
 				6476170FE2E6C7B2CF347570 /* Resources */,
+				EE37BE7D55FC7E08DB62048F /* Embed Now Playing helper */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				928CFCB15AE6FCAD4152684C /* PBXTargetDependency */,
 			);
 			name = Friday;
 			packageProductDependencies = (
@@ -492,6 +534,10 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					08C9231F401249A183FA0000 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					22CC170D56DBC8B6CDCFC579 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
@@ -516,6 +562,7 @@
 			projectRoot = "";
 			targets = (
 				FC4FC60C7F3B801CCB777098 /* Friday */,
+				22CC170D56DBC8B6CDCFC579 /* FridayNowPlaying */,
 				08C9231F401249A183FA0000 /* FridayTests */,
 			);
 		};
@@ -532,6 +579,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EE37BE7D55FC7E08DB62048F /* Embed Now Playing helper */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/libFridayNowPlaying.dylib",
+			);
+			name = "Embed Now Playing helper";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/libFridayNowPlaying.dylib",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\ndest=\"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\"\nmkdir -p \"$dest\"\nditto \"$BUILT_PRODUCTS_DIR/libFridayNowPlaying.dylib\" \"$dest/libFridayNowPlaying.dylib\"\ncodesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" --timestamp=none \"$dest/libFridayNowPlaying.dylib\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		11BB7D72254D4FA97D1B0BC9 /* Sources */ = {
@@ -621,6 +691,7 @@
 				B7F6C17B57BF0CE63EA14733 /* SettingsView.swift in Sources */,
 				84AF8168863A3D45566B94E9 /* Skill.swift in Sources */,
 				29407B68D8E13307BB9431AA /* SnipOverlay.swift in Sources */,
+				C0EDA9973EA7E91C89378379 /* SystemNowPlaying.swift in Sources */,
 				79B7F528C9BB6D16DAF87A93 /* TabTitleParser.swift in Sources */,
 				3D738DDBBB946E2983DE62B0 /* Theme.swift in Sources */,
 				BC5784C57C6059AF8F73FDBF /* TimeSkill.swift in Sources */,
@@ -636,6 +707,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EDCCB2AE7F8312C736ECFCDB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74D59351B342EA69444E5C46 /* FridayNowPlaying.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -643,6 +722,11 @@
 			isa = PBXTargetDependency;
 			target = FC4FC60C7F3B801CCB777098 /* Friday */;
 			targetProxy = 35D248FA3B6D6505319DDD55 /* PBXContainerItemProxy */;
+		};
+		928CFCB15AE6FCAD4152684C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 22CC170D56DBC8B6CDCFC579 /* FridayNowPlaying */;
+			targetProxy = A170684FAB9B50E1CDDD76F6 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -763,6 +847,27 @@
 			};
 			name = Debug;
 		};
+		500790530A71CD4C094A3FEE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				EXECUTABLE_PREFIX = lib;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					Foundation,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhruvchawla.FridayNowPlaying;
+				PRODUCT_NAME = FridayNowPlaying;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		AE4A6799712A9AE54BA7D52E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -850,6 +955,27 @@
 			};
 			name = Debug;
 		};
+		D77DF8DFFB0E79CF8FE0962D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COMBINE_HIDPI_IMAGES = YES;
+				EXECUTABLE_PREFIX = lib;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-framework",
+					Foundation,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhruvchawla.FridayNowPlaying;
+				PRODUCT_NAME = FridayNowPlaying;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -858,6 +984,15 @@
 			buildConfigurations = (
 				04BD9011C6015861E1D51CBA /* Debug */,
 				1B499B6394106BDFEAC7F364 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		59309A13DB078BC94C85E80C /* Build configuration list for PBXNativeTarget "FridayNowPlaying" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				500790530A71CD4C094A3FEE /* Debug */,
+				D77DF8DFFB0E79CF8FE0962D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

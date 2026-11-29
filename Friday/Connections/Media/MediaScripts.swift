@@ -55,12 +55,10 @@ enum MediaScripts {
             }
         return MediaItem(
             id: "spotify", source: .spotify, title: parts[1], subtitle: parts[2].isEmpty ? nil : parts[2],
-            state: state, controls: [.playPause, .next, .previous, .reveal])
+            state: state, controls: [.playPause, .next, .previous, .reveal], bundleID: MediaApp.spotify.bundleID)
     }
 
-    // MARK: Chrome (YouTube and YouTube Music tabs)
-
-    static let chromeID = MediaApp.chrome.bundleID
+    // MARK: Chrome and Brave (YouTube and YouTube Music tabs, every profile)
 
     /// URL prefixes of media tabs. Every other tab is skipped inside the
     /// script, so its title and URL never reach Friday.
@@ -87,15 +85,17 @@ enum MediaScripts {
         "(function(){var b=document.querySelector('ytmusic-player-bar .previous-button');if(b){b.click();return 'ok';}"
         + "var v=document.querySelector('video');if(v){v.currentTime=0;return 'ok';}return 'none';})()"
 
-    /// One line per media tab: window id, tab id, URL, title, JS result (or "!ERR <n>").
-    static var chromeRead: String {
+    /// One line per media tab in `browser`, across all its profiles' windows:
+    /// window id, tab id, URL, title, JS result (or "!ERR <n>").
+    static func browserRead(_ browser: MediaApp) -> String {
+        let bundleID = browser.bundleID
         let conditions = mediaPrefixes.map { "u starts with \"\($0)\"" }.joined(separator: " or ")
         return """
-            if application id "\(chromeID)" is not running then return ""
+            if application id "\(bundleID)" is not running then return ""
             set out to ""
             set sep to character id 9
             with timeout of 3 seconds
-                tell application id "\(chromeID)"
+                tell application id "\(bundleID)"
                     repeat with w in windows
                         set wid to id of w
                         repeat with t in tabs of w
@@ -117,12 +117,13 @@ enum MediaScripts {
             """
     }
 
-    static func chrome(_ control: MediaItem.Control, window: Int, tab: Int) -> String {
+    static func browser(_ control: MediaItem.Control, in browser: MediaApp, window: Int, tab: Int) -> String {
+        let bundleID = browser.bundleID
         let target = "tab id \(tab) of window id \(window)"
         switch control {
         case .reveal:
             return """
-                tell application id "\(chromeID)"
+                tell application id "\(bundleID)"
                     set w to window id \(window)
                     set i to 0
                     repeat with t in tabs of w
@@ -138,7 +139,7 @@ enum MediaScripts {
                 control == .playPause ? toggleJS : control == .next ? nextJS : previousJS
             return """
                 with timeout of 2 seconds
-                    tell application id "\(chromeID)" to execute \(target) javascript "\(js)"
+                    tell application id "\(bundleID)" to execute \(target) javascript "\(js)"
                 end timeout
                 """
         }
@@ -157,7 +158,7 @@ enum MediaScripts {
         var a: String?
     }
 
-    static func parseChrome(_ text: String) -> ChromeReading {
+    static func parseBrowser(_ text: String, browser: MediaApp = .chrome) -> ChromeReading {
         var items: [MediaItem] = []
         var blocked = false
         for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
@@ -189,8 +190,9 @@ enum MediaScripts {
             }
             items.append(
                 MediaItem(
-                    id: "chrome:\(window):\(tab)", source: source, title: title, subtitle: subtitle, state: state,
-                    controls: controls, chromeWindowID: window, chromeTabID: tab))
+                    id: "\(browser.bundleID):\(window):\(tab)", source: source, title: title, subtitle: subtitle,
+                    state: state, controls: controls, bundleID: browser.bundleID, browser: browser,
+                    chromeWindowID: window, chromeTabID: tab))
         }
         return ChromeReading(items: items, javaScriptBlocked: blocked)
     }
@@ -213,6 +215,69 @@ enum MediaScripts {
             break
         }
         return text.isEmpty ? "YouTube" : text
+    }
+
+    // MARK: macOS Now Playing
+
+    /// Combines what Spotify and the browser tabs report with macOS's own
+    /// Now Playing, so something always shows even without Apple Events
+    /// access or browser JavaScript:
+    /// - Spotify already read over AppleScript wins; otherwise the system item stands in for it.
+    /// - A browser's playing tab with the same title gets the system's play state,
+    ///   and system controls when JavaScript is off.
+    /// - Anything else (Safari, Apple Music, VLC, Podcasts, an unread browser…) becomes its own item.
+    static func merge(
+        spotify: MediaItem?, tabs: [MediaItem], system: SystemNowPlaying.Snapshot?, appName: (String) -> String
+    ) -> [MediaItem] {
+        var tabs = tabs
+        var extra: [MediaItem] = []
+        if let system {
+            let bundleID = system.bundleID ?? ""
+            let state: MediaItem.State = system.isPlaying ? .playing : .paused
+            let wanted = normalized(system.title)
+            if bundleID == MediaApp.spotify.bundleID {
+                if spotify == nil {
+                    extra.append(systemItem(system, source: .spotify, bundleID: bundleID))
+                }
+            } else if let index = tabs.firstIndex(where: {
+                $0.bundleID == bundleID && matches(normalized($0.title), wanted)
+            }) {
+                if tabs[index].state == .unknown { tabs[index].state = state }
+                if !tabs[index].controls.contains(.playPause) {
+                    tabs[index].controls.formUnion([.playPause, .next, .previous])
+                    tabs[index].usesSystemControls = true
+                    tabs[index].state = state
+                }
+                if tabs[index].subtitle == nil, let artist = system.artist { tabs[index].subtitle = artist }
+            } else {
+                let source: MediaItem.Source = bundleID.isEmpty ? .app("Now Playing") : .app(appName(bundleID))
+                extra.append(systemItem(system, source: source, bundleID: bundleID))
+            }
+        }
+        return sorted([spotify].compactMap(\.self) + extra + tabs)
+    }
+
+    private static func systemItem(
+        _ system: SystemNowPlaying.Snapshot, source: MediaItem.Source, bundleID: String
+    ) -> MediaItem {
+        MediaItem(
+            id: "system", source: source, title: system.title, subtitle: system.artist,
+            state: system.isPlaying ? .playing : .paused,
+            controls: bundleID.isEmpty ? [.playPause, .next, .previous] : [.playPause, .next, .previous, .reveal],
+            bundleID: bundleID, usesSystemControls: true)
+    }
+
+    /// Lowercased, without "(3)" counters, " - YouTube" suffixes or trailing "…".
+    static func normalized(_ title: String) -> String {
+        var text = cleanTitle(title).lowercased()
+        while let last = text.last, last == "…" || last == "." || last == " " { text.removeLast() }
+        return text
+    }
+
+    /// Equal, or one a truncated prefix of the other (macOS cuts long titles with "…").
+    static func matches(_ a: String, _ b: String) -> Bool {
+        guard !a.isEmpty, !b.isEmpty else { return false }
+        return a == b || (min(a.count, b.count) >= 12 && (a.hasPrefix(b) || b.hasPrefix(a)))
     }
 
     /// Playing first, then Spotify, then tabs in window order.

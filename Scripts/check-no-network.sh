@@ -6,8 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 pattern='URLSession|URLRequest|NWConnection|NWPathMonitor|import Network|import WebKit|WKWebView|CFStream|CFNetwork|Socket'
-if grep -rnE "$pattern" Friday/; then
-  echo "✘ Networking API found in Friday/ (see above). Friday must not use the network." >&2
+if grep -rnE "$pattern" Friday/ FridayNowPlaying/; then
+  echo "✘ Networking API found in Friday/ or FridayNowPlaying/ (see above). Friday must not use the network." >&2
   exit 1
 fi
 if grep -q "com.apple.security.network" project.yml Friday/App/Friday.entitlements; then
