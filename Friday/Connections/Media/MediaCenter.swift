@@ -140,11 +140,17 @@ final class MediaCenter {
         return lines.joined(separator: " ") + more
     }
 
+    /// macOS Now Playing first and shown at once (it needs no permission),
+    /// then Spotify and the browser tabs over Apple Events.
     private func refreshNow() async {
-        async let system = SystemNowPlaying.read()
+        systemItem = await SystemNowPlaying.read()
+        publish()
         await refreshSpotify()
         for browser in MediaApp.browsers { await refreshTabs(browser) }
-        systemItem = await system
+        publish()
+    }
+
+    private func publish() {
         items = MediaScripts.merge(
             spotify: spotifyItem, tabs: MediaApp.browsers.flatMap { tabItems[$0] ?? [] }, system: systemItem,
             appName: Self.appName)
@@ -172,8 +178,8 @@ final class MediaCenter {
 
     private func currentAccess(_ app: MediaApp) async -> AppleEventAccess {
         guard isRunning(app) else { return .notRunning }
-        let bundleID = app.bundleID
-        return await Task.detached { AppleEventAccess.check(bundleID: bundleID, askIfNeeded: false) }.value
+        // No answer in time: offer "Connect" (the prompting check), skip reading this round.
+        return await AppleEventAccess.checkSilently(bundleID: app.bundleID) ?? .notDetermined
     }
 
     private func refreshSpotify() async {

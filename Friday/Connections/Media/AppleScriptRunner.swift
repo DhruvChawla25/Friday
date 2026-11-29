@@ -58,4 +58,59 @@ enum AppleEventAccess: Equatable, Sendable {
         default: return .notDetermined
         }
     }
+
+    /// The silent check (no prompt), given up after `timeout`. macOS can block
+    /// AEDeterminePermissionToAutomateTarget indefinitely (seen with Chrome
+    /// after an ad-hoc rebuild), and a blocked check used to stall every media
+    /// refresh. A blocked thread can't be cancelled, so while one check for an
+    /// app is still stuck no second one starts. nil = no answer in time.
+    static func checkSilently(bundleID: String, timeout: Duration = .milliseconds(1500)) async -> AppleEventAccess? {
+        guard InFlight.shared.begin(bundleID) else { return nil }
+        return await withCheckedContinuation { continuation in
+            let once = Once(continuation)
+            DispatchQueue.global(qos: .userInitiated).async {
+                let result = check(bundleID: bundleID, askIfNeeded: false)
+                InFlight.shared.end(bundleID)
+                once.resume(result)
+            }
+            let (seconds, attoseconds) = timeout.components
+            let delay = Double(seconds) + Double(attoseconds) / 1e18
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) { once.resume(nil) }
+        }
+    }
+
+    /// Resumes a continuation exactly once: by the answer or by the timeout.
+    private final class Once: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<AppleEventAccess?, Never>?
+
+        init(_ continuation: CheckedContinuation<AppleEventAccess?, Never>) { self.continuation = continuation }
+
+        func resume(_ value: AppleEventAccess?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: value)
+        }
+    }
+
+    /// Bundle IDs whose silent check is still running.
+    private final class InFlight: @unchecked Sendable {
+        static let shared = InFlight()
+        private let lock = NSLock()
+        private var ids: Set<String> = []
+
+        func begin(_ id: String) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return ids.insert(id).inserted
+        }
+
+        func end(_ id: String) {
+            lock.lock()
+            ids.remove(id)
+            lock.unlock()
+        }
+    }
 }
