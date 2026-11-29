@@ -73,8 +73,11 @@ final class MediaCenter {
 
     /// Shows macOS's "Friday wants to control …" prompt once.
     func connect(_ app: MediaApp) async {
-        let bundleID = app.bundleID
-        let result = await Task.detached { AppleEventAccess.check(bundleID: bundleID, askIfNeeded: true) }.value
+        // Already asking (or macOS is stuck answering): send the user to Settings instead.
+        guard let result = await AppleEventAccess.checkAsking(bundleID: app.bundleID) else {
+            openAutomationSettings()
+            return
+        }
         access[app] = result
         if result == .denied { openAutomationSettings() }
         refresh()

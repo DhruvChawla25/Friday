@@ -79,6 +79,17 @@ enum AppleEventAccess: Equatable, Sendable {
         }
     }
 
+    /// The prompting check ("Friday wants to control …"), for a Connect
+    /// button. Waits for the user's answer; nil when a check for this app is
+    /// already running, so repeated clicks don't pile up stuck threads.
+    static func checkAsking(bundleID: String) async -> AppleEventAccess? {
+        guard InFlight.shared.begin(bundleID) else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            defer { InFlight.shared.end(bundleID) }
+            return check(bundleID: bundleID, askIfNeeded: true)
+        }.value
+    }
+
     /// Resumes a continuation exactly once: by the answer or by the timeout.
     private final class Once: @unchecked Sendable {
         private let lock = NSLock()
