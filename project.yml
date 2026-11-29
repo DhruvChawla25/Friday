@@ -32,6 +32,8 @@ targets:
         # Sandboxed with NO network entitlement: macOS itself blocks Friday from the internet.
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-write: true
+        # List DMGs in Downloads (read-only).
+        com.apple.security.files.downloads.read-only: true
         # Read today's events (read-only use).
         com.apple.security.personal-information.calendars: true
         # AI usage: read-only access to exactly the files AI tools already write
@@ -40,13 +42,11 @@ targets:
           - /.claude/projects/
           - /.claude/sessions/
           - /.claude/friday/
-          - /.qoder/projects/
-          - /.gemini/antigravity/conversations/
-          - /.qwen/tmp/
-          - /.local/share/opencode/opencode.db
-          - /.local/share/opencode/opencode.db-wal
-          - /.local/share/opencode/opencode.db-shm
           - /Library/Application Support/Wispr Flow/config.json
+          # WhatsApp for Mac's own chat database: unread counts only, opened read-only.
+          - /Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite
+          - /Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite-wal
+          - /Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite-shm
         # Screenshot and snip: write PNGs to ~/Desktop only. Nothing else in the home folder.
         com.apple.security.temporary-exception.files.home-relative-path.read-write:
           - /Desktop/
@@ -54,18 +54,19 @@ targets:
         # networked component and answers only usage-limit questions. Not a network entitlement.
         com.apple.security.temporary-exception.mach-lookup.global-name:
           - com.dhruvchawla.friday.online
-        # Fallback when WhatsApp for Mac is missing: read Chrome tab titles
-        # (the WhatsApp Web unread number only).
+        # Apple Events, all local: Chrome (WhatsApp Web's unread number when the Mac app is
+        # missing; what YouTube tabs are playing) and Spotify (what is playing, play/pause/skip).
         com.apple.security.automation.apple-events: true
         com.apple.security.temporary-exception.apple-events:
           - com.google.Chrome
+          - com.spotify.client
     info:
       path: Friday/App/Info.plist
       properties:
         CFBundleDisplayName: Friday
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSAppleEventsUsageDescription: If WhatsApp for Mac is not installed, Friday reads Chrome tab titles to show WhatsApp Web's unread number. It never reads page or message contents.
+        NSAppleEventsUsageDescription: Friday asks Spotify and Chrome what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
         NSCalendarsFullAccessUsageDescription: Friday shows how many events you have left today and what is next.
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Dhruv Chawla. MIT License."
