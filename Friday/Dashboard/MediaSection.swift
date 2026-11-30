@@ -4,8 +4,9 @@
 
 import SwiftUI
 
-/// "Now playing": Spotify and every YouTube / YouTube Music tab in Chrome,
-/// with play/pause, next, previous and "show".
+/// "Now playing": whatever macOS reports as playing (any app or browser),
+/// Spotify, and every YouTube / YouTube Music tab in Chrome and Brave, with
+/// play/pause, next, previous and "show".
 struct MediaSection: View {
     let media: MediaCenter
 
@@ -41,9 +42,9 @@ struct MediaSection: View {
                     Spacer(minLength: 0)
                 }
             }
-            if media.chromeJavaScriptBlocked {
+            if !media.javaScriptBlocked.isEmpty {
                 Text(
-                    "For play state and controls on YouTube: Chrome → View → Developer → Allow JavaScript from Apple Events."
+                    "For play state and controls on every YouTube tab: \(media.javaScriptBlocked.map(\.name).joined(separator: " and ")) → View → Developer → Allow JavaScript from Apple Events."
                 )
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.textSecondary)
@@ -53,10 +54,7 @@ struct MediaSection: View {
     }
 
     private var emptyText: String {
-        let spotify = media.isRunning(.spotify)
-        let chrome = media.isRunning(.chrome)
-        if !spotify && !chrome { return "Nothing playing. Open Spotify or a YouTube tab in Chrome." }
-        return "Nothing playing."
+        "Nothing playing."
     }
 
     private struct Prompt {
@@ -65,7 +63,7 @@ struct MediaSection: View {
     }
 
     private var prompts: [Prompt] {
-        [MediaApp.spotify, .chrome].compactMap { app in
+        MediaApp.allCases.compactMap { app in
             switch media.access[app] {
             case .notDetermined:
                 Prompt(title: "Connect \(app.name)") { Task { await media.connect(app) } }
@@ -85,7 +83,7 @@ private struct MediaRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            AppIconView(bundleID: item.source == .spotify ? MediaApp.spotify.bundleID : MediaApp.chrome.bundleID)
+            AppIconView(bundleID: item.bundleID)
                 .frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
