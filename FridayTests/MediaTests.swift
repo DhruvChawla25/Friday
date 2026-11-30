@@ -206,3 +206,28 @@ struct MediaSkillTests {
         #expect(await skill.handle(Command("What's playing?")) == "nowPlaying")
     }
 }
+
+struct AppleEventAccessTests {
+    @Test func mapsSendErrors() {
+        #expect(AppleEventAccess.status(-1743) == .denied)
+        #expect(AppleEventAccess.status(-1744) == .notDetermined)
+        #expect(AppleEventAccess.status(-1712) == .notDetermined)
+        #expect(AppleEventAccess.status(-600) == .notRunning)
+        // The app's own error (it ignores the empty request): macOS let it through.
+        #expect(AppleEventAccess.status(-1708) == .granted)
+        #expect(AppleEventAccess.status(-1728) == .granted)
+    }
+
+    @Test func noReplyCountsOnlyForAppsConnectedBefore() {
+        // Spotify never replies to the silent raw event.
+        #expect(AppleEventAccess.silentStatus(-1712, connectedBefore: true) == .granted)
+        #expect(AppleEventAccess.silentStatus(-1712, connectedBefore: false) == .notDetermined)
+        #expect(AppleEventAccess.silentStatus(-1743, connectedBefore: true) == .denied)
+    }
+
+    @Test func consentScriptsAreHarmlessReads() {
+        #expect(MediaApp.spotify.consentScript.contains("get player state"))
+        #expect(MediaApp.chrome.consentScript.contains("count windows"))
+        #expect(MediaApp.brave.consentScript.contains("com.brave.Browser"))
+    }
+}

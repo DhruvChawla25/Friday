@@ -69,6 +69,16 @@ enum MediaApp: Equatable, Hashable, Sendable, CaseIterable {
         }
     }
 
+    /// A harmless real read, run by Connect to bring up macOS's permission prompt.
+    var consentScript: String {
+        let command = self == .spotify ? "get player state" : "count windows"
+        return """
+            with timeout of 120 seconds
+                tell application id "\(bundleID)" to \(command)
+            end timeout
+            """
+    }
+
     init?(bundleID: String) {
         guard let app = Self.allCases.first(where: { $0.bundleID == bundleID }) else { return nil }
         self = app

@@ -73,9 +73,8 @@ final class MediaCenter {
 
     /// Shows macOS's "Friday wants to control …" prompt once.
     func connect(_ app: MediaApp) async {
-        // Already asking (or macOS is stuck answering): send the user to Settings instead.
-        guard let result = await AppleEventAccess.checkAsking(bundleID: app.bundleID) else {
-            openAutomationSettings()
+        // Already asking: the prompt is on screen, nothing more to do.
+        guard let result = await AppleEventAccess.checkAsking(bundleID: app.bundleID, script: app.consentScript) else {
             return
         }
         access[app] = result
@@ -181,8 +180,7 @@ final class MediaCenter {
 
     private func currentAccess(_ app: MediaApp) async -> AppleEventAccess {
         guard isRunning(app) else { return .notRunning }
-        // No answer in time: offer "Connect" (the prompting check), skip reading this round.
-        return await AppleEventAccess.checkSilently(bundleID: app.bundleID) ?? .notDetermined
+        return await AppleEventAccess.checkSilently(bundleID: app.bundleID)
     }
 
     private func refreshSpotify() async {
@@ -195,7 +193,10 @@ final class MediaCenter {
         switch await AppleScriptRunner.run(MediaScripts.spotifyRead) {
         case .success(let text): spotifyItem = MediaScripts.parseSpotify(text)
         case .failure(let failure):
-            if failure.isPermissionDenied { access[.spotify] = .denied }
+            if failure.isPermissionDenied {
+                access[.spotify] = .denied
+                AppleEventAccess.forget(bundleID: MediaApp.spotify.bundleID)
+            }
             spotifyItem = nil
         }
     }
@@ -215,7 +216,10 @@ final class MediaCenter {
             javaScriptBlocked.removeAll { $0 == browser }
             if reading.javaScriptBlocked { javaScriptBlocked.append(browser) }
         case .failure(let failure):
-            if failure.isPermissionDenied { access[browser] = .denied }
+            if failure.isPermissionDenied {
+                access[browser] = .denied
+                AppleEventAccess.forget(bundleID: browser.bundleID)
+            }
             tabItems[browser] = []
         }
     }
