@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var orb: OrbController?
     private var dashboard: DashboardController?
     private var hotKey: GlobalHotKey?
+    private let memoryGuard = MemoryGuard()
 
     /// False when ⌃⌥Space could not be registered (another app owns it).
     var shortcutAvailable: Bool { hotKey?.isRegistered ?? false }
@@ -32,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // When hosting unit tests, do nothing visible.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
 
+        // Restarted by the memory guard: let the old copy finish leaving first.
+        MemoryGuard.waitForPreviousCopy()
         // Only one Friday may run: a second copy hands over to the first and quits.
         if let existing = otherRunningInstance() {
             existing.activate()
@@ -58,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         aiUsage.start { [weak dashboard] in dashboard?.isVisible ?? false }
         media.start { [weak dashboard] in dashboard?.isVisible ?? false }
         assistant.startPruning()
+        memoryGuard.start()
         observeUnreadCount()
 
         // ⌃⌥Space toggles the dashboard from anywhere.

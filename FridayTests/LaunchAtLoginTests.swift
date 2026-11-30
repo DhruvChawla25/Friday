@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import Testing
+
 @testable import Friday
 
 private final class FakeLoginItem: LoginItemService {
