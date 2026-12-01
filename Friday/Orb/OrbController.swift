@@ -28,6 +28,7 @@ final class OrbController {
         self.store = store
         panel = OrbPanel(model: model)
         panel.interaction.onClick = { [weak self] in self?.onClick?() }
+        model.activate = { [weak self] in self?.onClick?() }
         panel.interaction.onDragBegan = { [weak self] in self?.isDragging = true }
         panel.interaction.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
         panel.interaction.menuProvider = { [weak self] in self?.menuProvider?() ?? NSMenu() }

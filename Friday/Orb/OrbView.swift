@@ -11,6 +11,8 @@ final class OrbModel {
     var unread = 0
     var isWorking = false
     var isHidden = false
+    /// What clicking the orb does; VoiceOver's "press" does the same.
+    @ObservationIgnored var activate: (() -> Void)?
 }
 
 /// The small always-on orb: the rotating ribbon on a dark glass disc,
@@ -58,6 +60,8 @@ struct OrbView: View {
         .animation(.spring(duration: 0.3), value: model.unread)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Friday, \(model.unread) unread")
+        .accessibilityHint("Opens the dashboard")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.activate?() }
     }
 }

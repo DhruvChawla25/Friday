@@ -175,9 +175,18 @@ struct ConnectorTile: View {
         }
         .help(openHint ?? "")
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        // "—" would be read as "em dash"; say what it means instead.
+        .accessibilityValue("\(value ?? "No data"). \(caption)")
+        .accessibilityHint(openHint ?? "")
         .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
         .accessibilityAction { onOpen?() }
+        .accessibilityActions {
+            if let action {
+                Button(action.title, action: action.perform)
+            }
+        }
     }
 
     @ViewBuilder private var iconView: some View {

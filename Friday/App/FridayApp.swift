@@ -12,7 +12,7 @@ struct FridayApp: App {
         Settings {
             SettingsView(
                 memory: appDelegate.assistant.memory,
-                shortcutAvailable: appDelegate.shortcutAvailable,
+                shortcut: appDelegate.shortcut,
                 onResetOrb: appDelegate.resetAllOrbPositions
             )
         }
