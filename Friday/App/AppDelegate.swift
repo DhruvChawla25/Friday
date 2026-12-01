@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT
 
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 
 @MainActor
@@ -23,11 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var orb: OrbController?
     private var dashboard: DashboardController?
-    private var hotKey: GlobalHotKey?
     private let memoryGuard = MemoryGuard()
 
-    /// False when ⌃⌥Space could not be registered (another app owns it).
-    var shortcutAvailable: Bool { hotKey?.isRegistered ?? false }
+    /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
+    let shortcut = DashboardShortcut()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When hosting unit tests, do nothing visible.
@@ -45,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dashboard = DashboardController(
             rootView: DashboardView(
                 assistant: assistant, connections: connections, aiUsage: aiUsage, media: media,
+                shortcut: shortcut,
                 onMinimize: { [weak self] in self?.dashboard?.hide() }
             )
             .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height)
@@ -64,11 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         memoryGuard.start()
         observeUnreadCount()
 
-        // ⌃⌥Space toggles the dashboard from anywhere.
-        hotKey = GlobalHotKey(
-            keyCode: UInt32(kVK_Space),
-            modifiers: UInt32(controlKey | optionKey)
-        ) { [weak self] in
+        // The shortcut (⌃⌥Space by default) toggles the dashboard from anywhere.
+        shortcut.start { [weak self] in
             self?.toggleDashboard()
         }
     }

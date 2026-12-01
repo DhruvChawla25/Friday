@@ -9,6 +9,7 @@ struct DashboardView: View {
     let connections: Connections
     let aiUsage: AIUsageMonitor
     let media: MediaCenter
+    let shortcut: DashboardShortcut
     var onMinimize: () -> Void = {}
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -32,7 +33,7 @@ struct DashboardView: View {
             }
             .scrollIndicators(.never)
             hairline
-            CommandBar(assistant: assistant)
+            CommandBar(assistant: assistant, shortcut: shortcut)
         }
         .foregroundStyle(Theme.textPrimary)
         .background {
@@ -250,6 +251,7 @@ private struct HistoryLog: View {
 
 private struct CommandBar: View {
     let assistant: Assistant
+    let shortcut: DashboardShortcut
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -267,9 +269,10 @@ private struct CommandBar: View {
                 ProgressView().controlSize(.small)
             }
             CaptureButtons(assistant: assistant)
-            Text("⌃⌥Space")
+            Text(shortcut.current.displayString)
                 .font(Theme.Font.label)
                 .foregroundStyle(Theme.textSecondary)
+                .accessibilityLabel("Shortcut: \(shortcut.current.spokenString)")
         }
         .padding(.horizontal, Theme.Space.xl)
         .padding(.vertical, Theme.Space.l)

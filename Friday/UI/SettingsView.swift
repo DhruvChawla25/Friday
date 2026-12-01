@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let memory: MemoryStore
-    var shortcutAvailable = true
+    let shortcut: DashboardShortcut
     var onResetOrb: () -> Void = {}
     @AppStorage(MemoryStore.enabledKey) private var memoryEnabled = false
     @AppStorage(Connections.showNamesKey) private var whatsappShowNames = true
@@ -25,6 +25,12 @@ struct SettingsView: View {
                     }
             } header: {
                 Text("General")
+            }
+
+            Section {
+                ShortcutRecorder(shortcut: shortcut)
+            } header: {
+                Text("Shortcut")
             }
 
             Section {
@@ -87,12 +93,6 @@ struct SettingsView: View {
                 LabeledContent("Network access", value: "None (blocked by macOS sandbox)")
                 LabeledContent("Account", value: "Not required")
                 LabeledContent("WhatsApp", value: "Chat names and unread numbers only")
-                LabeledContent("Shortcut", value: shortcutAvailable ? "⌃⌥Space" : "⌃⌥Space (unavailable)")
-                if !shortcutAvailable {
-                    Text("Another app is using ⌃⌥Space. Quit it and reopen Friday, or click the orb.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             } header: {
                 Text("Privacy")
             }
