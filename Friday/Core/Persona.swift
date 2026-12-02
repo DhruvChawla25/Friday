@@ -6,27 +6,33 @@ import Foundation
 
 /// Friday's voice: factual, brief, no emotion, no small talk.
 /// All user-facing fixed strings live here so the tone stays consistent.
+/// They are `String(localized:)`, so Localizable.xcstrings lists every one for translation.
 enum Persona {
-    static let greeting = "Friday online. Type a command or say \"help\"."
-    static let emptyCommand = "No command received."
+    static let greeting = String(localized: "Friday online. Type a command or say \"help\".")
+    static let emptyCommand = String(localized: "No command received.")
 
     static func help(examples: [String]) -> String {
-        "Available commands:\n" + examples.map { "• \($0)" }.joined(separator: "\n")
+        String(localized: "Available commands:") + "\n" + examples.map { "• \($0)" }.joined(separator: "\n")
     }
 
     static func unrecognised(examples: [String], suggestion: String? = nil) -> String {
-        if let suggestion { return "Command not recognised. Did you mean \"\(suggestion)\"?" }
-        return "Command not recognised. " + help(examples: examples)
+        if let suggestion {
+            return String(
+                localized: "Command not recognised. Did you mean \"\(suggestion)\"?",
+                comment: "The suggestion is a command Friday knows, e.g. \"open Safari\"")
+        }
+        return String(localized: "Command not recognised.") + " " + help(examples: examples)
     }
 
-    static let memoryDisabled = "Memory is off. Enable it in Settings to store facts."
-    static let memorySaved = "Saved to memory."
-    static let memoryEmpty = "Memory is empty."
-    static let memoryWiped = "Memory wiped."
-    static let memoryWriteFailed = "Could not write to the memory file."
-    static let rememberWhat = "Specify what to remember, e.g. \"remember my work email is the one ending in .co\"."
+    static let memoryDisabled = String(localized: "Memory is off. Enable it in Settings to store facts.")
+    static let memorySaved = String(localized: "Saved to memory.")
+    static let memoryEmpty = String(localized: "Memory is empty.")
+    static let memoryWiped = String(localized: "Memory wiped.")
+    static let memoryWriteFailed = String(localized: "Could not write to the memory file.")
+    static let rememberWhat = String(
+        localized: "Specify what to remember, e.g. \"remember my work email is the one ending in .co\".")
 
     static func blocked(_ app: String) -> String {
-        "\(app) is blocked by Friday's privacy rules."
+        String(localized: "\(app) is blocked by Friday's privacy rules.", comment: "The app name, e.g. Instagram")
     }
 }

@@ -1,0 +1,306 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%@ is blocked by Friday's privacy rules." : {
+      "comment" : "The app name, e.g. Instagram"
+    },
+    "%@ to Desktop" : {
+
+    },
+    "%@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "99+" : {
+
+    },
+    "Account" : {
+
+    },
+    "Allow" : {
+
+    },
+    "Also copied to the clipboard." : {
+
+    },
+    "Another app is using %@. Pick another shortcut, or click the orb." : {
+
+    },
+    "Available commands:" : {
+
+    },
+    "CLEARS AFTER 24 H" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear replies" : {
+
+    },
+    "Clears the latest reply and the history" : {
+
+    },
+    "Close (Esc)" : {
+
+    },
+    "Collapsed" : {
+
+    },
+    "Command" : {
+
+    },
+    "Command  ·  try \"help\"" : {
+
+    },
+    "Command not recognised." : {
+
+    },
+    "Command not recognised. Did you mean \"%@\"?" : {
+      "comment" : "The suggestion is a command Friday knows, e.g. \"open Safari\""
+    },
+    "Could not capture the screen: %@" : {
+      "comment" : "The reason from macOS"
+    },
+    "Could not write to the memory file." : {
+
+    },
+    "Dashboard shortcut" : {
+
+    },
+    "Deletes every fact Friday remembers. Asks first." : {
+
+    },
+    "Entries clear after 24 hours" : {
+
+    },
+    "Expanded" : {
+
+    },
+    "Export…" : {
+
+    },
+    "FRIDAY" : {
+
+    },
+    "For play state and controls on every YouTube tab: %@ → View → Developer → Allow JavaScript from Apple Events." : {
+
+    },
+    "Friday" : {
+
+    },
+    "Friday needs Screen Recording permission. Open System Settings → Privacy & Security → Screen & System Audio Recording, turn on Friday, then try again. Use the \"Allow\" button next to the capture buttons to open that pane." : {
+
+    },
+    "Friday online. Type a command or say \"help\"." : {
+
+    },
+    "Friday reads unread numbers (and chat names, if on) from WhatsApp's own data on this Mac, read-only. Never messages, never online." : {
+
+    },
+    "Friday, %lld unread" : {
+
+    },
+    "General" : {
+
+    },
+    "Goes back to Control Option Space" : {
+
+    },
+    "Hides the dashboard. Escape does the same." : {
+
+    },
+    "History, %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "History, %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "LIVE" : {
+
+    },
+    "Memory" : {
+
+    },
+    "Memory is empty." : {
+
+    },
+    "Memory is off. Enable it in Settings to store facts." : {
+
+    },
+    "Memory wiped." : {
+
+    },
+    "Minimize" : {
+
+    },
+    "Minimize (Esc)" : {
+
+    },
+    "More" : {
+
+    },
+    "Network access" : {
+
+    },
+    "No command received." : {
+
+    },
+    "No supported AI tools found on this Mac." : {
+
+    },
+    "Open Friday" : {
+
+    },
+    "Open Friday when I log in" : {
+
+    },
+    "Open Screen Recording settings" : {
+
+    },
+    "Open WhatsApp" : {
+
+    },
+    "Open the dashboard" : {
+
+    },
+    "Opens the dashboard" : {
+
+    },
+    "Orb" : {
+
+    },
+    "Position" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Quit Friday" : {
+
+    },
+    "Reading local usage…" : {
+
+    },
+    "Recording. Press the new shortcut, or Escape to cancel." : {
+
+    },
+    "Records a new shortcut" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Refresh, Settings and Quit" : {
+
+    },
+    "Remember facts I tell Friday" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Reset orb positions" : {
+
+    },
+    "SYS: ONLINE  ·  OFFLINE MODE  ·  NO NETWORK" : {
+
+    },
+    "Saved %@ to Desktop." : {
+      "comment" : "A screenshot file name"
+    },
+    "Saved to memory." : {
+
+    },
+    "Saves a copy of your remembered facts as a text file" : {
+
+    },
+    "Say \"screenshot\" for the whole screen or \"snip\" to select an area." : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Shortcut" : {
+
+    },
+    "Shortcut: %@" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show who sent unread messages" : {
+
+    },
+    "Shows memory.txt in a Finder window" : {
+
+    },
+    "Snip cancelled. Nothing saved." : {
+
+    },
+    "Specify what to remember, e.g. \"remember my work email is the one ending in .co\"." : {
+
+    },
+    "Status: online, offline mode, no network" : {
+
+    },
+    "Stored as plain text in memory.txt on this Mac only. Off by default." : {
+
+    },
+    "This deletes memory.txt's facts. It can't be undone." : {
+
+    },
+    "Type a command and press Return. Try help." : {
+
+    },
+    "WhatsApp" : {
+
+    },
+    "Wipe" : {
+
+    },
+    "Wipe all remembered facts?" : {
+
+    },
+    "Working" : {
+
+    },
+    "You: %@" : {
+
+    },
+    "You: %@. Friday: %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You: %1$@. Friday: %2$@. %3$@"
+          }
+        }
+      }
+    },
+    "› %@" : {
+
+    }
+  },
+  "version" : "1.0"
+}

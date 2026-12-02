@@ -16,6 +16,9 @@ settings:
     CODE_SIGN_IDENTITY: "-"
     DEVELOPMENT_TEAM: ""
     DEAD_CODE_STRIPPING: YES
+    # Every String(localized:) and SwiftUI Text literal lands in Localizable.xcstrings.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
   configs:
     Release:
       ENABLE_HARDENED_RUNTIME: YES

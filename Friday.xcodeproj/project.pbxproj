@@ -22,6 +22,7 @@
 		261FA5FCA0C671BA25AED95D /* ScreenEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D410E814C4AA2186B24A0F /* ScreenEnvironment.swift */; };
 		27AF72630AC35A76DE356E76 /* UsageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0397F48C978CB15F61E73F15 /* UsageModel.swift */; };
 		29407B68D8E13307BB9431AA /* SnipOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21BEA190B996515741F782EB /* SnipOverlay.swift */; };
+		2A1BFEF3C2754F9552105473 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 88DCB72CE682799DDA3D1A08 /* Localizable.xcstrings */; };
 		2B0030C82799AB2FAFABA8C3 /* WhatsAppDatabaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */; };
 		2B71AF4F34402FEC36047320 /* OrbPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = D059FA4D739F88D013DAED8F /* OrbPlacement.swift */; };
 		2BBB29C892D9F447AB9AEDEC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 946B812805534760C5456E72 /* Assets.xcassets */; };
@@ -182,6 +183,7 @@
 		835BC0BD5F0D222A95542219 /* CaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureTests.swift; sourceTree = "<group>"; };
 		86625B1279646F91E7EA9B2A /* FridayOnlineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayOnlineTests.swift; sourceTree = "<group>"; };
 		885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppDatabaseTests.swift; sourceTree = "<group>"; };
+		88DCB72CE682799DDA3D1A08 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		88DEC7BD4B3676D43FE4BC4D /* CommandSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSuggester.swift; sourceTree = "<group>"; };
 		8CCB9B91D4AC778F6E6AD9C1 /* CaptureSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureSkill.swift; sourceTree = "<group>"; };
 		8CF754F4F042760967D8C634 /* WhatsAppUnreadPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppUnreadPopup.swift; sourceTree = "<group>"; };
@@ -462,6 +464,7 @@
 			isa = PBXGroup;
 			children = (
 				946B812805534760C5456E72 /* Assets.xcassets */,
+				88DCB72CE682799DDA3D1A08 /* Localizable.xcstrings */,
 				568A4FEE52899BCBC6765174 /* PrivacyInfo.xcprivacy */,
 				C48BFBA7D9C0398D001F51BF /* AI */,
 				5D02AA155B707F259F9F2EF6 /* App */,
@@ -586,6 +589,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2BBB29C892D9F447AB9AEDEC /* Assets.xcassets in Resources */,
+				2A1BFEF3C2754F9552105473 /* Localizable.xcstrings in Resources */,
 				329342C38BB754CB0878AE0E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -816,6 +820,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -823,6 +828,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
@@ -957,6 +963,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 0.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -965,6 +972,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
