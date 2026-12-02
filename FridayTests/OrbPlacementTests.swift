@@ -38,14 +38,55 @@ struct OrbPlacementTests {
         func orbRect(_ anchor: OrbPlacement.Anchor) -> CGRect {
             CGRect(origin: OrbPlacement.origin(of: anchor, in: visible, size: size), size: size)
         }
-        // Every anchor is fully covered except for a small sliver over top-left.
+        // Every anchor is fully covered except for a small sliver over top-left,
+        // and the whole top edge right of top-left is busy, so there is no gap.
         let topLeft = orbRect(.topLeft)
+        let topBand = CGRect(x: topLeft.maxX, y: topLeft.minY - 10, width: visible.width, height: 200)
         let busy =
             [OrbPlacement.Anchor.topRight, .topCenter, .rightMiddle, .leftMiddle].map {
                 orbRect($0).insetBy(dx: -10, dy: -10)
-            } + [CGRect(x: topLeft.minX, y: topLeft.minY, width: 5, height: 5)]
+            } + [CGRect(x: topLeft.minX, y: topLeft.minY, width: 5, height: 5), topBand]
         let point = OrbPlacement.automaticOrigin(visible: visible, size: size, busy: busy)
         #expect(point == OrbPlacement.origin(of: .topLeft, in: visible, size: size))
+    }
+
+    /// Windows whose title bars cover every anchor, used by the open-spot tests:
+    /// a tall window on each side and one lower window across the middle.
+    private func layout(leftEnd: CGFloat, rightStart: CGFloat, extra: [CGRect] = []) -> [CGRect] {
+        let busy = OrbPlacement.busyZones(
+            windows: [
+                CGRect(x: 0, y: 0, width: leftEnd, height: 870),
+                CGRect(x: rightStart, y: 0, width: 1440 - rightStart, height: 870),
+                CGRect(x: 0, y: 0, width: 1440, height: 470),  // title bar across both middles
+            ] + extra, isDesktop: false, visible: visible)
+        for anchor in OrbPlacement.Anchor.allCases {
+            let rect = CGRect(origin: OrbPlacement.origin(of: anchor, in: visible, size: size), size: size)
+            #expect(busy.contains { $0.intersects(rect) }, "\(anchor) should be busy in this layout")
+        }
+        return busy
+    }
+
+    @Test func picksTheFreeGapBetweenTwoWindows() {
+        // Gap from x 400 to 560 on the top edge, away from every anchor.
+        let busy = layout(leftEnd: 400, rightStart: 560)
+        let point = OrbPlacement.automaticOrigin(visible: visible, size: size, busy: busy)
+        let orb = CGRect(origin: point, size: size)
+        #expect(point.y == OrbPlacement.origin(of: .topRight, in: visible, size: size).y)
+        #expect(orb.minX >= 400 && orb.maxX <= 560)
+        #expect(!busy.contains { $0.intersects(orb) })
+    }
+
+    @Test func prefersTheGapNearestTheTopRight() {
+        // Two gaps: 200–300 on the left and 1000–1120 on the right.
+        let busy = layout(leftEnd: 200, rightStart: 1120, extra: [CGRect(x: 300, y: 0, width: 700, height: 870)])
+        let point = OrbPlacement.openSpot(visible: visible, size: size, busy: busy)
+        #expect(point.map { $0.x >= 1000 && $0.x + 58 <= 1120 } == true)
+    }
+
+    @Test func fullTopEdgeHasNoOpenSpot() {
+        let busy = OrbPlacement.busyZones(
+            windows: [CGRect(x: 0, y: 0, width: 1440, height: 870)], isDesktop: false, visible: visible)
+        #expect(OrbPlacement.openSpot(visible: visible, size: size, busy: busy) == nil)
     }
 
     @Test func noAnchorSitsAtTheBottom() {
