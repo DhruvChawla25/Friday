@@ -38,20 +38,25 @@ struct CaptureSkill: Skill {
 }
 
 extension Persona {
-    static let captureWhat = "Say \"screenshot\" for the whole screen or \"snip\" to select an area."
-    static let captureCancelled = "Snip cancelled. Nothing saved."
-    static let capturePermission =
-        "Friday needs Screen Recording permission. Open System Settings → Privacy & Security → "
-        + "Screen & System Audio Recording, turn on Friday, then try again. "
-        + "Use the \"Allow\" button next to the capture buttons to open that pane."
+    static let captureWhat = String(
+        localized: "Say \"screenshot\" for the whole screen or \"snip\" to select an area.")
+    static let captureCancelled = String(localized: "Snip cancelled. Nothing saved.")
+    static let capturePermission = String(
+        localized: """
+            Friday needs Screen Recording permission. Open System Settings → Privacy & Security → \
+            Screen & System Audio Recording, turn on Friday, then try again. \
+            Use the "Allow" button next to the capture buttons to open that pane.
+            """)
 
     static func capture(_ outcome: CaptureOutcome) -> String {
         switch outcome {
         case .saved(let fileName, let copied):
-            "Saved \(fileName) to Desktop." + (copied ? " Also copied to the clipboard." : "")
+            String(localized: "Saved \(fileName) to Desktop.", comment: "A screenshot file name")
+                + (copied ? " " + String(localized: "Also copied to the clipboard.") : "")
         case .cancelled: captureCancelled
         case .permissionNeeded: capturePermission
-        case .failed(let reason): "Could not capture the screen: \(reason)"
+        case .failed(let reason):
+            String(localized: "Could not capture the screen: \(reason)", comment: "The reason from macOS")
         }
     }
 }
