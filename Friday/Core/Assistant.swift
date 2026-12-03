@@ -28,11 +28,16 @@ final class Assistant {
     let memory: MemoryStore
     private let registry: SkillRegistry
     private let now: @MainActor () -> Date
+    private let speaker: (any ReplySpeaking)?
     private var pruneTimer: Timer?
 
-    init(memory: MemoryStore, registry: SkillRegistry, now: @escaping @MainActor () -> Date = { .now }) {
+    init(
+        memory: MemoryStore, registry: SkillRegistry, speaker: (any ReplySpeaking)? = nil,
+        now: @escaping @MainActor () -> Date = { .now }
+    ) {
         self.memory = memory
         self.registry = registry
+        self.speaker = speaker
         self.now = now
     }
 
@@ -42,13 +47,15 @@ final class Assistant {
     /// Everything before the latest exchange, newest first.
     var history: [Exchange] { exchanges.dropLast().reversed() }
 
-    func submit(_ text: String) async {
+    /// Runs a command. Replies to voice commands are also spoken aloud.
+    func submit(_ text: String, source: CommandSource = .typed) async {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !request.isEmpty, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
         let reply = await registry.respond(to: request)
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
+        speaker?.speak(reply, source: source)
         pruneExpired()
     }
 
@@ -91,6 +98,6 @@ final class Assistant {
             RunningAppsSkill(lister: WorkspaceRunningAppLister()),
             MemorySkill(memory: memory),
         ])
-        return Assistant(memory: memory, registry: registry)
+        return Assistant(memory: memory, registry: registry, speaker: Speaker())
     }
 }
