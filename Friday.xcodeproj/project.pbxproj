@@ -37,6 +37,7 @@
 		3D738DDBBB946E2983DE62B0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135996FC4EF3ACDDFA239F09 /* Theme.swift */; };
 		45367CAE60BC6F8FAC66E673 /* MemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB996C209DE2B8912FD5E211 /* MemoryTests.swift */; };
 		49393E7F7133E6447A9A67AC /* MemorySkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98286E4BBCFEA9B59EF34CE4 /* MemorySkill.swift */; };
+		4E8E507B9014E8C5696E9E48 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA742BE446C9FDEAB9FF2352 /* Speaker.swift */; };
 		56E66EB4101E26403527370E /* ChromeTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8F730BEE32E040FB212306 /* ChromeTabs.swift */; };
 		5A0ED6E3FCD265656BC330D3 /* TimeSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9039C31EA05E5C5CD732742A /* TimeSkillTests.swift */; };
 		5A3E4560CA09E9F8249F63D0 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A6E8584A9245DA5C0F9FDA /* DashboardView.swift */; };
@@ -64,6 +65,7 @@
 		8DD62DB9BE3792E225525103 /* AIUsageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D17F3384E4838436BE10089 /* AIUsageTests.swift */; };
 		8F07231260318F34CE73F0CC /* LaunchAtLoginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAEFB50D08859802E4A2E659 /* LaunchAtLoginTests.swift */; };
 		93A4D3EC5A4F34FC725F89BD /* WhatsAppUnreadPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CF754F4F042760967D8C634 /* WhatsAppUnreadPopup.swift */; };
+		95F3FDF14D977F2CB2CBCD38 /* SpeakerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBEF190CCC9D1199549BA03 /* SpeakerTests.swift */; };
 		9861A66AD29D3FA10CD91840 /* MemoryGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F0516E73DD00DFB5B902AA3 /* MemoryGuardTests.swift */; };
 		98A4BD58A7C8D53B9FF28C7E /* WhatsAppSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */; };
 		9B0D060CDD6812725E585348 /* Persona.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3374CF421836A4DBFFF715AA /* Persona.swift */; };
@@ -137,6 +139,7 @@
 		16CAB51DA529BEDD57CC288C /* CalendarAccessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarAccessTests.swift; sourceTree = "<group>"; };
 		19DD924E3B4A6014153DD926 /* Command.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Command.swift; sourceTree = "<group>"; };
 		1F9EA2DC4830EFCD18DAD14E /* MediaSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSkill.swift; sourceTree = "<group>"; };
+		1FBEF190CCC9D1199549BA03 /* SpeakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerTests.swift; sourceTree = "<group>"; };
 		2027B8EB9281D6A961D651D2 /* TimeSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeSkill.swift; sourceTree = "<group>"; };
 		21BEA190B996515741F782EB /* SnipOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnipOverlay.swift; sourceTree = "<group>"; };
 		226743A219B72CB7215EF37C /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -196,6 +199,7 @@
 		A2EE77D4EF7FAD37E1A5B901 /* RunningAppsSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningAppsSkillTests.swift; sourceTree = "<group>"; };
 		A6F89319B5B9FAA9DEFC790D /* FridayOnlineConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayOnlineConnector.swift; sourceTree = "<group>"; };
 		A87D36FC3D4F16DEB105DC67 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		AA742BE446C9FDEAB9FF2352 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
 		AB990D93016B80DD7EBD634D /* ConnectedSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedSection.swift; sourceTree = "<group>"; };
 		AE98AABE23A2D66A4CB7F38C /* ProcessList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessList.swift; sourceTree = "<group>"; };
 		B00F4AABFBF52F3E1F9ED396 /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
@@ -241,6 +245,14 @@
 				3C525E913E739ED2D8D5FB6B /* Skill.swift */,
 			);
 			path = Core;
+			sourceTree = "<group>";
+		};
+		1E475373DAAFC1A658D32305 /* Voice */ = {
+			isa = PBXGroup;
+			children = (
+				AA742BE446C9FDEAB9FF2352 /* Speaker.swift */,
+			);
+			path = Voice;
 			sourceTree = "<group>";
 		};
 		41C81373C327D57B866F7942 = {
@@ -362,6 +374,7 @@
 				DA395BB71D264924177972E7 /* RibbonModelTests.swift */,
 				A2EE77D4EF7FAD37E1A5B901 /* RunningAppsSkillTests.swift */,
 				FF5CE295E6CA98A16AFBB632 /* SkillRegistryTests.swift */,
+				1FBEF190CCC9D1199549BA03 /* SpeakerTests.swift */,
 				9039C31EA05E5C5CD732742A /* TimeSkillTests.swift */,
 				885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */,
 				75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */,
@@ -477,6 +490,7 @@
 				F061BAA8CFCB4CBBFEB53E83 /* Orb */,
 				45423A9CD4005F1424266A9B /* Skills */,
 				D367B86CFE75C1D1FA9C97E4 /* UI */,
+				1E475373DAAFC1A658D32305 /* Voice */,
 			);
 			path = Friday;
 			sourceTree = "<group>";
@@ -646,6 +660,7 @@
 				B4F6E91A1CD02B0B0596E852 /* RibbonModelTests.swift in Sources */,
 				B93A5D01CBF3280BC37FD3A8 /* RunningAppsSkillTests.swift in Sources */,
 				348DCD7D2B649325918CB79C /* SkillRegistryTests.swift in Sources */,
+				95F3FDF14D977F2CB2CBCD38 /* SpeakerTests.swift in Sources */,
 				5A0ED6E3FCD265656BC330D3 /* TimeSkillTests.swift in Sources */,
 				2B0030C82799AB2FAFABA8C3 /* WhatsAppDatabaseTests.swift in Sources */,
 				98A4BD58A7C8D53B9FF28C7E /* WhatsAppSkillTests.swift in Sources */,
@@ -711,6 +726,7 @@
 				DC978E839977FDB8E4C4DBF8 /* ShortcutRecorder.swift in Sources */,
 				84AF8168863A3D45566B94E9 /* Skill.swift in Sources */,
 				29407B68D8E13307BB9431AA /* SnipOverlay.swift in Sources */,
+				4E8E507B9014E8C5696E9E48 /* Speaker.swift in Sources */,
 				C0EDA9973EA7E91C89378379 /* SystemNowPlaying.swift in Sources */,
 				79B7F528C9BB6D16DAF87A93 /* TabTitleParser.swift in Sources */,
 				3D738DDBBB946E2983DE62B0 /* Theme.swift in Sources */,

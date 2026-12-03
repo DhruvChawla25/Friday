@@ -11,6 +11,9 @@ struct SettingsView: View {
     var onResetOrb: () -> Void = {}
     @AppStorage(MemoryStore.enabledKey) private var memoryEnabled = false
     @AppStorage(Connections.showNamesKey) private var whatsappShowNames = true
+    @AppStorage(Speaker.enabledKey) private var speakReplies = true
+    @AppStorage(Speaker.voiceKey) private var speechVoice = ""
+    @AppStorage(Speaker.rateKey) private var speechRate = Speaker.defaultRate
     @State private var launchAtLogin = LaunchAtLogin().isEnabled
     @State private var exporting = false
     @State private var status: String?
@@ -69,6 +72,26 @@ struct SettingsView: View {
                 if let status {
                     Text(status).font(.caption).foregroundStyle(.secondary)
                 }
+            }
+
+            Section {
+                Toggle("Speak replies to voice commands", isOn: $speakReplies)
+                Picker("Voice", selection: $speechVoice) {
+                    Text("System voice").tag("")
+                    ForEach(Speaker.availableVoices(), id: \.id) { voice in
+                        Text(voice.name).tag(voice.id)
+                    }
+                }
+                .disabled(!speakReplies)
+                Slider(value: $speechRate, in: Speaker.rateRange) {
+                    Text("Speed")
+                }
+                .disabled(!speakReplies)
+                Text("Spoken on this Mac only. Typed commands are never read aloud.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Voice")
             }
 
             Section {
