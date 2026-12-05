@@ -20,13 +20,18 @@ protocol Skill: Sendable {
 struct SkillRegistry: Sendable {
     let skills: [any Skill]
 
+    /// The skill that will handle `command`: the first one that accepts it.
+    func skill(for command: Command) -> (any Skill)? {
+        skills.first { $0.canHandle(command) }
+    }
+
     func respond(to text: String) async -> String {
         let command = Command(text)
         guard !command.isEmpty else { return Persona.emptyCommand }
         if command.normalized == "help" {
             return Persona.help(examples: skills.map(\.example))
         }
-        for skill in skills where skill.canHandle(command) {
+        if let skill = skill(for: command) {
             return await skill.handle(command)
         }
         let examples = skills.map(\.example)
