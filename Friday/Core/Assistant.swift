@@ -47,16 +47,19 @@ final class Assistant {
     /// Everything before the latest exchange, newest first.
     var history: [Exchange] { exchanges.dropLast().reversed() }
 
-    /// Runs a command. Replies to voice commands are also spoken aloud.
-    func submit(_ text: String, source: CommandSource = .typed) async {
+    /// Runs a command and returns the reply (nil if empty or another command
+    /// is still running). Replies to voice commands are also spoken aloud.
+    @discardableResult
+    func submit(_ text: String, source: CommandSource = .typed) async -> String? {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !request.isEmpty, !isWorking else { return }
+        guard !request.isEmpty, !isWorking else { return nil }
         isWorking = true
         defer { isWorking = false }
         let reply = await registry.respond(to: request)
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
         speaker?.speak(reply, source: source)
         pruneExpired()
+        return reply
     }
 
     /// Deletes exchanges older than 24 hours.
@@ -80,24 +83,50 @@ final class Assistant {
 
     static func makeDefault(connections: Connections, media: MediaCenter) -> Assistant {
         let memory = MemoryStore.standard
-        let registry = SkillRegistry(skills: [
+        let registry = SkillRegistry(
+            skills: standardSkills(
+                capturer: ScreenCaptureCoordinator.shared,
+                whatsapp: { staysInFront in await connections.checkWhatsApp(staysInFront: staysInFront) },
+                media: { action in
+                    switch action {
+                    case .nowPlaying: await media.describeNowPlaying()
+                    case .playPause: await media.send(.playPause)
+                    case .next: await media.send(.next)
+                    case .previous: await media.send(.previous)
+                    }
+                },
+                launcher: WorkspaceAppLauncher(),
+                lister: WorkspaceRunningAppLister(),
+                sampler: WorkspaceAppUsageSampler(),
+                quitter: WorkspaceAppQuitter(),
+                memory: memory))
+        return Assistant(memory: memory, registry: registry, speaker: Speaker())
+    }
+
+    /// Every skill, in the order they are tried. The evaluation set
+    /// (FridayTests/Evaluation) routes through this same list.
+    static func standardSkills(
+        capturer: any CapturePerforming,
+        whatsapp: @escaping @Sendable (_ staysInFront: Bool) async -> String,
+        media: @escaping @Sendable (MediaSkill.Action) async -> String,
+        launcher: any AppLaunching,
+        lister: any RunningAppListing,
+        sampler: any AppUsageSampling,
+        quitter: any AppQuitting,
+        memory: MemoryStore
+    ) -> [any Skill] {
+        [
             // First, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
-            CaptureSkill(capturer: ScreenCaptureCoordinator.shared),
-            WhatsAppSkill { staysInFront in await connections.checkWhatsApp(staysInFront: staysInFront) },
-            MediaSkill { action in
-                switch action {
-                case .nowPlaying: await media.describeNowPlaying()
-                case .playPause: await media.send(.playPause)
-                case .next: await media.send(.next)
-                case .previous: await media.send(.previous)
-                }
-            },
+            CaptureSkill(capturer: capturer),
+            WhatsAppSkill(check: whatsapp),
+            MediaSkill(perform: media),
             TimeSkill(),
             InstallSkill(),
-            OpenAppSkill(launcher: WorkspaceAppLauncher()),
-            RunningAppsSkill(lister: WorkspaceRunningAppLister()),
+            OpenAppSkill(launcher: launcher),
+            RunningAppsSkill(lister: lister),
+            AppUsageSkill(sampler: sampler),
+            QuitAppSkill(quitter: quitter),
             MemorySkill(memory: memory),
-        ])
-        return Assistant(memory: memory, registry: registry, speaker: Speaker())
+        ]
     }
 }
