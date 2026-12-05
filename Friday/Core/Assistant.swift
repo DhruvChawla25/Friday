@@ -96,6 +96,8 @@ final class Assistant {
             InstallSkill(),
             OpenAppSkill(launcher: WorkspaceAppLauncher()),
             RunningAppsSkill(lister: WorkspaceRunningAppLister()),
+            AppUsageSkill(sampler: WorkspaceAppUsageSampler()),
+            QuitAppSkill(quitter: WorkspaceAppQuitter()),
             MemorySkill(memory: memory),
         ])
         return Assistant(memory: memory, registry: registry, speaker: Speaker())
