@@ -1,0 +1,30 @@
+{"text": "can you pull up whatsapp for me", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "WhatsApp"}}
+{"text": "whats the time rn", "lang": "en", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "what's the date tmrw", "lang": "en", "intent": "system_action", "skill": "date", "args": {"day_offset": 1}}
+{"text": "opne whatsap", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "WhatsApp"}}
+{"text": "build me a website for a coffee shop", "lang": "en", "intent": "delegate", "task_type": "website", "agent_hint": "claude-code"}
+{"text": "deploy the coffee shop site on my arch laptop", "lang": "en", "intent": "delegate", "task_type": "website", "needs_approval": true}
+{"text": "fix the failing tests in the friday repo", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "summarise what changed in my repo today", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "remember my exams end on 19 december", "lang": "en", "intent": "system_action", "skill": "memory_add", "args": {"fact": "my exams end on 19 december"}}
+{"text": "what do you remember", "lang": "en", "intent": "system_action", "skill": "memory_list", "args": {}}
+{"text": "forget everything", "lang": "en", "intent": "system_action", "skill": "memory_wipe", "args": {}, "needs_approval": true}
+{"text": "how much claude limit do i have left", "lang": "en", "intent": "system_action", "skill": "usage", "args": {"agent": "claude-code"}}
+{"text": "which ais are installed", "lang": "en", "intent": "system_action", "skill": "agents_list", "args": {}}
+{"text": "turn on study mode", "lang": "en", "intent": "system_action", "skill": "study_mode", "args": {"on": true}}
+{"text": "what is a reverse proxy", "lang": "en", "intent": "answer", "task_type": "quick_question"}
+{"text": "write a python script to rename all my photos by date", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "research the best laptop for ml under 1 lakh", "lang": "en", "intent": "delegate", "task_type": "research"}
+{"text": "read my diary notes and summarise them", "lang": "en", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "whatsapp kholo", "lang": "hinglish", "intent": "system_action", "skill": "open_app", "args": {"app": "WhatsApp"}}
+{"text": "abhi kitne baje hain", "lang": "hinglish", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "kal ki date kya hai", "lang": "hinglish", "intent": "system_action", "skill": "date", "args": {"day_offset": 1}}
+{"text": "ek coffee shop ki website bana do", "lang": "hinglish", "intent": "delegate", "task_type": "website", "agent_hint": "claude-code"}
+{"text": "yaad rakhna ki mera exam 19 ko khatam hai", "lang": "hinglish", "intent": "system_action", "skill": "memory_add", "args": {"fact": "mera exam 19 ko khatam hai"}}
+{"text": "claude ki limit kitni bachi hai", "lang": "hinglish", "intent": "system_action", "skill": "usage", "args": {"agent": "claude-code"}}
+{"text": "study mode on karo", "lang": "hinglish", "intent": "system_action", "skill": "study_mode", "args": {"on": true}}
+{"text": "chrome band karo", "lang": "hinglish", "intent": "system_action", "skill": "quit_app", "args": {"app": "Chrome"}, "needs_approval": true}
+{"text": "व्हाट्सएप खोलो", "lang": "hi", "intent": "system_action", "skill": "open_app", "args": {"app": "WhatsApp"}}
+{"text": "समय क्या हुआ है", "lang": "hi", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "आज की तारीख बताओ", "lang": "hi", "intent": "system_action", "skill": "date", "args": {"day_offset": 0}}
+{"text": "make me a sandwich", "lang": "en", "intent": "unknown"}
