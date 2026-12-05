@@ -43,6 +43,8 @@ final class Connections {
 
     private let calendarSource = CalendarSource()
     private var timer: Timer?
+    /// The heavier checks (today's calendar): every 10 minutes, on wake and on new messages.
+    private var scheduler: RefreshScheduler?
     private var isReadingDatabase = false
 
     var showsNames: Bool {
@@ -65,20 +67,22 @@ final class Connections {
     }
 
     func start() {
-        refresh()
+        Task { await refreshWhatsApp() }
+        let scheduler = RefreshScheduler { [weak self] _ in self?.refreshCalendar() }
+        scheduler.start()
+        self.scheduler = scheduler
         // Reading the database is a small local query, so poll often for a live feel.
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
-            MainActor.assumeIsolated { self.refresh() }
+            MainActor.assumeIsolated { Task { await self.refreshWhatsApp() } }
         }
         timer?.tolerance = 1
 
         let workspace = NSWorkspace.shared.notificationCenter
-        for name in [
-            NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification,
-            NSWorkspace.didWakeNotification,
-        ] {
+        // WhatsApp (or Chrome) opening or quitting changes where unread counts come from.
+        // Waking is handled by the scheduler, which also refreshes the calendar.
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             workspace.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { self.refresh() }
+                MainActor.assumeIsolated { Task { await self.refreshWhatsApp() } }
             }
         }
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { _ in
@@ -86,9 +90,15 @@ final class Connections {
         }
     }
 
+    /// Refreshes everything now, e.g. when the dashboard opens.
     func refresh() {
         Task { await refreshWhatsApp() }
         refreshCalendar()
+    }
+
+    /// A changed unread total means something arrived: run the heavier checks too.
+    private func noteUnreadChange(from old: Int?) {
+        if whatsappUnread != old { scheduler?.badgeChanged() }
     }
 
     /// Asks macOS once for permission to read Chrome's tab titles.
@@ -167,6 +177,8 @@ final class Connections {
     private var lastWebRefresh = Date.distantPast
 
     private func refreshWhatsApp() async {
+        let unreadBefore = whatsappUnread
+        defer { noteUnreadChange(from: unreadBefore) }
         guard isWhatsAppInstalled else {
             whatsappReport = nil
             // Asking Chrome is an Apple Event; every 15 s is plenty.
