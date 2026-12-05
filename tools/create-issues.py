@@ -33,7 +33,7 @@ def parse(text):
 
 
 def gh(*args, data=None):
-    out = subprocess.run(["gh", "api", *args], input=json.dumps(data) if data else None,
+    out = subprocess.run(["gh", "api", *args, *(["--input", "-"] if data else [])], input=json.dumps(data) if data else None,
                          capture_output=True, text=True)
     if out.returncode:
         raise SystemExit(f"gh api {' '.join(args)} failed: {out.stdout}{out.stderr}")
