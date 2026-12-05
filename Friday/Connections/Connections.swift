@@ -73,7 +73,7 @@ final class Connections {
         self.scheduler = scheduler
         // Reading the database is a small local query, so poll often for a live feel.
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
-            MainActor.assumeIsolated { Task { await self.refreshWhatsApp() } }
+            MainActor.assumeIsolated { self.refreshWhatsAppSoon() }
         }
         timer?.tolerance = 1
 
@@ -82,7 +82,7 @@ final class Connections {
         // Waking is handled by the scheduler, which also refreshes the calendar.
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             workspace.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { Task { await self.refreshWhatsApp() } }
+                MainActor.assumeIsolated { self.refreshWhatsAppSoon() }
             }
         }
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { _ in
@@ -94,6 +94,11 @@ final class Connections {
     func refresh() {
         Task { await refreshWhatsApp() }
         refreshCalendar()
+    }
+
+    /// Starts a WhatsApp read without waiting for it (from timers and notifications).
+    private func refreshWhatsAppSoon() {
+        Task { await refreshWhatsApp() }
     }
 
     /// A changed unread total means something arrived: run the heavier checks too.
