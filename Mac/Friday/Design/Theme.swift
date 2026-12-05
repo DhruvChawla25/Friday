@@ -51,5 +51,7 @@ struct SectionLabel: View {
             .font(Theme.Font.label)
             .tracking(1.6)
             .foregroundStyle(Theme.textSecondary)
+            .accessibilityLabel(text)
+            .accessibilityAddTraits(.isHeader)
     }
 }

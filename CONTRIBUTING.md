@@ -12,7 +12,7 @@ Friday is built in small, independent steps. Each GitHub issue should take **one
 
 ```sh
 git checkout -b issue-42-short-name   # one branch per issue
-cd Mac && make run                            # build and launch Friday
+cd Mac && make run                    # build and launch Friday
 make check                            # lint + tests + no-network check (must pass)
 ```
 
@@ -36,6 +36,13 @@ Please also:
 - Never commit secrets. Secret scanning blocks pushes that contain them.
 - Report security problems privately. See [SECURITY.md](SECURITY.md).
 
+## Releasing
+
+1. Make sure `Mac/CHANGELOG.md` lists the changes under `## [Unreleased]`.
+2. In `Mac/`, run `make bump VERSION=x.y.z` (add `DRY=--dry-run` to preview). It updates `project.yml`, adds a dated changelog section and regenerates the project.
+3. Review, commit and open a pull request.
+4. After it merges, a maintainer tags `vx.y.z` and publishes the release.
+
 ## Labels
 
 | Label | Meaning |
@@ -48,4 +55,4 @@ Please also:
 
 ## Asking for help
 
-Stuck? Comment on the issue with what you tried and the error you saw. With Claude Code, you can also open the repo and say "help me with issue #42".
+Stuck? Comment on the issue with what you tried and the error you saw.

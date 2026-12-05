@@ -1,0 +1,226 @@
+[
+  {
+    "text": "what time is it",
+    "expectedTool": "Time"
+  },
+  {
+    "text": "Friday, what's the time?",
+    "expectedTool": "Time"
+  },
+  {
+    "text": "what's today's date",
+    "expectedTool": "Time"
+  },
+  {
+    "text": "what day is it",
+    "expectedTool": "Time"
+  },
+  {
+    "text": "tell me the date",
+    "expectedTool": "Time"
+  },
+  {
+    "text": "check whatsapp",
+    "expectedTool": "WhatsApp"
+  },
+  {
+    "text": "who messaged me?",
+    "expectedTool": "WhatsApp"
+  },
+  {
+    "text": "any new messages on whatsapp",
+    "expectedTool": "WhatsApp"
+  },
+  {
+    "text": "open WhatsApp",
+    "expectedTool": "WhatsApp"
+  },
+  {
+    "text": "do I have unread messages",
+    "expectedTool": "WhatsApp"
+  },
+  {
+    "text": "what's playing",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "pause music",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "next song",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "skip this song",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "go back to the previous track",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "play",
+    "expectedTool": "Media"
+  },
+  {
+    "text": "take a screenshot",
+    "expectedTool": "Screenshot"
+  },
+  {
+    "text": "Friday please take a screenshot",
+    "expectedTool": "Screenshot"
+  },
+  {
+    "text": "snip",
+    "expectedTool": "Screenshot"
+  },
+  {
+    "text": "open snipping tool",
+    "expectedTool": "Screenshot"
+  },
+  {
+    "text": "screenshot this area",
+    "expectedTool": "Screenshot"
+  },
+  {
+    "text": "open Calendar",
+    "expectedTool": "Open app",
+    "expectedArgs": {
+      "app": "Calendar"
+    }
+  },
+  {
+    "text": "launch Spotify",
+    "expectedTool": "Open app",
+    "expectedArgs": {
+      "app": "Spotify"
+    }
+  },
+  {
+    "text": "open Visual Studio Code",
+    "expectedTool": "Open app",
+    "expectedArgs": {
+      "app": "Visual Studio Code"
+    }
+  },
+  {
+    "text": "can you open Notes",
+    "expectedTool": "Open app",
+    "expectedArgs": {
+      "app": "Notes"
+    }
+  },
+  {
+    "text": "start Xcode",
+    "expectedTool": "Open app",
+    "expectedArgs": {
+      "app": "Xcode"
+    }
+  },
+  {
+    "text": "close Spotify",
+    "expectedTool": "Quit app",
+    "expectedArgs": {
+      "app": "Spotify"
+    }
+  },
+  {
+    "text": "quit Chrome",
+    "expectedTool": "Quit app",
+    "expectedArgs": {
+      "app": "Chrome"
+    }
+  },
+  {
+    "text": "kill Xcode",
+    "expectedTool": "Quit app",
+    "expectedArgs": {
+      "app": "Xcode"
+    }
+  },
+  {
+    "text": "what's running",
+    "expectedTool": "Running apps"
+  },
+  {
+    "text": "which apps are open?",
+    "expectedTool": "Running apps"
+  },
+  {
+    "text": "list my open apps",
+    "expectedTool": "Running apps"
+  },
+  {
+    "text": "what's using my mac",
+    "expectedTool": "App usage"
+  },
+  {
+    "text": "what is slowing my mac",
+    "expectedTool": "App usage"
+  },
+  {
+    "text": "which app is using the most memory",
+    "expectedTool": "App usage"
+  },
+  {
+    "text": "what can I install",
+    "expectedTool": "Install"
+  },
+  {
+    "text": "list dmgs",
+    "expectedTool": "Install"
+  },
+  {
+    "text": "any installers in downloads",
+    "expectedTool": "Install"
+  },
+  {
+    "text": "remember my locker code is 4821",
+    "expectedTool": "Memory"
+  },
+  {
+    "text": "remember that the wifi router is upstairs",
+    "expectedTool": "Memory"
+  },
+  {
+    "text": "what do you remember",
+    "expectedTool": "Memory"
+  },
+  {
+    "text": "forget everything",
+    "expectedTool": "Memory"
+  },
+  {
+    "text": "clear memory",
+    "expectedTool": "Memory"
+  },
+  {
+    "text": "help",
+    "expectedTool": null
+  },
+  {
+    "text": "tell me a joke",
+    "expectedTool": null
+  },
+  {
+    "text": "what's the weather",
+    "expectedTool": null
+  },
+  {
+    "text": "send an email to mum",
+    "expectedTool": null
+  },
+  {
+    "text": "hello",
+    "expectedTool": null
+  },
+  {
+    "text": "how much screen time today",
+    "expectedTool": null
+  },
+  {
+    "text": "set a timer for 5 minutes",
+    "expectedTool": null
+  }
+]

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import Foundation
+import Synchronization
 
 /// Minimal 3D vector maths for the ribbon renderer.
 struct Vec3: Equatable, Sendable {
@@ -66,6 +67,17 @@ enum RibbonModel {
         let half = direction * (width(t) / 2)
         let center = spine(t)
         return (center - half, center + half)
+    }
+
+    private static let cache = Mutex<[Int: [Quad]]>([:])
+
+    /// The ribbon's geometry never changes, only its rotation, so it is built
+    /// once per segment count instead of on every frame.
+    static func cachedQuads(segments: Int) -> [Quad] {
+        if let hit = cache.withLock({ $0[segments] }) { return hit }
+        let built = quads(segments: segments)
+        cache.withLock { $0[segments] = built }
+        return built
     }
 
     static func quads(segments: Int) -> [Quad] {

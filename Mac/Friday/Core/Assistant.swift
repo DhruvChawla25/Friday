@@ -6,6 +6,9 @@ import Foundation
 import Observation
 
 /// The app-wide coordinator: holds the conversation log and routes commands.
+///
+/// The log lives in memory only (never on disk). The newest exchange is shown
+/// on top; older ones form the history, which expires after 24 hours.
 @MainActor
 @Observable
 final class Assistant {
@@ -13,39 +16,117 @@ final class Assistant {
         let id = UUID()
         let request: String
         let reply: String
+        let date: Date
     }
 
+    static let historyLifetime: TimeInterval = 24 * 60 * 60
+
+    /// Oldest first.
     private(set) var exchanges: [Exchange] = []
     private(set) var isWorking = false
 
     let memory: MemoryStore
     private let registry: SkillRegistry
+    private let now: @MainActor () -> Date
+    private let speaker: (any ReplySpeaking)?
+    private var pruneTimer: Timer?
 
-    init(memory: MemoryStore, registry: SkillRegistry) {
+    init(
+        memory: MemoryStore, registry: SkillRegistry, speaker: (any ReplySpeaking)? = nil,
+        now: @escaping @MainActor () -> Date = { .now }
+    ) {
         self.memory = memory
         self.registry = registry
+        self.speaker = speaker
+        self.now = now
     }
 
-    func submit(_ text: String) async {
+    /// The most recent command and reply.
+    var latest: Exchange? { exchanges.last }
+
+    /// Everything before the latest exchange, newest first.
+    var history: [Exchange] { exchanges.dropLast().reversed() }
+
+    /// Runs a command and returns the reply (nil if empty or another command
+    /// is still running). Replies to voice commands are also spoken aloud.
+    @discardableResult
+    func submit(_ text: String, source: CommandSource = .typed) async -> String? {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !request.isEmpty, !isWorking else { return }
+        guard !request.isEmpty, !isWorking else { return nil }
         isWorking = true
         defer { isWorking = false }
         let reply = await registry.respond(to: request)
-        exchanges.append(Exchange(request: request, reply: reply))
+        exchanges.append(Exchange(request: request, reply: reply, date: now()))
+        speaker?.speak(reply, source: source)
+        pruneExpired()
+        return reply
+    }
+
+    /// Deletes exchanges older than 24 hours.
+    func pruneExpired() {
+        let cutoff = now().addingTimeInterval(-Self.historyLifetime)
+        exchanges.removeAll { $0.date < cutoff }
+    }
+
+    /// Prunes every few minutes so expired entries vanish even while idle.
+    func startPruning() {
+        pruneTimer?.invalidate()
+        pruneTimer = Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pruneExpired() }
+        }
+        pruneTimer?.tolerance = 60
     }
 
     func clearLog() {
         exchanges.removeAll()
     }
 
-    static func makeDefault() -> Assistant {
+    static func makeDefault(connections: Connections, media: MediaCenter) -> Assistant {
         let memory = MemoryStore.standard
-        let registry = SkillRegistry(skills: [
+        let registry = SkillRegistry(
+            skills: standardSkills(
+                capturer: ScreenCaptureCoordinator.shared,
+                whatsapp: { staysInFront in await connections.checkWhatsApp(staysInFront: staysInFront) },
+                media: { action in
+                    switch action {
+                    case .nowPlaying: await media.describeNowPlaying()
+                    case .playPause: await media.send(.playPause)
+                    case .next: await media.send(.next)
+                    case .previous: await media.send(.previous)
+                    }
+                },
+                launcher: WorkspaceAppLauncher(),
+                lister: WorkspaceRunningAppLister(),
+                sampler: WorkspaceAppUsageSampler(),
+                quitter: WorkspaceAppQuitter(),
+                memory: memory))
+        return Assistant(memory: memory, registry: registry, speaker: Speaker())
+    }
+
+    /// Every skill, in the order they are tried. The evaluation set
+    /// (FridayTests/Evaluation) routes through this same list.
+    static func standardSkills(
+        capturer: any CapturePerforming,
+        whatsapp: @escaping @Sendable (_ staysInFront: Bool) async -> String,
+        media: @escaping @Sendable (MediaSkill.Action) async -> String,
+        launcher: any AppLaunching,
+        lister: any RunningAppListing,
+        sampler: any AppUsageSampling,
+        quitter: any AppQuitting,
+        memory: MemoryStore
+    ) -> [any Skill] {
+        [
+            // First, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
+            CaptureSkill(capturer: capturer),
+            WhatsAppSkill(check: whatsapp),
+            MediaSkill(perform: media),
             TimeSkill(),
-            OpenAppSkill(launcher: WorkspaceAppLauncher()),
+            InstallSkill(),
+            OpenAppSkill(launcher: launcher),
+            RunningAppsSkill(lister: lister),
+            AppUsageSkill(sampler: sampler),
+            QuitAppSkill(quitter: quitter),
             MemorySkill(memory: memory),
-        ])
-        return Assistant(memory: memory, registry: registry)
+        ]
     }
 }

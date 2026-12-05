@@ -3,22 +3,36 @@
 // SPDX-License-Identifier: MIT
 
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let assistant = Assistant.makeDefault()
-    let connections = Connections()
+    let connections: Connections
+    let assistant: Assistant
     let aiUsage = AIUsageMonitor()
+    let media: MediaCenter
+
+    override init() {
+        let connections = Connections()
+        self.connections = connections
+        let media = MediaCenter()
+        self.media = media
+        assistant = Assistant.makeDefault(connections: connections, media: media)
+        super.init()
+    }
     private var orb: OrbController?
     private var dashboard: DashboardController?
-    private var hotKey: GlobalHotKey?
+    private let memoryGuard = MemoryGuard()
+
+    /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
+    let shortcut = DashboardShortcut()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When hosting unit tests, do nothing visible.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
 
+        // Restarted by the memory guard: let the old copy finish leaving first.
+        MemoryGuard.waitForPreviousCopy()
         // Only one Friday may run: a second copy hands over to the first and quits.
         if let existing = otherRunningInstance() {
             existing.activate()
@@ -27,8 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let dashboard = DashboardController(
-            rootView: DashboardView(assistant: assistant, connections: connections, aiUsage: aiUsage)
-                .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height)
+            rootView: DashboardView(
+                assistant: assistant, connections: connections, aiUsage: aiUsage, media: media,
+                shortcut: shortcut,
+                onMinimize: { [weak self] in self?.dashboard?.hide() }
+            )
+            .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height),
+            presence: DashboardPresence()
         )
         self.dashboard = dashboard
 
@@ -40,13 +59,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         connections.start()
         aiUsage.start { [weak dashboard] in dashboard?.isVisible ?? false }
+        media.start { [weak dashboard] in dashboard?.isVisible ?? false }
+        assistant.startPruning()
+        memoryGuard.start()
         observeUnreadCount()
 
-        // ⌃⌥Space toggles the dashboard from anywhere.
-        hotKey = GlobalHotKey(
-            keyCode: UInt32(kVK_Space),
-            modifiers: UInt32(controlKey | optionKey)
-        ) { [weak self] in
+        // The shortcut (⌃⌥Space by default) toggles the dashboard from anywhere.
+        shortcut.start { [weak self] in
             self?.toggleDashboard()
         }
     }
@@ -66,13 +85,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func toggleDashboard() {
         connections.refresh()
-        if dashboard?.isVisible == false { aiUsage.refresh() }
+        if dashboard?.isVisible == false {
+            aiUsage.refresh()
+            media.refresh()
+        }
         dashboard?.toggle(from: orb?.frame)
     }
 
     func showDashboard() {
         connections.refresh()
         aiUsage.refresh()
+        media.refresh()
         dashboard?.show(from: orb?.frame)
     }
 

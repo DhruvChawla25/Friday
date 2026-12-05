@@ -14,19 +14,15 @@ struct ConnectedSection: View {
             HStack(alignment: .top, spacing: Theme.Space.m) {
                 ConnectorTile(
                     name: "WhatsApp",
-                    icon: AppIcon(bundleID: Connections.whatsappBundleID, fallback: "message.fill"),
-                    value: connections.whatsappUnread.map(String.init),
+                    icon: AppIcon(
+                        bundleID: connections.isWhatsAppInstalled ? Connections.whatsappBundleID : ChromeTabs.bundleID,
+                        fallback: "message.fill"),
+                    value: whatsappValue,
                     caption: whatsappCaption,
-                    action: whatsappAction
+                    action: whatsappAction,
+                    onOpen: { WhatsAppUnreadPopup.shared.show(connections: connections) },
+                    openHint: "Show every unread chat"
                 )
-                ConnectorTile(
-                    name: "Mail",
-                    icon: AppIcon(bundleID: nil, fallback: "envelope.fill"),
-                    value: nil,
-                    caption: "Coming soon: connects to your new mail app",
-                    action: nil
-                )
-                .opacity(0.55)
                 ConnectorTile(
                     name: "Calendar",
                     icon: AppIcon(bundleID: "com.apple.iCal", fallback: "calendar"),
@@ -39,17 +35,51 @@ struct ConnectedSection: View {
         }
     }
 
+    private var whatsappValue: String? {
+        connections.whatsappUnread.map(String.init)
+    }
+
     private var whatsappAction: ConnectorTile.Action? {
-        guard connections.isWhatsAppInstalled, connections.whatsappStatus != .connected else { return nil }
-        return .init(title: "Open WhatsApp") { connections.openWhatsApp() }
+        if connections.isWhatsAppInstalled {
+            switch connections.whatsappStatus {
+            case .denied: return .init(title: "Allow access") { connections.openPrivacySettings() }
+            case .unavailable: return .init(title: "Open WhatsApp") { connections.openWhatsApp() }
+            case .connected, .notConnected: return nil
+            }
+        }
+        switch connections.whatsappWeb {
+        case .needsPermission: return .init(title: "Connect Chrome") { Task { await connections.connectChrome() } }
+        case .denied: return .init(title: "Allow in Settings") { connections.openAutomationSettings() }
+        case .chromeClosed, .noTab: return .init(title: "Open WhatsApp Web") { ChromeTabs.openWhatsAppWeb() }
+        case .noChrome, .unread, nil: return nil
+        }
     }
 
     private var whatsappCaption: String {
-        switch connections.whatsappStatus {
-        case .connected: connections.whatsappUnread == 1 ? "unread chat" : "unread chats"
-        case .unavailable(let reason): reason
-        case .denied, .notConnected: "Reads the badge on WhatsApp's Dock icon"
+        if let report = connections.whatsappReport {
+            return Self.caption(for: report, names: connections.showsNames)
         }
+        if let web = connections.whatsappWebUnread {
+            return web == 1 ? "unread chat (WhatsApp Web)" : "unread chats (WhatsApp Web)"
+        }
+        switch connections.whatsappStatus {
+        case .denied: return "macOS blocked Friday from WhatsApp's data. Allow it, then reopen Friday"
+        case .unavailable(let reason): return reason
+        case .notConnected:
+            return connections.isWhatsAppInstalled
+                ? "Reading WhatsApp…" : "Connect Chrome to count unread chats from WhatsApp Web"
+        case .connected: return "No unread chats"
+        }
+    }
+
+    static func caption(for report: WhatsAppDatabase.Report, names: Bool) -> String {
+        guard report.unreadChats > 0 else { return "No unread chats" }
+        let label = report.unreadChats == 1 ? "unread chat" : "unread chats"
+        let muted = report.mutedChats > 0 ? " · \(report.mutedChats) muted" : ""
+        guard names else { return "\(label) · \(report.unreadMessages) messages" + muted }
+        let latest = report.chats.prefix(2).map { $0.name ?? "Unknown" }
+        let more = report.unreadChats > 2 ? " +\(report.unreadChats - 2)" : ""
+        return "\(label): " + latest.joined(separator: ", ") + more
     }
 
     private var calendarAction: ConnectorTile.Action? {
@@ -97,6 +127,9 @@ struct ConnectorTile: View {
     let value: String?
     let caption: String
     let action: Action?
+    /// Clicking the tile itself (outside its button) opens a detail view.
+    var onOpen: (() -> Void)? = nil
+    var openHint: String? = nil
     @State private var hovering = false
 
     var body: some View {
@@ -133,9 +166,27 @@ struct ConnectorTile: View {
             RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
                 .strokeBorder(value == nil ? Theme.hairline : Theme.orange.opacity(0.3), lineWidth: 1)
         )
-        .onHover { hovering = $0 }
+        .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        .onTapGesture { onOpen?() }
+        .onHover { inside in
+            hovering = inside
+            guard onOpen != nil else { return }
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .help(openHint ?? "")
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        // "—" would be read as "em dash"; say what it means instead.
+        .accessibilityValue("\(value ?? "No data"). \(caption)")
+        .accessibilityHint(openHint ?? "")
+        .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
+        .accessibilityAction { onOpen?() }
+        .accessibilityActions {
+            if let action {
+                Button(action.title, action: action.perform)
+            }
+        }
     }
 
     @ViewBuilder private var iconView: some View {
@@ -151,7 +202,7 @@ struct ConnectorTile: View {
     }
 }
 
-private struct ConnectButtonStyle: ButtonStyle {
+struct ConnectButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11, weight: .semibold))

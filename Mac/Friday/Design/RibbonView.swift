@@ -14,9 +14,11 @@ struct RibbonView: View {
     var showsStars = true
     var paused = false
     var frameRate: Double = 30
+    /// With Reduce Motion on, the ribbon holds still (a single frame).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / frameRate, paused: paused)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / frameRate, paused: paused || reduceMotion)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             Canvas { context, size in
                 RibbonPainter.draw(
@@ -62,7 +64,8 @@ enum RibbonPainter {
             return CGPoint(x: center.x + v.x * scale, y: center.y - v.y * scale)
         }
 
-        let quads = RibbonModel.quads(segments: segments).map { quad -> (path: Path, depth: Double, color: Color) in
+        let quads = RibbonModel.cachedQuads(segments: segments).map {
+            quad -> (path: Path, depth: Double, color: Color) in
             let corners = quad.corners.map { $0.rotated(yaw: yaw, pitch: pitch) }
             var normal = quad.normal.rotated(yaw: yaw, pitch: pitch)
             let isBack = normal.z < 0
@@ -150,8 +153,11 @@ struct SeededRandom {
 
 /// A slow, twinkling star field for backgrounds.
 struct StarfieldView: View {
+    var paused = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 8)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 8, paused: paused || reduceMotion)) { timeline in
             Canvas { context, size in
                 RibbonPainter.drawStars(in: &context, size: size, time: timeline.date.timeIntervalSinceReferenceDate)
             }

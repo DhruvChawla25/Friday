@@ -8,32 +8,46 @@ struct DashboardView: View {
     let assistant: Assistant
     let connections: Connections
     let aiUsage: AIUsageMonitor
+    let media: MediaCenter
+    let shortcut: DashboardShortcut
+    var onMinimize: () -> Void = {}
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(DashboardPresence.self) private var presence: DashboardPresence?
 
     var body: some View {
         VStack(spacing: 0) {
-            DashboardHeader(connections: connections)
+            DashboardHeader(connections: connections, onMinimize: onMinimize)
             hairline
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.l) {
+                    if let latest = assistant.latest {
+                        LatestReply(exchange: latest, onClear: assistant.clearLog)
+                    }
                     ConnectedSection(connections: connections)
+                    MediaSection(media: media)
                     AIUsageSection(monitor: aiUsage)
-                    if !assistant.exchanges.isEmpty {
-                        CommandLog(assistant: assistant)
+                    if !assistant.history.isEmpty {
+                        HistoryLog(exchanges: assistant.history)
                     }
                 }
                 .padding(Theme.Space.xl)
             }
             .scrollIndicators(.never)
             hairline
-            CommandBar(assistant: assistant)
+            CommandBar(assistant: assistant, shortcut: shortcut)
         }
         .foregroundStyle(Theme.textPrimary)
         .background {
-            ZStack {
-                Theme.backgroundGradient
-                StarfieldView()
-                    .opacity(0.5)
-                    .allowsHitTesting(false)
+            if reduceTransparency {
+                // Reduce Transparency: one solid colour, no see-through star layer.
+                Theme.ink
+            } else {
+                ZStack {
+                    Theme.backgroundGradient
+                    StarfieldView(paused: !(presence?.isShown ?? true))
+                        .opacity(0.5)
+                        .allowsHitTesting(false)
+                }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -55,15 +69,20 @@ struct DashboardView: View {
 
 private struct DashboardHeader: View {
     let connections: Connections
+    let onMinimize: () -> Void
+    @Environment(DashboardPresence.self) private var presence: DashboardPresence?
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            RibbonView(segments: 64, showsOrbits: true, showsStars: false)
+            RibbonView(segments: 64, showsOrbits: true, showsStars: false, paused: !(presence?.isShown ?? true))
                 .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("FRIDAY")
                     .font(Theme.Font.title)
                     .tracking(5)
+                    .accessibilityLabel("Friday")
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
                     Circle().fill(Theme.online).frame(width: 6, height: 6)
                     Text("SYS: ONLINE  ·  OFFLINE MODE  ·  NO NETWORK")
@@ -71,6 +90,20 @@ private struct DashboardHeader: View {
                         .tracking(1.2)
                         .foregroundStyle(Theme.textSecondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Status: online, offline mode, no network")
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(AIStatus.current.isReady ? Theme.online : Theme.amber)
+                        .frame(width: 6, height: 6)
+                    Text(AIStatus.current.label)
+                        .font(Theme.Font.label)
+                        .tracking(1.2)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .help(AIStatus.current.detail)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(AIStatus.current.detail)
             }
             Spacer()
             TimelineView(.everyMinute) { context in
@@ -83,8 +116,11 @@ private struct DashboardHeader: View {
                         .tracking(1.2)
                         .foregroundStyle(Theme.textSecondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(context.date.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()))
             }
             HeaderMenu(connections: connections)
+            MinimizeButton(action: onMinimize)
         }
         .padding(.horizontal, Theme.Space.xl)
         .padding(.vertical, Theme.Space.l)
@@ -111,32 +147,128 @@ private struct HeaderMenu: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("More")
+        .accessibilityHint("Refresh, Settings and Quit")
     }
 }
 
-private struct CommandLog: View {
-    let assistant: Assistant
+private struct MinimizeButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "minus")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(Color.white.opacity(0.06)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Minimize (Esc)")
+        .accessibilityLabel("Minimize")
+        .accessibilityHint("Hides the dashboard. Escape does the same.")
+    }
+}
+
+/// The most recent command and its reply, shown first.
+private struct LatestReply: View {
+    let exchange: Assistant.Exchange
+    let onClear: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             HStack {
-                SectionLabel(text: "Log")
+                SectionLabel(text: "Latest")
                 Spacer()
-                Button("Clear") { assistant.clearLog() }
+                Text(exchange.date.formatted(date: .omitted, time: .shortened))
+                    .font(Theme.Font.label)
+                    .foregroundStyle(Theme.textSecondary)
+                Button("Clear", action: onClear)
                     .buttonStyle(.plain)
                     .font(Theme.Font.label)
                     .foregroundStyle(Theme.textSecondary)
+                    .padding(.leading, Theme.Space.s)
+                    .accessibilityLabel("Clear replies")
+                    .accessibilityHint("Clears the latest reply and the history")
             }
-            ForEach(assistant.exchanges.suffix(6)) { exchange in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("› \(exchange.request)")
-                        .font(Theme.Font.mono)
-                        .foregroundStyle(Theme.amber.opacity(0.85))
-                    Text(exchange.reply)
-                        .font(Theme.Font.body)
-                        .textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("› \(exchange.request)")
+                    .font(Theme.Font.mono)
+                    .foregroundStyle(Theme.amber)
+                    .accessibilityLabel("You: \(exchange.request)")
+                Text(exchange.reply)
+                    .font(.system(size: 15))
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Theme.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+                    .fill(Theme.inkRaised.opacity(0.85))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)
+                    .strokeBorder(Theme.orange.opacity(0.35), lineWidth: 1)
+            )
+        }
+    }
+}
+
+/// Earlier exchanges, newest first. Entries expire after 24 hours.
+private struct HistoryLog: View {
+    let exchanges: [Assistant.Exchange]
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Button {
+                withAnimation(.easeOut(duration: 0.15)) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    SectionLabel(text: "History  ·  \(exchanges.count)")
+                    Spacer()
+                    Text("CLEARS AFTER 24 H")
+                        .font(Theme.Font.label)
+                        .tracking(1.2)
+                        .foregroundStyle(Theme.textSecondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("History, \(exchanges.count) \(exchanges.count == 1 ? "entry" : "entries")")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint("Entries clear after 24 hours")
+            .accessibilityAddTraits(.isButton)
+
+            if isExpanded {
+                ForEach(exchanges) { exchange in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("› \(exchange.request)")
+                                .font(Theme.Font.mono)
+                                .foregroundStyle(Theme.amber.opacity(0.85))
+                            Spacer()
+                            Text(exchange.date.formatted(date: .omitted, time: .shortened))
+                                .font(Theme.Font.label)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Text(exchange.reply)
+                            .font(Theme.Font.body)
+                            .foregroundStyle(Theme.textPrimary.opacity(0.8))
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        "You: \(exchange.request). Friday: \(exchange.reply). \(exchange.date.formatted(date: .omitted, time: .shortened))"
+                    )
+                }
             }
         }
     }
@@ -144,6 +276,7 @@ private struct CommandLog: View {
 
 private struct CommandBar: View {
     let assistant: Assistant
+    let shortcut: DashboardShortcut
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -152,17 +285,23 @@ private struct CommandBar: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(Theme.orange)
+                .accessibilityHidden(true)
             TextField("", text: $draft, prompt: Text("Command  ·  try \"help\"").foregroundStyle(Theme.textSecondary))
                 .textFieldStyle(.plain)
                 .font(.system(size: 14, design: .monospaced))
                 .focused($focused)
                 .onSubmit(send)
+                .accessibilityLabel("Command")
+                .accessibilityHint("Type a command and press Return. Try help.")
             if assistant.isWorking {
                 ProgressView().controlSize(.small)
+                    .accessibilityLabel("Working")
             }
-            Text("⌃⌥Space")
+            CaptureButtons(assistant: assistant)
+            Text(shortcut.current.displayString)
                 .font(Theme.Font.label)
                 .foregroundStyle(Theme.textSecondary)
+                .accessibilityLabel("Shortcut: \(shortcut.current.spokenString)")
         }
         .padding(.horizontal, Theme.Space.xl)
         .padding(.vertical, Theme.Space.l)
@@ -172,6 +311,13 @@ private struct CommandBar: View {
     private func send() {
         let text = draft
         draft = ""
-        Task { await assistant.submit(text) }
+        let before = assistant.latest?.id
+        Task {
+            await assistant.submit(text)
+            // VoiceOver users can't see the reply appear, so read it out.
+            if let latest = assistant.latest, latest.id != before {
+                AccessibilityNotification.Announcement(latest.reply).post()
+            }
+        }
     }
 }

@@ -110,7 +110,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [ ] **T34** Install Ollama + `qwen2.5:7b-instruct` on the MacBook, run the eval for real
 - [ ] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
 - [ ] **T36** On-device speech-to-text with WhisperKit, English + Hindi (updates Voice-2)
-- [ ] **T37** Calm spoken replies (updates Voice-3)
+- [x] **T37** Calm spoken replies (already done on `main` in #89: Voice-3)
 - [ ] **T38** Mac app shows the task queue, agents and limits from Core
 - [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
 - [ ] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
@@ -121,4 +121,4 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [ ] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale
 - [ ] Extra ideas: daily briefing, usage-aware autopilot, watch folders, review-before-push, second opinion, screen-aware help, habits, spending guard, study planner ([design §11](FRIDAY_AI_DESIGN.md#11-more-features-to-add-later))
 
-Existing issues #12–#17 (the AI work) and the Voice issues #28–#30 are covered by this plan; the daily run links them to the matching tasks.
+Already on `main`: AI status in the dashboard (#13), "did you mean" (#16), the routing eval (#17), spoken replies (#30). Still open and covered by this plan: #12, #14, #15 (Friday brain, T30), #28 (T35), #29 (T36).
