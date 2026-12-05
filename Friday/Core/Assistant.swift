@@ -47,16 +47,19 @@ final class Assistant {
     /// Everything before the latest exchange, newest first.
     var history: [Exchange] { exchanges.dropLast().reversed() }
 
-    /// Runs a command. Replies to voice commands are also spoken aloud.
-    func submit(_ text: String, source: CommandSource = .typed) async {
+    /// Runs a command and returns the reply (nil if empty or another command
+    /// is still running). Replies to voice commands are also spoken aloud.
+    @discardableResult
+    func submit(_ text: String, source: CommandSource = .typed) async -> String? {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !request.isEmpty, !isWorking else { return }
+        guard !request.isEmpty, !isWorking else { return nil }
         isWorking = true
         defer { isWorking = false }
         let reply = await registry.respond(to: request)
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
         speaker?.speak(reply, source: source)
         pruneExpired()
+        return reply
     }
 
     /// Deletes exchanges older than 24 hours.
