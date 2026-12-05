@@ -48,17 +48,27 @@ final class DashboardPanel: NSPanel {
     }
 }
 
+/// Whether the dashboard is on screen. Its animations pause while it is
+/// closed, so a hidden dashboard costs no CPU or GPU.
+@MainActor
+@Observable
+final class DashboardPresence {
+    var isShown = false
+}
+
 /// Shows and hides the dashboard with a short "expand from the orb" animation.
 @MainActor
 final class DashboardController {
+    let presence: DashboardPresence
     private let panel: DashboardPanel
     private var lastHidden = Date.distantPast
     /// Bumped on every show/hide so a stale animation can't finish the wrong way.
     private var generation = 0
     var isVisible: Bool { panel.isVisible && panel.alphaValue > 0.01 }
 
-    init<Content: View>(rootView: Content) {
-        panel = DashboardPanel(rootView: rootView)
+    init<Content: View>(rootView: Content, presence: DashboardPresence) {
+        self.presence = presence
+        panel = DashboardPanel(rootView: rootView.environment(presence))
         panel.onDismiss = { [weak self] in self?.hide() }
     }
 
@@ -86,6 +96,7 @@ final class DashboardController {
         }
         generation += 1
         let current = generation
+        presence.isShown = true
         panel.setFrame(start, display: false)
         panel.alphaValue = 0
         NSApp.activate()
@@ -109,6 +120,7 @@ final class DashboardController {
         generation += 1
         let current = generation
         lastHidden = .now
+        let presence = presence
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.15
             panel.animator().alphaValue = 0
@@ -116,6 +128,7 @@ final class DashboardController {
         finish(after: 0.2, generation: current) { panel in
             panel.orderOut(nil)
             panel.alphaValue = 1
+            presence.isShown = false
         }
     }
 

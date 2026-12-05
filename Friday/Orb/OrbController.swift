@@ -53,6 +53,32 @@ final class OrbController {
         ) { _ in
             MainActor.assumeIsolated { self.update(animated: false) }
         }
+        observeScreenState()
+    }
+
+    /// Stops the animation while nobody can see it: display asleep, screen
+    /// locked, or another user's session in front (fast user switching).
+    private func observeScreenState() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        let off: [Notification.Name] = [
+            NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification,
+        ]
+        let on: [Notification.Name] = [
+            NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+        ]
+        for (names, isOff) in [(off, true), (on, false)] {
+            for name in names {
+                workspace.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { self.model.isScreenOff = isOff }
+                }
+            }
+        }
+        let distributed = DistributedNotificationCenter.default()
+        for (name, isOff) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            distributed.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { self.model.isScreenOff = isOff }
+            }
+        }
     }
 
     func resetPositionForCurrentApp() {
