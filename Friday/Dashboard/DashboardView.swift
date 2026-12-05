@@ -12,6 +12,7 @@ struct DashboardView: View {
     let shortcut: DashboardShortcut
     var onMinimize: () -> Void = {}
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(DashboardPresence.self) private var presence: DashboardPresence?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,7 +44,7 @@ struct DashboardView: View {
             } else {
                 ZStack {
                     Theme.backgroundGradient
-                    StarfieldView()
+                    StarfieldView(paused: !(presence?.isShown ?? true))
                         .opacity(0.5)
                         .allowsHitTesting(false)
                 }
@@ -69,10 +70,11 @@ struct DashboardView: View {
 private struct DashboardHeader: View {
     let connections: Connections
     let onMinimize: () -> Void
+    @Environment(DashboardPresence.self) private var presence: DashboardPresence?
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            RibbonView(segments: 64, showsOrbits: true, showsStars: false)
+            RibbonView(segments: 64, showsOrbits: true, showsStars: false, paused: !(presence?.isShown ?? true))
                 .frame(width: 64, height: 64)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {

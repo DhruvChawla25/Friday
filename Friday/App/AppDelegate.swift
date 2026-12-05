@@ -46,7 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 shortcut: shortcut,
                 onMinimize: { [weak self] in self?.dashboard?.hide() }
             )
-            .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height)
+            .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height),
+            presence: DashboardPresence()
         )
         self.dashboard = dashboard
 

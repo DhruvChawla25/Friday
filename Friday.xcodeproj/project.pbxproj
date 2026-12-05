@@ -41,6 +41,7 @@
 		45367CAE60BC6F8FAC66E673 /* MemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB996C209DE2B8912FD5E211 /* MemoryTests.swift */; };
 		49393E7F7133E6447A9A67AC /* MemorySkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98286E4BBCFEA9B59EF34CE4 /* MemorySkill.swift */; };
 		4E8E507B9014E8C5696E9E48 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA742BE446C9FDEAB9FF2352 /* Speaker.swift */; };
+		527230652E8E55BE158637FC /* OrbEnergyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB930C11904A47D85718F65 /* OrbEnergyTests.swift */; };
 		56E66EB4101E26403527370E /* ChromeTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E8F730BEE32E040FB212306 /* ChromeTabs.swift */; };
 		5A0ED6E3FCD265656BC330D3 /* TimeSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9039C31EA05E5C5CD732742A /* TimeSkillTests.swift */; };
 		5A3E4560CA09E9F8249F63D0 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A6E8584A9245DA5C0F9FDA /* DashboardView.swift */; };
@@ -57,6 +58,7 @@
 		74D59351B342EA69444E5C46 /* FridayNowPlaying.m in Sources */ = {isa = PBXBuildFile; fileRef = 5CDE0AE8F9F85C8EBF0E920D /* FridayNowPlaying.m */; };
 		75AD49F2295A8BBF8436EADE /* WhatsAppWebFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD29A0E9194A022BAC446703 /* WhatsAppWebFallback.swift */; };
 		7628F79DA2603DA623DCF6D4 /* FridayOnlineConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F89319B5B9FAA9DEFC790D /* FridayOnlineConnector.swift */; };
+		798D8DC09FFA2DDE2AA221B6 /* PrerenderedRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85664033D2FDBD7DD2234D8D /* PrerenderedRibbon.swift */; };
 		79B7F528C9BB6D16DAF87A93 /* TabTitleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4277845D17F95101B4E307F0 /* TabTitleParser.swift */; };
 		7AAF93C69A91CC46D9A0B734 /* AppUsageSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4A226B4DB9FA299C456D95A /* AppUsageSkill.swift */; };
 		7C8D0811BDB91BED1C9A47B2 /* CaptureButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7700073E4AF2FE13AF3E575A /* CaptureButtons.swift */; };
@@ -197,6 +199,7 @@
 		81D1B46B171E78C261FF20EF /* ShortcutRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorder.swift; sourceTree = "<group>"; };
 		83062CE983E89F81BA86F706 /* RibbonModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonModel.swift; sourceTree = "<group>"; };
 		835BC0BD5F0D222A95542219 /* CaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureTests.swift; sourceTree = "<group>"; };
+		85664033D2FDBD7DD2234D8D /* PrerenderedRibbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrerenderedRibbon.swift; sourceTree = "<group>"; };
 		86625B1279646F91E7EA9B2A /* FridayOnlineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayOnlineTests.swift; sourceTree = "<group>"; };
 		885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppDatabaseTests.swift; sourceTree = "<group>"; };
 		88DCB72CE682799DDA3D1A08 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -244,6 +247,7 @@
 		F871AAA121CEF2AF95B49076 /* FridayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FridayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F948FBCEECC0E97CFDC17AF5 /* OrbPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbPlacementTests.swift; sourceTree = "<group>"; };
 		FAABAEF55B59579C582A9309 /* ClaudeUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeUsageProvider.swift; sourceTree = "<group>"; };
+		FCB930C11904A47D85718F65 /* OrbEnergyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbEnergyTests.swift; sourceTree = "<group>"; };
 		FDF4DB1BFD36240C2D8939D0 /* AIStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStatusTests.swift; sourceTree = "<group>"; };
 		FF5CE295E6CA98A16AFBB632 /* SkillRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillRegistryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -395,6 +399,7 @@
 				0F0516E73DD00DFB5B902AA3 /* MemoryGuardTests.swift */,
 				CB996C209DE2B8912FD5E211 /* MemoryTests.swift */,
 				B0492698DD4E4C100A147DEF /* OpenAppSkillTests.swift */,
+				FCB930C11904A47D85718F65 /* OrbEnergyTests.swift */,
 				F948FBCEECC0E97CFDC17AF5 /* OrbPlacementTests.swift */,
 				3A12D130F3EDA527C905FF67 /* OrbPositionStoreTests.swift */,
 				601C0E004D40AD615319D7CF /* QuitAppSkillTests.swift */,
@@ -481,6 +486,7 @@
 				D059FA4D739F88D013DAED8F /* OrbPlacement.swift */,
 				00FCF4B9AA371FEFEBEBD2F8 /* OrbPositionStore.swift */,
 				BF0E1EDF38458A0002E0DF88 /* OrbView.swift */,
+				85664033D2FDBD7DD2234D8D /* PrerenderedRibbon.swift */,
 				E5D410E814C4AA2186B24A0F /* ScreenEnvironment.swift */,
 			);
 			path = Orb;
@@ -705,6 +711,7 @@
 				9861A66AD29D3FA10CD91840 /* MemoryGuardTests.swift in Sources */,
 				45367CAE60BC6F8FAC66E673 /* MemoryTests.swift in Sources */,
 				0C2040BFC5AB688CEE95D305 /* OpenAppSkillTests.swift in Sources */,
+				527230652E8E55BE158637FC /* OrbEnergyTests.swift in Sources */,
 				65419276AC95629F95C82B1F /* OrbPlacementTests.swift in Sources */,
 				045D0AF92A2D88A12FAE4E33 /* OrbPositionStoreTests.swift in Sources */,
 				BDE826542CF6C1A20EF0F8EA /* QuitAppSkillTests.swift in Sources */,
@@ -770,6 +777,7 @@
 				BF085BCFC31281AF346131F0 /* OrbPositionStore.swift in Sources */,
 				0AB1DEBA8A36F7BDC804C06B /* OrbView.swift in Sources */,
 				9B0D060CDD6812725E585348 /* Persona.swift in Sources */,
+				798D8DC09FFA2DDE2AA221B6 /* PrerenderedRibbon.swift in Sources */,
 				88EAC9EA6D7BCF181F1316AA /* ProcessList.swift in Sources */,
 				3ABF6754844B8F367ED3F0C2 /* QuitAppSkill.swift in Sources */,
 				41B023CE90F8340FFB21E91C /* RefreshScheduler.swift in Sources */,
