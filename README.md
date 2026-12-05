@@ -38,7 +38,7 @@ Claude's real 5-hour and weekly percentages are only on Anthropic's servers. Fri
 2. **Status line file**: Claude Code passes the limits to its status line. Add this to `~/.claude/settings.json` (use the full path to your copy of the repo):
 
 ```json
-"statusLine": { "type": "command", "command": "/path/to/Friday/Scripts/friday-statusline.sh" }
+"statusLine": { "type": "command", "command": "/path/to/Friday/Mac/Scripts/friday-statusline.sh" }
 ```
 
 The script saves only the limit numbers to `~/.claude/friday/rate-limits.json` and prints `5h 23% · 7d 41%` as your status line. If you already have a status line, set `FRIDAY_STATUSLINE_NEXT` to its command and the script will run it too. It needs `jq` (built into macOS 15+). A status line file less than 5 minutes old takes precedence. Otherwise Friday uses Friday Online's numbers. With neither, Friday still shows local Claude Code usage and an estimated reset time.
@@ -48,6 +48,7 @@ The script saves only the limit numbers to `~/.claude/friday/rate-limits.json` a
 Requires Xcode 26+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```sh
+cd Mac
 make project   # generate Friday.xcodeproj from project.yml
 make run       # build and launch (Debug)
 make check     # lint + tests + no-network check (what CI runs)
@@ -62,6 +63,7 @@ Or open `Friday.xcodeproj` in Xcode and press ⌘R.
 Ad-hoc signed builds look like a new app to macOS each time they're rebuilt. So Screen Recording (used by screenshots and snips) shows as **on** in System Settings while the new build is still refused. The fix is to sign every build with one stable local certificate:
 
 ```sh
+cd Mac
 Scripts/setup-local-signing.sh                  # once: creates "Friday Local Signing" in its own keychain
 tccutil reset ScreenCapture com.dhruvchawla.friday   # once: clears the stale grants
 make install                                    # build, sign, install /Applications/Friday.app (the only copy)
@@ -69,10 +71,22 @@ make install                                    # build, sign, install /Applicat
 
 Then open Friday, allow Screen Recording when macOS asks, and quit and reopen Friday. Future `make install` builds keep the permission.
 
-## Project layout
+## Repository layout
+
+| Folder | What it is | Language |
+|---|---|---|
+| [`Mac/`](Mac) | The macOS app: orb, dashboard, skills, Connected tiles | Swift |
+| [`core/`](core) | **Friday Core**: the brain that runs outside the app sandbox. Detects AI agents, routes tasks, task queue, gatekeeper for everything going in and out | Rust |
+| [`ai/`](ai) | **Friday AI**: Friday's own model: prompts, prompt engineering, evaluation sets, training (Qwen 7B first, then our own) | Python + Markdown |
+| [`Android/`](Android) | The Android app (later, after the AI is done) | Kotlin |
+| [`docs/`](docs) | Design, privacy, roadmap, task list | Markdown |
+
+Plan for the AI: [docs/FRIDAY_AI_DESIGN.md](docs/FRIDAY_AI_DESIGN.md). Daily task list: [docs/TASKS.md](docs/TASKS.md).
+
+## Mac app layout
 
 ```
-Friday/
+Mac/Friday/
   App/          entry point, app delegate, global hot key, entitlements
   Design/       Theme tokens, procedural 3D ribbon renderer (orb, dashboard, app icon)
   Orb/          orb window, placement rules, per-app positions, screen tracking
@@ -83,16 +97,16 @@ Friday/
   Capture/   screenshot + snip: command phrases, file naming, rect maths, ScreenCaptureKit, snip overlay
   Memory/    MemoryStore (memory.txt)
   UI/        SwiftUI views, floating panel
-FridayTests/ Swift Testing unit tests
-Scripts/     build-dmg.sh, check-no-network.sh
+Mac/FridayTests/ Swift Testing unit tests
+Mac/Scripts/ build-dmg.sh, check-no-network.sh
 docs/        PRIVACY.md, ROADMAP.md
 ```
 
 ### Adding a skill
 
-1. Create `Friday/Skills/YourSkill.swift` conforming to `Skill` (`canHandle` + `handle`).
+1. Create `Mac/Friday/Skills/YourSkill.swift` conforming to `Skill` (`canHandle` + `handle`).
 2. Register it in `Assistant.makeDefault()`.
-3. Add tests in `FridayTests/`.
+3. Add tests in `Mac/FridayTests/`.
 
 ## Privacy
 

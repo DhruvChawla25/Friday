@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths: ["Mac/**", ".github/workflows/ci.yml"]
   pull_request:
+    paths: ["Mac/**", ".github/workflows/ci.yml"]
 
 # Read-only token: a workflow run (including one from a fork) cannot push,
 # change settings or comment.
@@ -18,6 +20,9 @@ jobs:
   build-and-test:
     runs-on: macos-26
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Mac
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,5 +40,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Friday-dmg
-          path: build/Friday.dmg
+          path: Mac/build/Friday.dmg
           retention-days: 14

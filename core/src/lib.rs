@@ -1,0 +1,9 @@
+// Friday Core
+// Copyright (c) 2026 Dhruv Chawla
+// SPDX-License-Identifier: MIT
+
+//! Friday Core: the brain that runs outside the Mac app's sandbox.
+//! See `docs/FRIDAY_AI_DESIGN.md` for the full design.
+
+pub mod agents;
+pub mod models;

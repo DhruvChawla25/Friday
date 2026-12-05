@@ -1,0 +1,25 @@
+# Friday Core (`fridayd`)
+
+The brain behind Friday. It runs outside the Mac app's sandbox and is the **only** part of Friday that starts other programs or touches the network, always through its gatekeeper. Written in **Rust**, so one binary runs on macOS, Linux (Arch) and Windows.
+
+Design: [`../docs/FRIDAY_AI_DESIGN.md`](../docs/FRIDAY_AI_DESIGN.md).
+
+## Try it
+
+```sh
+cd core
+cargo run -- agents          # AIs installed on this machine
+cargo run -- models          # models they offer (Ollama, OpenCode, Claude Code aliases)
+cargo run -- agents --json
+cargo test
+```
+
+## What exists today
+- `src/agents.rs`: the **agent catalog**: Claude Code, OpenCode, Qwen Code, Gemini CLI, Codex, Qoder, Cursor Agent, Copilot CLI, Aider, Ollama, LM Studio, Antigravity. It also detects which are installed, by checking files on disk only, with nothing run and no network.
+- `src/models.rs`: **model discovery** (`ollama list`, `opencode models`, Claude Code aliases), with a 5-second timeout per tool.
+
+## Coming next (see [`docs/TASKS.md`](../docs/TASKS.md))
+Limits per agent → task queue (SQLite) → headless runs → router → Prompt Forge → gatekeeper → notifications → link to the Mac app.
+
+## Adding a new AI
+Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, headless arguments, strengths, cost) and a test.

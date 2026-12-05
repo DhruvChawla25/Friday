@@ -12,13 +12,13 @@ Friday is built in small, independent steps. Each GitHub issue should take **one
 
 ```sh
 git checkout -b issue-42-short-name   # one branch per issue
-make run                              # build and launch Friday
+cd Mac && make run                    # build and launch Friday
 make check                            # lint + tests + no-network check (must pass)
 ```
 
 - Keep each pull request to **one issue**, and write "Closes #42" in the description.
-- Add or update a test in `FridayTests/` for any logic change.
-- Never add networking code: `Scripts/check-no-network.sh` will fail the build.
+- Add or update a test in `Mac/FridayTests/` for any logic change.
+- Never add networking code: `Mac/Scripts/check-no-network.sh` will fail the build.
 
 ## How pull requests get merged
 
@@ -38,8 +38,8 @@ Please also:
 
 ## Releasing
 
-1. Make sure `CHANGELOG.md` lists the changes under `## [Unreleased]`.
-2. Run `make bump VERSION=x.y.z` (add `DRY=--dry-run` to preview). It updates `project.yml`, adds a dated changelog section and regenerates the project.
+1. Make sure `Mac/CHANGELOG.md` lists the changes under `## [Unreleased]`.
+2. In `Mac/`, run `make bump VERSION=x.y.z` (add `DRY=--dry-run` to preview). It updates `project.yml`, adds a dated changelog section and regenerates the project.
 3. Review, commit and open a pull request.
 4. After it merges, a maintainer tags `vx.y.z` and publishes the release.
 

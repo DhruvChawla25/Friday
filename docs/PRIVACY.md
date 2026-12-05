@@ -4,7 +4,7 @@ Friday is designed so it cannot leak your data.
 
 ## Guarantees
 
-1. **No network access.** Friday runs in the macOS App Sandbox *without* the `com.apple.security.network.client` or `network.server` entitlements, so macOS refuses any connection Friday tries to make. `Scripts/check-no-network.sh` runs in CI and fails the build if networking APIs or entitlements appear.
+1. **No network access.** Friday runs in the macOS App Sandbox *without* the `com.apple.security.network.client` or `network.server` entitlements, so macOS refuses any connection Friday tries to make. `Mac/Scripts/check-no-network.sh` runs in CI and fails the build if networking APIs or entitlements appear.
 2. **No accounts.** There is no sign-up, login, analytics or telemetry.
 3. **Memory is opt-in and yours.** Memory is off until you enable it in Settings. Once enabled, everything Friday remembers is in one plain-text file:
    `~/Library/Containers/com.dhruvchawla.friday/Data/Library/Application Support/Friday/memory.txt`
@@ -30,14 +30,14 @@ To read those files from inside the sandbox, Friday has one extra entitlement, `
 |---|---|---|
 | `~/.claude/projects/` | Claude Code transcripts | Only each reply's time, ID and token counts. Message text is skipped by the decoder and never kept. |
 | `~/.claude/sessions/` | Open Claude Code sessions | Only `pid` and `status` (working / idle) from the `*.json` files. The folder also has `*.key` files; Friday never opens them. |
-| `~/.claude/friday/` | Claude plan limits from `Scripts/friday-statusline.sh` | 5-hour and weekly used % and reset time. |
+| `~/.claude/friday/` | Claude plan limits from `Mac/Scripts/friday-statusline.sh` | 5-hour and weekly used % and reset time. |
 | `~/Library/Application Support/Wispr Flow/config.json` | Wispr Flow usage | Only word counts, plan name, weekly-limit date and Notetaker quota. Name, email and dictionary are not decoded. |
 
 Friday does **not** get access to credentials: not `~/.claude/.credentials.json` or the Keychain.
 
 "Live" comes from the list of running apps (`NSWorkspace`) and running process IDs (`sysctl`, the same call Activity Monitor uses). Friday reads no process arguments, memory or environment.
 
-The optional `Scripts/friday-statusline.sh` runs inside Claude Code, not Friday. It writes only `captured_at` and the `rate_limits` numbers; no prompts, paths or session IDs. Nothing is installed for you: you add it to `~/.claude/settings.json` yourself.
+The optional `Mac/Scripts/friday-statusline.sh` runs inside Claude Code, not Friday. It writes only `captured_at` and the `rate_limits` numbers; no prompts, paths or session IDs. Nothing is installed for you: you add it to `~/.claude/settings.json` yourself.
 
 ### Friday Online (optional, separate app)
 
@@ -45,7 +45,7 @@ Live Claude limits can also come from **Friday Online**, a separate app with its
 
 To reach it, Friday has a second entitlement, `com.apple.security.temporary-exception.mach-lookup.global-name`, with exactly one name: `com.dhruvchawla.friday.online`. It lets Friday look up that one local XPC service, which is kernel IPC on this Mac. It is not a network entitlement. Friday accepts replies only from a process signed as `com.dhruvchawla.friday.online`.
 
-- Friday contains only a thin connector (`Friday/Connections/AIUsage/FridayOnlineConnector.swift`). None of Friday Online's server, network or credential code is in Friday.
+- Friday contains only a thin connector (`Mac/Friday/Connections/AIUsage/FridayOnlineConnector.swift`). None of Friday Online's server, network or credential code is in Friday.
 - Friday asks only while the dashboard is open, at most once a minute per tool.
 - Friday never sees a token. Friday Online reads Claude Code's sign-in from the Keychain itself, and macOS asks you first.
 - If Friday Online isn't installed or running, Friday says "Friday Online app not running" and uses only local data.
