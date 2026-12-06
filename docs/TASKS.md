@@ -19,7 +19,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `fridayd models`: `ollama list`, `opencode models`, Claude Code aliases, 5 s timeout. **Done when** tests pass.
 
 ## Sun 6 Dec
-- [ ] **T04** CI for Friday Core (Linux runner, cheap) · `area: core`, `area: release`, `size: S`
+- [x] **T04** CI for Friday Core (Linux runner, cheap) · `area: core`, `area: release`, `size: S`
   → `.github/workflows/core.yml`: fmt, clippy `-D warnings`, test; runs only when `core/**` changes. **Done when** the workflow is green.
 - [ ] **T05** Verify headless flags for Qoder, Cursor Agent, Copilot CLI, LM Studio · `area: core`, `size: S`
   → Check each tool's official docs; fix `headless` args; set `flags_verified`. **Done when** every catalog entry is verified or marked "app only".
