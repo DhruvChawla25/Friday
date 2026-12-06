@@ -23,7 +23,8 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `.github/workflows/core.yml`: fmt, clippy `-D warnings`, test; runs only when `core/**` changes. **Done when** the workflow is green.
 - [ ] **T05** Verify headless flags for Qoder, Cursor Agent, Copilot CLI, LM Studio · `area: core`, `size: S`
   → Check each tool's official docs; fix `headless` args; set `flags_verified`. **Done when** every catalog entry is verified or marked "app only".
-- [ ] **T06** Limits: Claude Code · `area: core`, `size: S`
+  ⏸ 6 Dec: their docs sites are not reachable from the cloud session. Needs your Mac (after 19 Dec): run `qodercli --help`, `cursor-agent --help`, `copilot --help`, `lms --help` and paste the output. Until then these four stay `flags_verified: false` and the router will not pick them.
+- [x] **T06** Limits: Claude Code · `area: core`, `size: S`
   → `core/src/limits.rs`: read `~/.claude/friday/rate-limits.json` (written by `Mac/Scripts/friday-statusline.sh`), return 5 h % / 7 d % / reset time; "unknown" when older than 5 min. **Done when** parsing tests pass.
 
 ## Mon 7 Dec
