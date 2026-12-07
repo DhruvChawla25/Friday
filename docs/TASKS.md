@@ -31,7 +31,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T07** Limits: OpenCode, Qwen Code, Gemini CLI, Ollama · `area: core`, `size: S`
   → Local files only (same sources as `Mac/Friday/Connections/AIUsage/`). Ollama = unlimited. Never guess: "unknown" is a valid answer. **Done when** tests pass.
   Note: OpenCode, Qwen Code and Gemini CLI keep no quota numbers on disk (their counters are server-side), so they read "unknown" until Friday Online feeds live numbers. Ollama and LM Studio = unlimited.
-- [ ] **T08** `fridayd status` · `area: core`, `size: S`
+- [x] **T08** `fridayd status` · `area: core`, `size: S`
   → One table: agent · installed · headless · limit used · cost. `--json` too. **Done when** it prints on a machine with no agents and with some.
 
 ## Tue 8 Dec

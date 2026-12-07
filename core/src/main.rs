@@ -5,13 +5,14 @@
 //! `fridayd`: Friday Core's command line. For now it lists the AIs and models
 //! on this machine; later it becomes the background daemon.
 
-use friday_core::{agents, models};
+use friday_core::{agents, models, status};
 
 const HELP: &str = "fridayd: Friday Core
 
 USAGE:
   fridayd agents [--json]   AIs installed on this machine
   fridayd models [--json]   Models those AIs can use
+  fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd version
 ";
 
@@ -68,6 +69,17 @@ fn main() {
                         m.size.clone().unwrap_or_default()
                     );
                 }
+            }
+        }
+        Some("status") => {
+            let rows = status::collect_system();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&rows).expect("serialisable")
+                );
+            } else {
+                print!("{}", status::render(&rows));
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
