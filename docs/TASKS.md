@@ -28,8 +28,9 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `core/src/limits.rs`: read `~/.claude/friday/rate-limits.json` (written by `Mac/Scripts/friday-statusline.sh`), return 5 h % / 7 d % / reset time; "unknown" when older than 5 min. **Done when** parsing tests pass.
 
 ## Mon 7 Dec
-- [ ] **T07** Limits: OpenCode, Qwen Code, Gemini CLI, Ollama · `area: core`, `size: S`
+- [x] **T07** Limits: OpenCode, Qwen Code, Gemini CLI, Ollama · `area: core`, `size: S`
   → Local files only (same sources as `Mac/Friday/Connections/AIUsage/`). Ollama = unlimited. Never guess: "unknown" is a valid answer. **Done when** tests pass.
+  Note: OpenCode, Qwen Code and Gemini CLI keep no quota numbers on disk (their counters are server-side), so they read "unknown" until Friday Online feeds live numbers. Ollama and LM Studio = unlimited.
 - [ ] **T08** `fridayd status` · `area: core`, `size: S`
   → One table: agent · installed · headless · limit used · cost. `--json` too. **Done when** it prints on a machine with no agents and with some.
 

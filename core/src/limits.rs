@@ -131,6 +131,38 @@ pub fn read_claude(home: &Path, now: i64) -> Limit {
     parse_claude(&text, now, modified)
 }
 
+/// Where an agent's limit comes from, by catalog id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// Claude Code's status line snapshot ([`CLAUDE_SNAPSHOT`]).
+    ClaudeSnapshot,
+    /// Runs on this machine: no limit.
+    Local,
+    /// The tool keeps no plan-limit numbers on disk. OpenCode's local data has
+    /// per-message tokens and cost but no quota; Qwen Code and Gemini CLI keep
+    /// sessions and settings but their free-tier counters live on the server.
+    /// Live numbers need Friday Online (the Mac app's separate helper) later.
+    NotOffline,
+}
+
+/// The limit source for a catalog id. Unknown ids have no offline source.
+pub fn source(agent_id: &str) -> Source {
+    match agent_id {
+        "claude-code" => Source::ClaudeSnapshot,
+        "ollama" | "lm-studio" => Source::Local,
+        _ => Source::NotOffline,
+    }
+}
+
+/// The limit for one agent, from local files only.
+pub fn for_agent(agent_id: &str, home: &Path, now: i64) -> Limit {
+    match source(agent_id) {
+        Source::ClaudeSnapshot => read_claude(home, now),
+        Source::Local => Limit::Unlimited,
+        Source::NotOffline => Limit::Unknown,
+    }
+}
+
 /// Current Unix time in seconds.
 pub fn now() -> i64 {
     std::time::SystemTime::now()
@@ -217,6 +249,38 @@ mod tests {
             read_claude(Path::new("/nonexistent-friday-home"), NOW),
             Limit::Unknown
         );
+    }
+
+    #[test]
+    fn per_agent_sources() {
+        let home = std::env::temp_dir().join(format!("friday-limits-{}", std::process::id()));
+        let dir = home.join(".claude/friday");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("rate-limits.json"),
+            snapshot(NOW - 5, 12.0, NOW + 60, 30.0),
+        )
+        .unwrap();
+        assert_eq!(for_agent("claude-code", &home, NOW).pressure(), Some(30.0));
+        assert_eq!(for_agent("ollama", &home, NOW), Limit::Unlimited);
+        assert_eq!(for_agent("lm-studio", &home, NOW), Limit::Unlimited);
+        for id in ["opencode", "qwen-code", "gemini-cli", "no-such-agent"] {
+            assert_eq!(for_agent(id, &home, NOW), Limit::Unknown, "{id}");
+        }
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn every_catalog_agent_has_a_source() {
+        for spec in crate::agents::CATALOG {
+            let expected_local = spec.cost == crate::agents::Cost::Local;
+            assert_eq!(
+                source(spec.id) == Source::Local,
+                expected_local,
+                "{}",
+                spec.id
+            );
+        }
     }
 
     #[test]
