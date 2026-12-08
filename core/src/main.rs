@@ -5,13 +5,15 @@
 //! `fridayd`: Friday Core's command line. For now it lists the AIs and models
 //! on this machine; later it becomes the background daemon.
 
-use friday_core::{agents, models};
+use friday_core::{agents, limits, models, status, task_cli, tasks};
 
 const HELP: &str = "fridayd: Friday Core
 
 USAGE:
   fridayd agents [--json]   AIs installed on this machine
   fridayd models [--json]   Models those AIs can use
+  fridayd status [--json]   Every AI: installed, headless, limit used, cost
+  fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd version
 ";
 
@@ -67,6 +69,37 @@ fn main() {
                         m.name,
                         m.size.clone().unwrap_or_default()
                     );
+                }
+            }
+        }
+        Some("status") => {
+            let rows = status::collect_system();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&rows).expect("serialisable")
+                );
+            } else {
+                print!("{}", status::render(&rows));
+            }
+        }
+        Some("task") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let rest: Vec<String> = args[1..]
+                .iter()
+                .filter(|a| *a != "--json")
+                .cloned()
+                .collect();
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| task_cli::run(&store, &rest, json, limits::now()));
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{}", e.trim_end());
+                    std::process::exit(1);
                 }
             }
         }

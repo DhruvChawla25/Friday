@@ -19,23 +19,25 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `fridayd models`: `ollama list`, `opencode models`, Claude Code aliases, 5 s timeout. **Done when** tests pass.
 
 ## Sun 6 Dec
-- [ ] **T04** CI for Friday Core (Linux runner, cheap) · `area: core`, `area: release`, `size: S`
+- [x] **T04** CI for Friday Core (Linux runner, cheap) · `area: core`, `area: release`, `size: S`
   → `.github/workflows/core.yml`: fmt, clippy `-D warnings`, test; runs only when `core/**` changes. **Done when** the workflow is green.
 - [ ] **T05** Verify headless flags for Qoder, Cursor Agent, Copilot CLI, LM Studio · `area: core`, `size: S`
   → Check each tool's official docs; fix `headless` args; set `flags_verified`. **Done when** every catalog entry is verified or marked "app only".
-- [ ] **T06** Limits: Claude Code · `area: core`, `size: S`
+  ⏸ 6 Dec: their docs sites are not reachable from the cloud session. Needs your Mac (after 19 Dec): run `qodercli --help`, `cursor-agent --help`, `copilot --help`, `lms --help` and paste the output. Until then these four stay `flags_verified: false` and the router will not pick them.
+- [x] **T06** Limits: Claude Code · `area: core`, `size: S`
   → `core/src/limits.rs`: read `~/.claude/friday/rate-limits.json` (written by `Mac/Scripts/friday-statusline.sh`), return 5 h % / 7 d % / reset time; "unknown" when older than 5 min. **Done when** parsing tests pass.
 
 ## Mon 7 Dec
-- [ ] **T07** Limits: OpenCode, Qwen Code, Gemini CLI, Ollama · `area: core`, `size: S`
+- [x] **T07** Limits: OpenCode, Qwen Code, Gemini CLI, Ollama · `area: core`, `size: S`
   → Local files only (same sources as `Mac/Friday/Connections/AIUsage/`). Ollama = unlimited. Never guess: "unknown" is a valid answer. **Done when** tests pass.
-- [ ] **T08** `fridayd status` · `area: core`, `size: S`
+  Note: OpenCode, Qwen Code and Gemini CLI keep no quota numbers on disk (their counters are server-side), so they read "unknown" until Friday Online feeds live numbers. Ollama and LM Studio = unlimited.
+- [x] **T08** `fridayd status` · `area: core`, `size: S`
   → One table: agent · installed · headless · limit used · cost. `--json` too. **Done when** it prints on a machine with no agents and with some.
 
 ## Tue 8 Dec
-- [ ] **T09** Task model + SQLite store · `area: core`, `size: M`
+- [x] **T09** Task model + SQLite store · `area: core`, `size: M`
   → `core/src/tasks.rs`: Task {id, request, state, agent, created, updated, result}; states `queued → planning → waiting_for_you → running → checking → done | failed | cancelled`; stored in `~/Library/Application Support/Friday/core.db` (Linux: `~/.local/share/friday/`). **Done when** state transitions are tested and illegal ones rejected.
-- [ ] **T10** `fridayd task add | list | show | cancel` · `area: core`, `size: S`
+- [x] **T10** `fridayd task add | list | show | cancel` · `area: core`, `size: S`
   → CLI over the store. **Done when** a task survives a restart.
 
 ## Wed 9 Dec
