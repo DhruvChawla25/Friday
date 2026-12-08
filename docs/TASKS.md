@@ -37,7 +37,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Tue 8 Dec
 - [x] **T09** Task model + SQLite store · `area: core`, `size: M`
   → `core/src/tasks.rs`: Task {id, request, state, agent, created, updated, result}; states `queued → planning → waiting_for_you → running → checking → done | failed | cancelled`; stored in `~/Library/Application Support/Friday/core.db` (Linux: `~/.local/share/friday/`). **Done when** state transitions are tested and illegal ones rejected.
-- [ ] **T10** `fridayd task add | list | show | cancel` · `area: core`, `size: S`
+- [x] **T10** `fridayd task add | list | show | cancel` · `area: core`, `size: S`
   → CLI over the store. **Done when** a task survives a restart.
 
 ## Wed 9 Dec

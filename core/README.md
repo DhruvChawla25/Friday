@@ -25,3 +25,4 @@ Limits per agent → task queue (SQLite) → headless runs → router → Prompt
 Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, headless arguments, strengths, cost) and a test.
 
 - `fridayd status [--json]`: every AI with installed, headless, limit used and cost.
+- `fridayd task add|list|show|cancel`: the task store (`FRIDAY_DB` overrides its path).
