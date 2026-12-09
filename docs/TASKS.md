@@ -41,7 +41,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → CLI over the store. **Done when** a task survives a restart.
 
 ## Wed 9 Dec
-- [ ] **T11** Runner: one headless agent in its own folder · `area: core`, `size: M`
+- [x] **T11** Runner: one headless agent in its own folder · `area: core`, `size: M`
   → Spawn the agent from the catalog with the prompt, working dir `~/Friday/tasks/<id>/`, stream stdout to `task.log`. **Done when** a fake agent script is run end-to-end in a test.
 - [ ] **T12** Runner: timeout and cancel · `area: core`, `size: S`
   → Default 30 min, cancel kills the process tree. **Done when** tested with a sleeping fake agent.
