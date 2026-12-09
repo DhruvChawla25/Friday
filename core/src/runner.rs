@@ -9,8 +9,9 @@ use crate::agents::{self, DetectedAgent};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitStatus, Stdio};
-use std::time::Duration;
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 /// The log every run appends to, inside the task folder.
 pub const LOG_FILE: &str = "task.log";
@@ -51,7 +52,14 @@ impl RunSpec {
 pub enum Outcome {
     /// The agent exited by itself; `None` code means it was killed by a signal.
     Exited { success: bool, code: Option<i32> },
+    /// Ran longer than the timeout; Friday killed it and everything it started.
+    TimedOut,
+    /// Cancelled by the user; Friday killed it and everything it started.
+    Cancelled,
 }
+
+/// Default time limit for one run: 30 minutes.
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
 impl Outcome {
     pub fn succeeded(self) -> bool {
@@ -59,9 +67,20 @@ impl Outcome {
     }
 }
 
-/// Starts the agent in `spec.work_dir` (created if missing) and waits for it.
-/// Its stdout and stderr stream straight into `task.log` as it runs.
+/// [`run_with`] using [`DEFAULT_TIMEOUT`] and no cancel switch.
 pub fn run(spec: &RunSpec) -> std::io::Result<Outcome> {
+    run_with(spec, DEFAULT_TIMEOUT, &AtomicBool::new(false))
+}
+
+/// Starts the agent in `spec.work_dir` (created if missing) and waits for it.
+/// Its stdout and stderr stream straight into `task.log` as it runs. When
+/// `timeout` passes or `cancel` becomes true, the agent's whole process group
+/// (the agent plus anything it started) is killed.
+pub fn run_with(
+    spec: &RunSpec,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> std::io::Result<Outcome> {
     std::fs::create_dir_all(&spec.work_dir)?;
     let log_path = spec.work_dir.join(LOG_FILE);
     let mut log = OpenOptions::new()
@@ -74,20 +93,74 @@ pub fn run(spec: &RunSpec) -> std::io::Result<Outcome> {
         spec.program.display(),
         spec.args.len()
     )?;
-    let mut child = Command::new(&spec.program)
+    let mut command = Command::new(&spec.program);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // Its own process group, so cancel can kill the whole tree.
+        command.process_group(0);
+    }
+    command
         .args(&spec.args)
         .current_dir(&spec.work_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::from(log.try_clone()?))
-        .stderr(Stdio::from(log.try_clone()?))
-        .spawn()?;
+        .stderr(Stdio::from(log.try_clone()?));
+    let mut child = spawn(&mut command)?;
+    let start = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break status;
         }
+        let stop = if cancel.load(Ordering::SeqCst) {
+            Some(Outcome::Cancelled)
+        } else if start.elapsed() >= timeout {
+            Some(Outcome::TimedOut)
+        } else {
+            None
+        };
+        if let Some(outcome) = stop {
+            kill_tree(&mut child);
+            let _ = child.wait();
+            writeln!(log, "== friday: {outcome:?}, stopped the agent")?;
+            return Ok(outcome);
+        }
         std::thread::sleep(Duration::from_millis(50));
     };
     finish(&mut log, status)
+}
+
+/// Spawns, retrying briefly while the program file is still open for writing
+/// elsewhere ("text file busy"), e.g. right after an agent updated itself.
+fn spawn(command: &mut Command) -> std::io::Result<Child> {
+    let mut tries = 0;
+    loop {
+        match command.spawn() {
+            #[cfg(unix)]
+            Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) && tries < 20 => {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            other => return other,
+        }
+    }
+}
+
+#[cfg(unix)]
+fn kill_tree(child: &mut Child) {
+    // The child leads its own process group (see `process_group(0)`), so a
+    // negative pid signals the agent and every process it started.
+    if let Ok(pid) = i32::try_from(child.id()) {
+        unsafe {
+            libc::kill(-pid, libc::SIGKILL);
+        }
+    }
+    let _ = child.kill();
+}
+
+#[cfg(not(unix))]
+fn kill_tree(child: &mut Child) {
+    let _ = child.kill();
 }
 
 fn finish(log: &mut File, status: ExitStatus) -> std::io::Result<Outcome> {
@@ -205,6 +278,70 @@ mod tests {
         };
         assert!(run(&spec).is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// True while a process with this pid exists.
+    fn alive(pid: i32) -> bool {
+        unsafe { libc::kill(pid, 0) == 0 }
+    }
+
+    /// A fake agent that starts a sleeping child, records its pid, then sleeps.
+    fn sleeper(root: &Path) -> RunSpec {
+        RunSpec {
+            program: fake_agent(root, "sleep 30 & echo $! > child.pid; sleep 30"),
+            args: vec![],
+            work_dir: root.join("w"),
+        }
+    }
+
+    fn child_pid(spec: &RunSpec) -> i32 {
+        std::fs::read_to_string(spec.work_dir.join("child.pid"))
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap()
+    }
+
+    fn wait_gone(pid: i32) -> bool {
+        (0..40).any(|_| {
+            std::thread::sleep(Duration::from_millis(50));
+            !alive(pid)
+        })
+    }
+
+    #[test]
+    fn timeout_kills_the_whole_tree() {
+        let root = temp("timeout");
+        let spec = sleeper(&root);
+        let start = Instant::now();
+        let outcome = run_with(&spec, Duration::from_millis(500), &AtomicBool::new(false)).unwrap();
+        assert_eq!(outcome, Outcome::TimedOut);
+        assert!(start.elapsed() < Duration::from_secs(10));
+        assert!(wait_gone(child_pid(&spec)), "grandchild survived");
+        assert!(log(&spec).contains("TimedOut"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn cancel_kills_the_whole_tree() {
+        let root = temp("cancel");
+        let spec = sleeper(&root);
+        let cancel = std::sync::Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        let canceller = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(400));
+            flag.store(true, Ordering::SeqCst);
+        });
+        let outcome = run_with(&spec, DEFAULT_TIMEOUT, &cancel).unwrap();
+        canceller.join().unwrap();
+        assert_eq!(outcome, Outcome::Cancelled);
+        assert!(wait_gone(child_pid(&spec)), "grandchild survived");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn default_timeout_is_thirty_minutes() {
+        assert_eq!(DEFAULT_TIMEOUT, Duration::from_secs(1800));
     }
 
     #[test]
