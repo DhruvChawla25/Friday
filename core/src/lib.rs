@@ -8,6 +8,7 @@
 pub mod agents;
 pub mod limits;
 pub mod models;
+pub mod output;
 pub mod runner;
 pub mod status;
 pub mod task_cli;
