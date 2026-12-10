@@ -47,7 +47,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → Default 30 min, cancel kills the process tree. **Done when** tested with a sleeping fake agent.
 
 ## Thu 10 Dec
-- [ ] **T13** Claude Code output parser · `area: core`, `size: S`
+- [x] **T13** Claude Code output parser · `area: core`, `size: S`
   → Parse `stream-json`: final text, cost/usage, errors, and "limit reached". **Done when** tests use recorded sample lines.
 - [ ] **T14** Output capture for OpenCode, Qwen Code, Gemini, Ollama · `area: core`, `size: S`
   → Plain text result + "limit reached" detection per tool. **Done when** tests pass.
