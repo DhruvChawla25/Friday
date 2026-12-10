@@ -167,6 +167,87 @@ fn message_text(message: Option<&Message>) -> String {
     }
 }
 
+// ---------------------------------------------------------------------------
+// OpenCode, Qwen Code, Gemini CLI, Ollama: plain text on stdout/stderr.
+
+/// Lines the runner itself writes into `task.log` start with this.
+const RUNNER_MARK: &str = "== friday:";
+
+/// Removes terminal colour codes (`ESC [ ... letter`).
+pub fn strip_ansi(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\u{1b}' {
+            if chars.peek() == Some(&'[') {
+                chars.next();
+                for c in chars.by_ref() {
+                    if c.is_ascii_alphabetic() {
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Whether one line is an error report about a usage limit: a limit phrase,
+/// or an HTTP 429 mentioned next to "error" or "status".
+fn line_hits_limit(line: &str) -> bool {
+    let lower = line.to_lowercase();
+    mentions_limit(&lower)
+        || (lower.contains("429") && (lower.contains("error") || lower.contains("status")))
+}
+
+fn is_error_line(line: &str) -> bool {
+    let lower = line.trim_start().to_lowercase();
+    lower.starts_with("error") || lower.starts_with("fatal") || lower.contains(" error:")
+}
+
+/// Parses a plain-text agent's output. `exited_ok` is whether the process
+/// exited with status 0. Ollama is local and never reports a limit.
+pub fn parse_plain(agent_id: &str, output: &str, exited_ok: bool) -> RunResult {
+    let clean = strip_ansi(output).replace('\r', "");
+    let lines: Vec<&str> = clean
+        .lines()
+        .filter(|l| !l.starts_with(RUNNER_MARK))
+        .collect();
+    let errors: Vec<String> = lines
+        .iter()
+        .filter(|l| is_error_line(l))
+        .map(|l| l.trim().to_string())
+        .collect();
+    // Answers can talk about limits; only error lines, or a short failed
+    // output, count as "the tool hit its limit".
+    let limit_reached = agent_id != "ollama"
+        && (errors.iter().any(|l| line_hits_limit(l))
+            || (!exited_ok && lines.len() <= 5 && lines.iter().any(|l| line_hits_limit(l))));
+    let mut errors = errors;
+    if !exited_ok && errors.is_empty() {
+        errors.push("the agent exited with an error".into());
+    }
+    RunResult {
+        text: lines.join("\n").trim().to_string(),
+        is_error: !exited_ok,
+        limit_reached,
+        errors,
+        ..RunResult::default()
+    }
+}
+
+/// Parses any catalogued agent's output by its id.
+pub fn parse(agent_id: &str, output: &str, exited_ok: bool) -> RunResult {
+    if agent_id == "claude-code" {
+        let mut r = parse_claude_stream(output);
+        r.is_error |= !exited_ok;
+        return r;
+    }
+    parse_plain(agent_id, output, exited_ok)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -254,5 +335,75 @@ mod tests {
         let r = parse_claude_stream("");
         assert!(r.is_error);
         assert!(r.text.is_empty());
+    }
+
+    #[test]
+    fn plain_success_strips_colours_and_runner_lines() {
+        let out = "== friday: starting /bin/opencode (2 args)\n\u{1b}[32mDone:\u{1b}[0m site built\r\n== friday: exited with exit status: 0\n";
+        let r = parse("opencode", out, true);
+        assert_eq!(r.text, "Done: site built");
+        assert!(!r.is_error && !r.limit_reached && r.errors.is_empty());
+    }
+
+    #[test]
+    fn plain_limit_messages_per_tool() {
+        let cases = [
+            (
+                "gemini-cli",
+                "Error: Quota exceeded for quota metric 'Gemini requests per day'",
+            ),
+            (
+                "gemini-cli",
+                "[API Error: got status: 429 Too Many Requests]",
+            ),
+            (
+                "qwen-code",
+                "Error: Qwen OAuth quota exceeded: daily free requests used up",
+            ),
+            (
+                "opencode",
+                "Error: AI_APICallError: Rate limit exceeded for model",
+            ),
+            ("opencode", "error: insufficient_quota"),
+        ];
+        for (agent, line) in cases {
+            let r = parse(agent, line, false);
+            assert!(r.limit_reached, "{agent}: {line}");
+            assert!(r.is_error);
+        }
+    }
+
+    #[test]
+    fn answer_about_limits_is_not_a_limit() {
+        let out =
+            "To handle a 429 status, back off and retry.\nRate limit exceeded errors are common.";
+        assert!(!parse("gemini-cli", out, true).limit_reached);
+    }
+
+    #[test]
+    fn ollama_never_hits_a_limit() {
+        let r = parse("ollama", "Error: too many requests", false);
+        assert!(!r.limit_reached && r.is_error);
+    }
+
+    #[test]
+    fn failed_exit_without_message() {
+        let r = parse("qwen-code", "partial output", false);
+        assert!(r.is_error && !r.limit_reached);
+        assert_eq!(r.errors, vec!["the agent exited with an error".to_string()]);
+        assert_eq!(r.text, "partial output");
+    }
+
+    #[test]
+    fn parse_routes_claude_to_stream_parser() {
+        let r = parse("claude-code", SUCCESS, false);
+        assert_eq!(r.text, "Built the site.");
+        assert!(r.is_error);
+    }
+
+    #[test]
+    fn strip_ansi_keeps_plain_text() {
+        assert_eq!(strip_ansi("a\u{1b}[1;31mb\u{1b}[0mc"), "abc");
+        assert_eq!(strip_ansi("héllo"), "héllo");
     }
 }
