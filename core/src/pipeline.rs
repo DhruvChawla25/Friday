@@ -92,6 +92,8 @@ pub struct RunConfig {
     pub timeout: Duration,
     /// Vault values to mask in everything shown or stored.
     pub secrets: Vec<String>,
+    /// Where the audit log goes; `None` turns it off (tests).
+    pub audit_dir: Option<PathBuf>,
 }
 
 /// Runs a request end to end. `print` receives every line to show the user,
@@ -109,6 +111,22 @@ pub fn run(
     let mut print = |line: &str| print(&crate::redact::redact(line, secrets));
     let print: &mut dyn FnMut(&str) = &mut print;
     let task = store.add(request_text, now()).map_err(|e| e.to_string())?;
+    let audit = config
+        .audit_dir
+        .clone()
+        .map(|d| crate::audit::AuditLog::new(d, config.secrets.clone()));
+    let note = |actor: &str, action: &str, detail: &str| {
+        if let Some(log) = &audit {
+            let _ = log.record(crate::audit::Entry {
+                ts: now(),
+                task_id: Some(task.id),
+                actor: actor.into(),
+                action: action.into(),
+                detail: detail.into(),
+            });
+        }
+    };
+    note("you", "task_added", request_text);
     let request = classify(request_text);
     store
         .transition(task.id, State::Planning, None, now())
@@ -132,6 +150,7 @@ pub fn run(
             "No AI that Friday can run is installed. Run `fridayd status` to see why."
         };
         print(why);
+        note("friday", "failed", why);
         store
             .transition(task.id, State::Failed, Some(why), now())
             .map_err(|e| e.to_string())?;
@@ -145,6 +164,7 @@ pub fn run(
     };
     let plan = format!("Task {}: using {}", task.id, first.reason);
     print(&plan);
+    note("friday", "routed", &first.reason);
     store
         .set_agent(task.id, first.agent_id, now())
         .and_then(|_| store.transition(task.id, State::Running, None, now()))
@@ -194,6 +214,11 @@ pub fn run(
         }
     };
     let summary = crate::redact::redact(&summary, secrets);
+    for t in &chain.tried {
+        let detail = if t.why.is_empty() { "finished" } else { &t.why };
+        note(&t.agent_id, "agent_ran", detail);
+    }
+    note("friday", state.as_str(), &summary);
     store
         .transition(task.id, state, Some(&summary), now())
         .map_err(|e| e.to_string())?;
@@ -334,6 +359,7 @@ mod tests {
                     tasks_root: root.join("home"),
                     timeout: Duration::from_secs(20),
                     secrets: vec!["hunter2-secret".to_string()],
+                    audit_dir: Some(root.join("audit")),
                 },
                 || 100,
                 &mut |l| lines.push(l.to_string()),
@@ -367,6 +393,9 @@ mod tests {
             assert_eq!(task.agent.as_deref(), Some("opencode"));
             assert!(task.result.unwrap().ends_with("Site ready"));
             assert!(root.join("home/Friday/tasks/1/index.html").exists());
+            let audit = crate::audit::AuditLog::new(root.join("audit"), vec![]).read_all();
+            let actions: Vec<&str> = audit.iter().map(|e| e.action.as_str()).collect();
+            assert_eq!(actions, vec!["task_added", "routed", "agent_ran", "done"]);
             let _ = std::fs::remove_dir_all(&root);
         }
 

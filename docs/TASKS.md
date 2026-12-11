@@ -79,7 +79,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Tue 15 Dec
 - [x] **T24** Approval gates · `area: core`, `area: privacy`, `size: M`
   → Deploy, spend, delete outside the task folder, install, push to main, first key use, new host → task waits in `waiting_for_you`; `fridayd approve|reject <id>`. **Done when** tested.
-- [ ] **T25** Audit log · `area: core`, `area: privacy`, `size: S`
+- [x] **T25** Audit log · `area: core`, `area: privacy`, `size: S`
   → JSONL of every action, 30-day rotation, secrets redacted. **Done when** tested.
 
 ## Wed 16 Dec
