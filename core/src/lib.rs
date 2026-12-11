@@ -12,6 +12,7 @@ pub mod fallback;
 pub mod forge;
 pub mod limits;
 pub mod models;
+pub mod notify;
 pub mod output;
 pub mod pipeline;
 pub mod queue;
