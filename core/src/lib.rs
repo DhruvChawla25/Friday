@@ -18,3 +18,4 @@ pub mod runner;
 pub mod status;
 pub mod task_cli;
 pub mod tasks;
+pub mod vault;

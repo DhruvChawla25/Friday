@@ -71,7 +71,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T21** Playbooks: research + deploy (local Arch via Tailscale, Vercel, Cloudflare) · `area: ai`, `size: S`
 
 ## Mon 14 Dec
-- [ ] **T22** Secrets vault · `area: core`, `area: privacy`, `size: M`
+- [x] **T22** Secrets vault · `area: core`, `area: privacy`, `size: M`
   → `keyring` crate: macOS Keychain / Linux Secret Service. `fridayd secret set|list|delete` (values are never printed). Prompts refer to `vault:<name>`. **Done when** tests pass with a mock store.
 - [ ] **T23** Redaction · `area: core`, `area: privacy`, `size: S`
   → Mask vault values and common key patterns (`sk-…`, `ghp_…`, JWTs) in logs and results. **Done when** tests pass.

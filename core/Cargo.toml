@@ -10,6 +10,7 @@ name = "fridayd"
 path = "src/main.rs"
 
 [dependencies]
+keyring = { version = "3", features = ["apple-native", "sync-secret-service", "crypto-rust", "vendored"] }
 libc = "0.2"
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }

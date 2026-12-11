@@ -6,7 +6,7 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, forge, limits, models, pipeline, router, runner, status, task_cli, tasks,
+    agents, forge, limits, models, pipeline, router, runner, status, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -18,6 +18,7 @@ USAGE:
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd run \"<request>\" Pick the best AI, run it, print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
+  fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd version
 ";
 
@@ -160,6 +161,17 @@ fn main() {
             match forge::find(&books, &request) {
                 Some(book) => print!("{}", forge::render(&forge::forge(book, &request))),
                 None => println!("No playbook matches; the request goes to the agent as it is."),
+            }
+        }
+        Some("secret") => {
+            let v = vault::Vault::new(vault::KeychainStore, vault::default_names_file());
+            let mut ask = || vault::read_hidden("Value (hidden): ");
+            match vault::run_cli(&v, &args[1..], &mut ask) {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{}", e.trim_end());
+                    std::process::exit(1);
+                }
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
