@@ -413,6 +413,9 @@ mod tests {
             ("the export button is not working in my app", "bugfix"),
             ("add a dark mode toggle to my app", "coding"),
             ("refactor the payment function", "coding"),
+            ("research the best laptops and compare them", "research"),
+            ("deploy my site to vercel", "deploy"),
+            ("put it online on my arch laptop over tailscale", "deploy"),
         ];
         for (request, id) in cases {
             assert_eq!(
