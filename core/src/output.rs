@@ -151,6 +151,23 @@ fn is_claude_limit_text(text: &str) -> bool {
     first.len() < 200 && mentions_limit(first)
 }
 
+/// What to show live for one line of agent output: assistant text from a
+/// Claude Code JSON line, nothing for other JSON lines, and plain lines as
+/// they are (without Friday's own runner lines).
+pub fn live_text(line: &str) -> Option<String> {
+    let trimmed = line.trim();
+    if trimmed.starts_with(RUNNER_MARK) {
+        return None;
+    }
+    if trimmed.starts_with('{')
+        && let Ok(parsed) = serde_json::from_str::<Line>(trimmed)
+    {
+        let text = message_text(parsed.message.as_ref());
+        return (parsed.kind == "assistant" && !text.is_empty()).then_some(text);
+    }
+    Some(strip_ansi(line))
+}
+
 fn message_text(message: Option<&Message>) -> String {
     let Some(content) = message.and_then(|m| m.content.as_ref()) else {
         return String::new();
@@ -399,6 +416,23 @@ mod tests {
         let r = parse("claude-code", SUCCESS, false);
         assert_eq!(r.text, "Built the site.");
         assert!(r.is_error);
+    }
+
+    #[test]
+    fn live_text_shows_only_what_people_read() {
+        assert_eq!(live_text("== friday: starting x (2 args)"), None);
+        assert_eq!(live_text(r#"{"type":"system","subtype":"init"}"#), None);
+        assert_eq!(
+            live_text(
+                r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hi"}]}}"#
+            )
+            .as_deref(),
+            Some("Hi")
+        );
+        assert_eq!(
+            live_text("\u{1b}[1mplain\u{1b}[0m").as_deref(),
+            Some("plain")
+        );
     }
 
     #[test]

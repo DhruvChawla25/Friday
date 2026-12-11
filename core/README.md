@@ -26,3 +26,4 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 
 - `fridayd status [--json]`: every AI with installed, headless, limit used and cost.
 - `fridayd task add|list|show|cancel`: the task store (`FRIDAY_DB` overrides its path).
+- `fridayd run "<request>"`: picks the best AI, runs it with fallback, prints its output live.

@@ -1,0 +1,411 @@
+// Friday Core
+// Copyright (c) 2026 Dhruv Chawla
+// SPDX-License-Identifier: MIT
+
+//! `fridayd run "<request>"`: request → classify → route → run (with
+//! fallback) → result, printing the agent's output live as it arrives.
+
+use crate::fallback::{self, Attempt, ChainResult};
+use crate::router::{self, Candidate, Request, TaskType};
+use crate::runner::{self, LOG_FILE, RunSpec};
+use crate::tasks::{State, Store};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
+
+/// A first, keyword-based guess at the task type and privacy. The Friday
+/// brain (T30) replaces this with the local model; this stays as the offline
+/// fallback.
+pub fn classify(request: &str) -> Request {
+    let text = format!(" {} ", request.to_lowercase());
+    let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
+    let private = has(&[
+        " private", "password", "personal", "my files", "secret", "bank", "medical", " diary",
+    ]);
+    let task = if has(&[
+        "website",
+        " site ",
+        "landing page",
+        " web page",
+        "portfolio site",
+    ]) {
+        TaskType::Website
+    } else if has(&[
+        "research",
+        "compare",
+        "find out",
+        "summarise",
+        "summarize",
+        "look up",
+        "sources",
+    ]) {
+        TaskType::Research
+    } else if has(&[
+        " fix",
+        " bug",
+        " code",
+        "refactor",
+        "implement",
+        " build",
+        " app",
+        "function",
+        " test",
+        " script",
+        " api",
+        "compile",
+        "deploy",
+    ]) {
+        TaskType::Coding
+    } else if has(&[
+        " open ",
+        " install ",
+        "turn on",
+        "turn off",
+        "volume",
+        "settings",
+        "shutdown",
+        " launch ",
+    ]) {
+        TaskType::SystemAction
+    } else {
+        TaskType::QuickQuestion
+    };
+    Request { task, private }
+}
+
+/// The result of one `fridayd run`.
+#[derive(Debug)]
+pub struct RunReport {
+    pub task_id: i64,
+    pub request: Request,
+    /// The router's reason for its first choice, or why nothing could run.
+    pub plan: String,
+    pub chain: Option<ChainResult>,
+    pub state: State,
+}
+
+/// Runs a request end to end. `print` receives every line to show the user,
+/// as it happens (the plan, the agent's live output, the outcome).
+pub fn run(
+    store: &Store,
+    request_text: &str,
+    candidates: &[Candidate],
+    tasks_root: &Path,
+    timeout: Duration,
+    now: impl Fn() -> i64,
+    print: &mut dyn FnMut(&str),
+) -> Result<RunReport, String> {
+    let task = store.add(request_text, now()).map_err(|e| e.to_string())?;
+    let request = classify(request_text);
+    store
+        .transition(task.id, State::Planning, None, now())
+        .map_err(|e| e.to_string())?;
+    let ranked = router::route(request, candidates);
+    let attempts: Vec<Attempt> = ranked
+        .iter()
+        .filter_map(|choice| {
+            let c = candidates.iter().find(|c| c.agent.id == choice.agent_id)?;
+            let spec = RunSpec::for_agent(&c.agent, request_text, None, PathBuf::new())?;
+            Some(Attempt {
+                agent_id: choice.agent_id.to_string(),
+                spec,
+            })
+        })
+        .collect();
+    let Some(first) = ranked.first() else {
+        let why = if request.private {
+            "No local AI is installed, and this task is private. Install Ollama to run it."
+        } else {
+            "No AI that Friday can run is installed. Run `fridayd status` to see why."
+        };
+        print(why);
+        store
+            .transition(task.id, State::Failed, Some(why), now())
+            .map_err(|e| e.to_string())?;
+        return Ok(RunReport {
+            task_id: task.id,
+            request,
+            plan: why.into(),
+            chain: None,
+            state: State::Failed,
+        });
+    };
+    let plan = format!("Task {}: using {}", task.id, first.reason);
+    print(&plan);
+    store
+        .set_agent(task.id, first.agent_id, now())
+        .and_then(|_| store.transition(task.id, State::Running, None, now()))
+        .map_err(|e| e.to_string())?;
+
+    let work_dir = runner::task_dir(tasks_root, task.id);
+    std::fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;
+    let cancel = AtomicBool::new(false);
+    let chain = std::thread::scope(|s| {
+        let worker = s.spawn(|| fallback::run_chain(&attempts, &work_dir, timeout, &cancel));
+        let mut tail = LogTail::new(work_dir.join(LOG_FILE));
+        while !worker.is_finished() {
+            tail.poll(print);
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        tail.poll(print);
+        tail.flush(print);
+        worker.join().expect("chain thread")
+    });
+
+    store
+        .transition(task.id, State::Checking, None, now())
+        .map_err(|e| e.to_string())?;
+    let (state, summary) = match &chain.finished_by {
+        Some(agent) => {
+            if let Some(last) = chain.tried.iter().rev().nth(1) {
+                print(&format!(
+                    "({} {}, so {agent} took over)",
+                    last.agent_id, last.why
+                ));
+            }
+            store
+                .set_agent(task.id, agent, now())
+                .map_err(|e| e.to_string())?;
+            (State::Done, chain.result.text.clone())
+        }
+        None => {
+            let why: Vec<String> = chain
+                .tried
+                .iter()
+                .map(|t| format!("{} {}", t.agent_id, t.why))
+                .collect();
+            (
+                State::Failed,
+                format!("Every AI failed: {}", why.join("; ")),
+            )
+        }
+    };
+    store
+        .transition(task.id, state, Some(&summary), now())
+        .map_err(|e| e.to_string())?;
+    print(&format!("Task {} {}.", task.id, state.as_str()));
+    Ok(RunReport {
+        task_id: task.id,
+        request,
+        plan,
+        chain: Some(chain),
+        state,
+    })
+}
+
+/// Follows `task.log` and hands out complete new lines.
+struct LogTail {
+    path: PathBuf,
+    offset: usize,
+    partial: String,
+}
+
+impl LogTail {
+    fn new(path: PathBuf) -> Self {
+        let offset = std::fs::metadata(&path)
+            .map(|m| m.len() as usize)
+            .unwrap_or(0);
+        LogTail {
+            path,
+            offset,
+            partial: String::new(),
+        }
+    }
+
+    fn poll(&mut self, print: &mut dyn FnMut(&str)) {
+        let Ok(bytes) = std::fs::read(&self.path) else {
+            return;
+        };
+        if bytes.len() <= self.offset {
+            return;
+        }
+        self.partial
+            .push_str(&String::from_utf8_lossy(&bytes[self.offset..]));
+        self.offset = bytes.len();
+        while let Some(end) = self.partial.find('\n') {
+            let line: String = self.partial.drain(..=end).collect();
+            if let Some(text) = crate::output::live_text(line.trim_end_matches(['\n', '\r'])) {
+                print(&text);
+            }
+        }
+    }
+
+    fn flush(&mut self, print: &mut dyn FnMut(&str)) {
+        if !self.partial.is_empty() {
+            let line = std::mem::take(&mut self.partial);
+            if let Some(text) = crate::output::live_text(&line) {
+                print(&text);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agents::{self, DetectedAgent};
+    use crate::limits::Limit;
+
+    #[test]
+    fn classify_examples() {
+        use TaskType::*;
+        let cases = [
+            ("build me a website for a coffee shop", Website, false),
+            ("fix the login bug in my app", Coding, false),
+            (
+                "research the best laptops under 1 lakh and compare them",
+                Research,
+                false,
+            ),
+            ("what is the capital of Japan?", QuickQuestion, false),
+            ("open Spotify", SystemAction, false),
+            ("summarise my private diary notes", Research, true),
+            (
+                "write a script that renames my bank statements",
+                Coding,
+                true,
+            ),
+        ];
+        for (text, task, private) in cases {
+            assert_eq!(classify(text), Request { task, private }, "{text}");
+        }
+    }
+
+    #[cfg(unix)]
+    mod e2e {
+        use super::*;
+        use std::os::unix::fs::PermissionsExt;
+
+        fn temp(tag: &str) -> PathBuf {
+            let dir =
+                std::env::temp_dir().join(format!("friday-pipeline-{tag}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            dir
+        }
+
+        fn fake(root: &Path, id: &str, body: &str, limit: Limit) -> Candidate {
+            let path = root.join(format!("fake-{id}"));
+            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let spec = agents::spec(id).unwrap();
+            Candidate {
+                agent: DetectedAgent {
+                    id: spec.id,
+                    name: spec.name,
+                    binary: Some(path),
+                    app: None,
+                    control: spec.control,
+                    headless: true,
+                    cost: spec.cost,
+                    strengths: spec.strengths,
+                },
+                limit,
+            }
+        }
+
+        fn run_it(
+            store: &Store,
+            text: &str,
+            cands: &[Candidate],
+            root: &Path,
+        ) -> (RunReport, Vec<String>) {
+            let mut lines = Vec::new();
+            let report = run(
+                store,
+                text,
+                cands,
+                &root.join("home"),
+                Duration::from_secs(20),
+                || 100,
+                &mut |l| lines.push(l.to_string()),
+            )
+            .unwrap();
+            (report, lines)
+        }
+
+        #[test]
+        fn request_to_result_with_a_fake_agent() {
+            let root = temp("ok");
+            let store = Store::in_memory().unwrap();
+            let opencode = fake(
+                &root,
+                "opencode",
+                r#"echo "working on: $2"; echo "<h1>Coffee</h1>" > index.html; echo "Site ready""#,
+                Limit::Unknown,
+            );
+            let (report, lines) = run_it(
+                &store,
+                "build me a website for a coffee shop",
+                &[opencode],
+                &root,
+            );
+            assert_eq!(report.state, State::Done);
+            assert!(lines[0].starts_with("Task 1: using OpenCode: good at websites"));
+            assert!(lines.contains(&"working on: build me a website for a coffee shop".into()));
+            assert_eq!(lines.last().unwrap(), "Task 1 done.");
+            let task = store.get(1).unwrap();
+            assert_eq!(task.state, State::Done);
+            assert_eq!(task.agent.as_deref(), Some("opencode"));
+            assert!(task.result.unwrap().ends_with("Site ready"));
+            assert!(root.join("home/Friday/tasks/1/index.html").exists());
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn falls_back_and_says_so() {
+            let root = temp("fallback");
+            let store = Store::in_memory().unwrap();
+            let gemini = fake(
+                &root,
+                "gemini-cli",
+                "echo 'Error: Quota exceeded'; exit 1",
+                Limit::Unknown,
+            );
+            let qwen = fake(&root, "qwen-code", "echo fixed", Limit::Unknown);
+            let (report, lines) = run_it(&store, "fix the bug in my code", &[gemini, qwen], &root);
+            assert_eq!(report.state, State::Done);
+            assert!(
+                lines.iter().any(|l| l.contains("qwen-code took over")),
+                "{lines:?}"
+            );
+            assert_eq!(store.get(1).unwrap().agent.as_deref(), Some("qwen-code"));
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn private_task_without_local_ai_fails_clearly() {
+            let root = temp("private");
+            let store = Store::in_memory().unwrap();
+            let claude = fake(&root, "opencode", "echo should-not-run", Limit::Unknown);
+            let (report, lines) = run_it(&store, "sort my private bank files", &[claude], &root);
+            assert_eq!(report.state, State::Failed);
+            assert!(lines[0].contains("Install Ollama"));
+            assert_eq!(store.get(1).unwrap().state, State::Failed);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn all_failing_marks_the_task_failed() {
+            let root = temp("allfail");
+            let store = Store::in_memory().unwrap();
+            let a = fake(
+                &root,
+                "opencode",
+                "echo 'Error: boom'; exit 1",
+                Limit::Unknown,
+            );
+            let (report, _) = run_it(&store, "fix my code", &[a], &root);
+            assert_eq!(report.state, State::Failed);
+            assert!(
+                store
+                    .get(1)
+                    .unwrap()
+                    .result
+                    .unwrap()
+                    .contains("Every AI failed")
+            );
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    }
+}
