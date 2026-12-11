@@ -253,6 +253,11 @@ impl Store {
         self.get(id)
     }
 
+    /// The database, for other tables that live next to the tasks.
+    pub(crate) fn conn(&self) -> &Connection {
+        &self.db
+    }
+
     pub fn cancel(&self, id: i64, now: i64) -> Result<Task, Error> {
         self.transition(id, State::Cancelled, None, now)
     }

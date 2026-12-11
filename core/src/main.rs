@@ -6,7 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, forge, limits, models, pipeline, router, runner, status, task_cli, tasks, vault,
+    agents, approvals, forge, limits, models, pipeline, router, runner, status, task_cli, tasks,
+    vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -19,6 +20,9 @@ USAGE:
   fridayd run \"<request>\" Pick the best AI, run it, print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
   fridayd secret ...        set | list | delete secrets (values are never printed)
+  fridayd approvals         What is waiting for you
+  fridayd approve <task>    Let a waiting task continue
+  fridayd reject <task>     Cancel a waiting task
   fridayd version
 ";
 
@@ -177,6 +181,21 @@ fn main() {
                 Ok(text) => print!("{text}"),
                 Err(e) => {
                     eprintln!("{}", e.trim_end());
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some(cmd @ ("approvals" | "approve" | "reject")) => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| approvals::run_cli(&store, cmd, &args[1..], limits::now()));
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
                     std::process::exit(1);
                 }
             }
