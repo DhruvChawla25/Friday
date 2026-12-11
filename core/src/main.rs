@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, approvals, forge, limits, models, pipeline, router, runner, status, task_cli, tasks,
-    vault,
+    agents, approvals, forge, limits, models, pipeline, router, runner, status, study, task_cli,
+    tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -23,6 +23,7 @@ USAGE:
   fridayd approvals         What is waiting for you
   fridayd approve <task>    Let a waiting task continue
   fridayd reject <task>     Cancel a waiting task
+  fridayd study on|off      Only approvals and failures notify you
   fridayd version
 ";
 
@@ -201,6 +202,13 @@ fn main() {
                 }
             }
         }
+        Some("study") => match study::run_cli(&study::default_flag(), &args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }

@@ -90,7 +90,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `core/src/notify.rs` + setup guide for ntfy on the Arch laptop over Tailscale. (Uses the network, so it goes through the gatekeeper.) **Done when** the message format is tested; manual test on your phone after 19 Dec.
 
 ## Thu 17 Dec
-- [ ] **T28** Study mode · `area: core`, `size: S`
+- [x] **T28** Study mode · `area: core`, `size: S`
   → Only approvals and failures notify; everything else waits for the daily summary. **Done when** tested.
 - [ ] **T29** Daily summary · `area: core`, `size: S`
   → Tasks done/failed/waiting, limits left. **Done when** the text is tested.
