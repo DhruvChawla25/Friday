@@ -137,8 +137,15 @@ fn main() {
                         &store,
                         &request,
                         &candidates,
-                        &home,
-                        runner::DEFAULT_TIMEOUT,
+                        &pipeline::RunConfig {
+                            tasks_root: home.clone(),
+                            timeout: runner::DEFAULT_TIMEOUT,
+                            secrets: vault::Vault::new(
+                                vault::KeychainStore,
+                                vault::default_names_file(),
+                            )
+                            .values(),
+                        },
                         limits::now,
                         &mut |line| println!("{line}"),
                     )
