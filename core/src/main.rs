@@ -149,6 +149,7 @@ fn main() {
                                 vault::default_names_file(),
                             )
                             .values(),
+                            audit_dir: Some(friday_core::audit::default_dir()),
                         },
                         limits::now,
                         &mut |line| println!("{line}"),

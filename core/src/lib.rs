@@ -7,6 +7,7 @@
 
 pub mod agents;
 pub mod approvals;
+pub mod audit;
 pub mod fallback;
 pub mod forge;
 pub mod limits;
