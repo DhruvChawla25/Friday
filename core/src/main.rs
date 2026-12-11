@@ -5,7 +5,9 @@
 //! `fridayd`: Friday Core's command line. For now it lists the AIs and models
 //! on this machine; later it becomes the background daemon.
 
-use friday_core::{agents, limits, models, pipeline, router, runner, status, task_cli, tasks};
+use friday_core::{
+    agents, forge, limits, models, pipeline, router, runner, status, task_cli, tasks,
+};
 
 const HELP: &str = "fridayd: Friday Core
 
@@ -15,6 +17,7 @@ USAGE:
   fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd run \"<request>\" Pick the best AI, run it, print its output live
+  fridayd forge \"<request>\" The full brief Friday would send for a request
   fridayd version
 ";
 
@@ -146,6 +149,17 @@ fn main() {
                     eprintln!("{e}");
                     std::process::exit(1);
                 }
+            }
+        }
+        Some("forge") => {
+            let request = args[1..].join(" ");
+            let (books, errors) = forge::load_dir(&forge::default_dir());
+            for e in errors {
+                eprintln!("skipped playbook {e}");
+            }
+            match forge::find(&books, &request) {
+                Some(book) => print!("{}", forge::render(&forge::forge(book, &request))),
+                None => println!("No playbook matches; the request goes to the agent as it is."),
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
