@@ -77,7 +77,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → Mask vault values and common key patterns (`sk-…`, `ghp_…`, JWTs) in logs and results. **Done when** tests pass.
 
 ## Tue 15 Dec
-- [ ] **T24** Approval gates · `area: core`, `area: privacy`, `size: M`
+- [x] **T24** Approval gates · `area: core`, `area: privacy`, `size: M`
   → Deploy, spend, delete outside the task folder, install, push to main, first key use, new host → task waits in `waiting_for_you`; `fridayd approve|reject <id>`. **Done when** tested.
 - [ ] **T25** Audit log · `area: core`, `area: privacy`, `size: S`
   → JSONL of every action, 30-day rotation, secrets redacted. **Done when** tested.
