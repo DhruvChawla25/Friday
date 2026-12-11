@@ -9,7 +9,7 @@ use crate::fallback::{self, Attempt, ChainResult};
 use crate::router::{self, Candidate, Request, TaskType};
 use crate::runner::{self, LOG_FILE, RunSpec};
 use crate::tasks::{State, Store};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -84,17 +84,30 @@ pub struct RunReport {
     pub state: State,
 }
 
+/// Where and how a run happens.
+#[derive(Debug, Clone)]
+pub struct RunConfig {
+    /// Task folders go in `<tasks_root>/Friday/tasks/<id>/` (normally `$HOME`).
+    pub tasks_root: PathBuf,
+    pub timeout: Duration,
+    /// Vault values to mask in everything shown or stored.
+    pub secrets: Vec<String>,
+}
+
 /// Runs a request end to end. `print` receives every line to show the user,
 /// as it happens (the plan, the agent's live output, the outcome).
 pub fn run(
     store: &Store,
     request_text: &str,
     candidates: &[Candidate],
-    tasks_root: &Path,
-    timeout: Duration,
+    config: &RunConfig,
     now: impl Fn() -> i64,
     print: &mut dyn FnMut(&str),
 ) -> Result<RunReport, String> {
+    // Everything shown or stored goes through redaction first.
+    let secrets = &config.secrets;
+    let mut print = |line: &str| print(&crate::redact::redact(line, secrets));
+    let print: &mut dyn FnMut(&str) = &mut print;
     let task = store.add(request_text, now()).map_err(|e| e.to_string())?;
     let request = classify(request_text);
     store
@@ -137,11 +150,11 @@ pub fn run(
         .and_then(|_| store.transition(task.id, State::Running, None, now()))
         .map_err(|e| e.to_string())?;
 
-    let work_dir = runner::task_dir(tasks_root, task.id);
+    let work_dir = runner::task_dir(&config.tasks_root, task.id);
     std::fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;
     let cancel = AtomicBool::new(false);
     let chain = std::thread::scope(|s| {
-        let worker = s.spawn(|| fallback::run_chain(&attempts, &work_dir, timeout, &cancel));
+        let worker = s.spawn(|| fallback::run_chain(&attempts, &work_dir, config.timeout, &cancel));
         let mut tail = LogTail::new(work_dir.join(LOG_FILE));
         while !worker.is_finished() {
             tail.poll(print);
@@ -180,6 +193,7 @@ pub fn run(
             )
         }
     };
+    let summary = crate::redact::redact(&summary, secrets);
     store
         .transition(task.id, state, Some(&summary), now())
         .map_err(|e| e.to_string())?;
@@ -275,6 +289,7 @@ mod tests {
     mod e2e {
         use super::*;
         use std::os::unix::fs::PermissionsExt;
+        use std::path::Path;
 
         fn temp(tag: &str) -> PathBuf {
             let dir =
@@ -315,8 +330,11 @@ mod tests {
                 store,
                 text,
                 cands,
-                &root.join("home"),
-                Duration::from_secs(20),
+                &RunConfig {
+                    tasks_root: root.join("home"),
+                    timeout: Duration::from_secs(20),
+                    secrets: vec!["hunter2-secret".to_string()],
+                },
                 || 100,
                 &mut |l| lines.push(l.to_string()),
             )
@@ -370,6 +388,28 @@ mod tests {
                 "{lines:?}"
             );
             assert_eq!(store.get(1).unwrap().agent.as_deref(), Some("qwen-code"));
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn output_and_result_are_redacted() {
+            let root = temp("redact");
+            let store = Store::in_memory().unwrap();
+            let a = fake(
+                &root,
+                "opencode",
+                "echo 'key ghp_0123456789abcdefABCDEF0123456789abcd'; echo 'pass hunter2-secret'",
+                Limit::Unknown,
+            );
+            let (_, lines) = run_it(&store, "fix my code", &[a], &root);
+            let all = lines.join("\n");
+            assert!(
+                all.contains("key [secret]") && all.contains("pass [secret]"),
+                "{all}"
+            );
+            assert!(!all.contains("hunter2-secret") && !all.contains("ghp_0123"));
+            let result = store.get(1).unwrap().result.unwrap();
+            assert!(!result.contains("hunter2-secret") && !result.contains("ghp_0123"));
             let _ = std::fs::remove_dir_all(&root);
         }
 
