@@ -53,7 +53,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → Plain text result + "limit reached" detection per tool. **Done when** tests pass.
 
 ## Fri 11 Dec
-- [ ] **T15** Router v1 · `area: core`, `area: ai`, `size: M`
+- [x] **T15** Router v1 · `area: core`, `area: ai`, `size: M`
   → Pure function: (task type, privacy, detected agents, limits) → ranked agents + one-line reason. Private → local only; >80% limit → avoid that agent. **Done when** a table of test cases passes.
 - [ ] **T16** Fallback chain · `area: core`, `size: S`
   → If an agent fails or hits its limit, hand the task to the next one, keeping the work folder. **Done when** tested with two fake agents.
