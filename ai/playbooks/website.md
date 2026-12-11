@@ -5,6 +5,11 @@ triggers: ["website", "site", "landing page", "web app", "portfolio", "वेब
 default_agent: claude-code
 fallback_agents: [opencode, qwen-code]
 needs_approval: [deploy, buy_domain, paid_service]
+fields:
+  name: Name of the business or project → Your Business
+  kind: What kind of business or project → a local business
+  pages: Must-have pages → Home, Menu/Services, About, Contact
+  colors: Brand colours or logo → a tasteful palette that fits the business
 ---
 
 # Playbook: build a website

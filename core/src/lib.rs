@@ -7,6 +7,7 @@
 
 pub mod agents;
 pub mod fallback;
+pub mod forge;
 pub mod limits;
 pub mod models;
 pub mod output;
