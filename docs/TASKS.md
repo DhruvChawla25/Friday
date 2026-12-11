@@ -67,7 +67,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Sun 13 Dec
 - [x] **T19** Prompt Forge: load playbooks · `area: ai`, `size: M`
   → Read `ai/playbooks/*.md` (YAML header + template), match by triggers, fill `{{fields}}`, list missing details. **Done when** "build me a website for a coffee shop" produces the full website brief.
-- [ ] **T20** Playbooks: coding task + bug fix · `area: ai`, `size: S`
+- [x] **T20** Playbooks: coding task + bug fix · `area: ai`, `size: S`
 - [ ] **T21** Playbooks: research + deploy (local Arch via Tailscale, Vercel, Cloudflare) · `area: ai`, `size: S`
 
 ## Mon 14 Dec

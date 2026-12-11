@@ -405,6 +405,40 @@ mod tests {
     }
 
     #[test]
+    fn requests_pick_the_right_playbook() {
+        let books = repo_books();
+        let cases = [
+            ("build me a website for a coffee shop", "website"),
+            ("fix the crash when I log in", "bugfix"),
+            ("the export button is not working in my app", "bugfix"),
+            ("add a dark mode toggle to my app", "coding"),
+            ("refactor the payment function", "coding"),
+        ];
+        for (request, id) in cases {
+            assert_eq!(
+                find(&books, request).map(|b| b.id.as_str()),
+                Some(id),
+                "{request}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_repo_playbook_fills_completely() {
+        for book in repo_books() {
+            let brief = forge(&book, "do the thing for a test project");
+            assert!(
+                !brief.prompt.contains("{{"),
+                "{}: {}",
+                book.id,
+                brief.prompt
+            );
+            assert!(brief.prompt.contains("**Done means:**"), "{}", book.id);
+            assert!(book.default_agent.is_some(), "{}", book.id);
+        }
+    }
+
+    #[test]
     fn placeholders_are_unique_and_ordered() {
         assert_eq!(
             placeholders("{{a}} {{b}} {{a}} {{ c }}"),
