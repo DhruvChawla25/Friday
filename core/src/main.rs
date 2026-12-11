@@ -5,7 +5,7 @@
 //! `fridayd`: Friday Core's command line. For now it lists the AIs and models
 //! on this machine; later it becomes the background daemon.
 
-use friday_core::{agents, limits, models, status, task_cli, tasks};
+use friday_core::{agents, limits, models, pipeline, router, runner, status, task_cli, tasks};
 
 const HELP: &str = "fridayd: Friday Core
 
@@ -14,6 +14,7 @@ USAGE:
   fridayd models [--json]   Models those AIs can use
   fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
+  fridayd run \"<request>\" Pick the best AI, run it, print its output live
   fridayd version
 ";
 
@@ -99,6 +100,50 @@ fn main() {
                 Ok(text) => print!("{text}"),
                 Err(e) => {
                     eprintln!("{}", e.trim_end());
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("run") => {
+            let request = args[1..]
+                .iter()
+                .filter(|a| *a != "--json")
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let candidates: Vec<router::Candidate> =
+                agents::detect(&agents::Environment::from_system())
+                    .into_iter()
+                    .map(|agent| router::Candidate {
+                        limit: limits::for_agent(agent.id, &home, now),
+                        agent,
+                    })
+                    .collect();
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| {
+                    pipeline::run(
+                        &store,
+                        &request,
+                        &candidates,
+                        &home,
+                        runner::DEFAULT_TIMEOUT,
+                        limits::now,
+                        &mut |line| println!("{line}"),
+                    )
+                });
+            match result {
+                Ok(report) if report.state == tasks::State::Done => {}
+                Ok(_) => std::process::exit(1),
+                Err(e) => {
+                    eprintln!("{e}");
                     std::process::exit(1);
                 }
             }
