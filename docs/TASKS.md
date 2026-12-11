@@ -59,7 +59,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → If an agent fails or hits its limit, hand the task to the next one, keeping the work folder. **Done when** tested with two fake agents.
 
 ## Sat 12 Dec
-- [ ] **T17** Parallel queue (max 3) with git worktrees · `area: core`, `size: M`
+- [x] **T17** Parallel queue (max 3) with git worktrees · `area: core`, `size: M`
   → Tasks on the same repo get separate worktrees. **Done when** three fake tasks run at once without clashing.
 - [ ] **T18** `fridayd run "<request>"` end to end · `area: core`, `size: S`
   → request → route → run → result, printed live. **Done when** it works with a fake agent and (manually) with Claude Code.

@@ -10,6 +10,7 @@ pub mod fallback;
 pub mod limits;
 pub mod models;
 pub mod output;
+pub mod queue;
 pub mod router;
 pub mod runner;
 pub mod status;
