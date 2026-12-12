@@ -9,6 +9,7 @@ pub mod agents;
 pub mod api;
 pub mod approvals;
 pub mod audit;
+pub mod autopilot;
 pub mod brain;
 pub mod eval;
 pub mod fallback;

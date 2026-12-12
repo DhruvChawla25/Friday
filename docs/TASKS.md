@@ -107,6 +107,12 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
   → How the sandboxed app talks to Core (XPC helper via SMAppService), and the honest new privacy text. **Done when** both docs are updated.
 
+## Sat 12 Dec: extras from design §11
+- [x] **T46** Usage-aware autopilot · `area: core`, `size: S`
+  → Big jobs wait for the Claude limit to reset when it is above 80%; small jobs and free/local agents run now. **Done when** the "run now or at <time>" decision is tested.
+- [ ] **T47** Spending guard · `area: core`, `area: privacy`, `size: S`
+  → A monthly budget for paid API use (from each run's reported cost). At 80% Friday warns; at 100% paid runs wait for your approval. **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
