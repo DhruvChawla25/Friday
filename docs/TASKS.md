@@ -92,7 +92,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Thu 17 Dec
 - [x] **T28** Study mode · `area: core`, `size: S`
   → Only approvals and failures notify; everything else waits for the daily summary. **Done when** tested.
-- [ ] **T29** Daily summary · `area: core`, `size: S`
+- [x] **T29** Daily summary · `area: core`, `size: S`
   → Tasks done/failed/waiting, limits left. **Done when** the text is tested.
 
 ## Fri 18 Dec
