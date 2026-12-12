@@ -6,6 +6,7 @@
 //! See `docs/FRIDAY_AI_DESIGN.md` for the full design.
 
 pub mod agents;
+pub mod api;
 pub mod approvals;
 pub mod audit;
 pub mod brain;
