@@ -173,9 +173,11 @@ pub fn run(
     let work_dir = runner::task_dir(&config.tasks_root, task.id);
     std::fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;
     let cancel = AtomicBool::new(false);
+    // Mark where this run's output starts *before* the agent starts, so a fast
+    // agent's first lines are never skipped.
+    let mut tail = LogTail::new(work_dir.join(LOG_FILE));
     let chain = std::thread::scope(|s| {
         let worker = s.spawn(|| fallback::run_chain(&attempts, &work_dir, config.timeout, &cancel));
-        let mut tail = LogTail::new(work_dir.join(LOG_FILE));
         while !worker.is_finished() {
             tail.poll(print);
             std::thread::sleep(Duration::from_millis(100));
