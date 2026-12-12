@@ -110,7 +110,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Sat 12 Dec: extras from design §11
 - [x] **T46** Usage-aware autopilot · `area: core`, `size: S`
   → Big jobs wait for the Claude limit to reset when it is above 80%; small jobs and free/local agents run now. **Done when** the "run now or at <time>" decision is tested.
-- [ ] **T47** Spending guard · `area: core`, `area: privacy`, `size: S`
+- [x] **T47** Spending guard · `area: core`, `area: privacy`, `size: S`
   → A monthly budget for paid API use (from each run's reported cost). At 80% Friday warns; at 100% paid runs wait for your approval. **Done when** tested.
 
 ---

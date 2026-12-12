@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, brain, eval, forge, limits, models, pipeline, router, runner, status,
-    study, summary, task_cli, tasks, vault,
+    agents, api, approvals, brain, eval, forge, limits, models, pipeline, router, runner, spending,
+    status, study, summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -28,6 +28,7 @@ USAGE:
   fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port]      Local API on 127.0.0.1 (token in api-token)
+  fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd version
 ";
 
@@ -307,6 +308,28 @@ fn main() {
             if let Err(e) = started {
                 eprintln!("{e}");
                 std::process::exit(1);
+            }
+        }
+        Some("budget") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| {
+                    spending::run_cli(
+                        &store,
+                        &spending::default_budget_file(),
+                        &args[1..],
+                        limits::now(),
+                    )
+                });
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
