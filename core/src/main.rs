@@ -17,7 +17,7 @@ USAGE:
   fridayd models [--json]   Models those AIs can use
   fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
-  fridayd run \"<request>\" Pick the best AI, run it, print its output live
+  fridayd run \"<request>\"   Pick the best AI, run it, print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
   fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd approvals         What is waiting for you
@@ -25,7 +25,7 @@ USAGE:
   fridayd reject <task>     Cancel a waiting task
   fridayd study on|off      Only approvals and failures notify you
   fridayd summary           Today's summary: done, failed, waiting, limits
-  fridayd ask \"<message>\"  What the local Friday brain thinks you mean (needs Ollama)
+  fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port]      Local API on 127.0.0.1 (token in api-token)
   fridayd version
