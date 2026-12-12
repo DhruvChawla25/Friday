@@ -4,7 +4,7 @@ Friday is designed so it cannot leak your data.
 
 ## Guarantees
 
-1. **No network access.** Friday runs in the macOS App Sandbox *without* the `com.apple.security.network.client` or `network.server` entitlements, so macOS refuses any connection Friday tries to make. `Mac/Scripts/check-no-network.sh` runs in CI and fails the build if networking APIs or entitlements appear.
+1. **No network access (the Friday app).** Friday runs in the macOS App Sandbox *without* the `com.apple.security.network.client` or `network.server` entitlements, so macOS refuses any connection Friday tries to make. `Mac/Scripts/check-no-network.sh` runs in CI and fails the build if networking APIs or entitlements appear.
 2. **No accounts.** There is no sign-up, login, analytics or telemetry.
 3. **Memory is opt-in and yours.** Memory is off until you enable it in Settings. Once enabled, everything Friday remembers is in one plain-text file:
    `~/Library/Containers/com.dhruvchawla.friday/Data/Library/Application Support/Friday/memory.txt`
@@ -58,6 +58,35 @@ When you type `screenshot` / `snip` (or press the camera / crop buttons), Friday
 - **Friday is not in the picture.** It hides its dashboard and orb first and also excludes its own windows from the capture.
 - **Permission:** macOS asks you to allow Friday under *System Settings → Privacy & Security → Screen & System Audio Recording*. Until you do, Friday replies with that path and shows an **Allow** button that opens the pane. You can turn it off there at any time.
 - **Entitlement:** `com.apple.security.temporary-exception.files.home-relative-path.read-write` with exactly one path, `/Desktop/`. It lets the sandboxed app create files in `~/Desktop` and nowhere else in your home folder. Friday only ever creates new files there; it never overwrites one (a clash becomes `… (2).png`) and never reads or deletes other files.
+
+## Friday Core and AI agents (in development, not in the app yet)
+
+Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger jobs to AI tools you already use (Claude Code, OpenCode, Qwen Code, Gemini CLI, Ollama). This changes what "Friday" sends and stores, so here it is plainly. Design: [CORE_LINK.md](CORE_LINK.md) and [GATEKEEPER.md](GATEKEEPER.md).
+
+**What stays the same**
+- The **Friday app** keeps its guarantees above: App Sandbox, no network entitlement, checked in CI. It talks to Core only over local XPC (one more Mach service name, not a network entitlement).
+- No accounts, no analytics, no telemetry, in the app or in Core.
+
+**What is new and honest to know**
+- **Core is not sandboxed.** It runs as you, as a login item you can switch off in *System Settings → General → Login Items*. It has to be outside the sandbox to start other programs and use git.
+- **Your request goes to the AI you (or the router) pick.** When a task runs on Claude Code, Gemini CLI, Qwen Code or a cloud model in OpenCode, the task text and the files that agent reads are sent to that company (Anthropic, Google, Alibaba, or OpenCode's provider), under **their** privacy terms, exactly as if you had run the tool yourself. Friday adds nothing about you.
+- **Private tasks stay on this Mac.** Requests about personal data (messages, passwords, health, money, diaries) are sent only to local models (Ollama, LM Studio). If none is installed, the task fails instead of falling back to the cloud.
+- **Secrets** you save with `fridayd secret set` live in the macOS Keychain. Prompts refer to them only by name (`vault:<name>`). An agent gets a value only as an environment variable when it starts, and values are masked as `[secret]` in all output, results, notifications and logs.
+- **Big actions wait for you:** deploying, spending money, deleting outside the task folder, installing software, pushing to `main`, a key's first use, and a new network host.
+- **Network gatekeeper (planned):** agents' traffic will go through a local proxy with a per-agent allowlist, enforced by a sandbox profile, and logged. **Until it is built, agents use the network the way they normally do.**
+
+**What Core stores on this Mac** (in `~/Library/Application Support/Friday/`)
+
+| File | What | Kept |
+|---|---|---|
+| `core.db` | Tasks: your request, state, which AI, the redacted result, and approvals | Until you delete them |
+| `~/Friday/tasks/<id>/` | Each task's work folder and `task.log` (the agent's output) | Until you delete them |
+| `audit/YYYY-MM-DD.jsonl` | One line per action (who, what, when), redacted | 30 days |
+| `vault-names.txt` | Names of saved secrets, **never values** | Until you delete them |
+| `api-token` | Random token for the local API, readable only by you | Until you delete it |
+| `study-mode` | Present while study mode is on | — |
+
+**Phone notifications (optional)** go to your own ntfy server on your Arch laptop over Tailscale ([NTFY_SETUP.md](NTFY_SETUP.md)), never to a public service, and are redacted first.
 
 ## Rules for screen-reading features (planned)
 

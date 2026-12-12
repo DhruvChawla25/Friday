@@ -104,7 +104,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Sat 19 Dec: last exam day 🎓
 - [x] **T32** Local API · `area: core`, `size: S`
   → HTTP on `127.0.0.1` only (Tailscale later): tasks, status, approve. **Done when** tested.
-- [ ] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
+- [x] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
   → How the sandboxed app talks to Core (XPC helper via SMAppService), and the honest new privacy text. **Done when** both docs are updated.
 
 ---
