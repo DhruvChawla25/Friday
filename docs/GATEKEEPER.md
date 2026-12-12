@@ -54,6 +54,7 @@ A proxy alone is **cooperative**: a program can ignore `HTTPS_PROXY`. So each ag
   (allow network-outbound (remote ip "localhost:<proxy-port>"))
   (allow network-outbound (remote unix-socket))
   ```
+  The profile also denies reading Friday's own data folder (`(deny file-read* (subpath "~/Library/Application Support/Friday"))`), so an agent cannot read the local API token (`api-token`) and approve its own gates.
   Programs that ignore the proxy then simply fail to connect: they fail closed, which is what we want. `sandbox-exec` is marked deprecated by Apple but still works on current macOS and is what several developer tools use. Friday must detect if it stops working and refuse to run unsandboxed agents (no silent downgrade).
 - **Linux (Arch laptop):** run the agent in its own network namespace (`bwrap --unshare-net` plus a socket bridge to the proxy), or with `systemd-run --property=IPAddressDeny=any --property=IPAddressAllow=127.0.0.1`.
 

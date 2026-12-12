@@ -102,7 +102,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `fridayd eval ai/eval/phrases.jsonl` prints accuracy (skips if Ollama is missing). **Done when** it prints a score.
 
 ## Sat 19 Dec: last exam day 🎓
-- [ ] **T32** Local API · `area: core`, `size: S`
+- [x] **T32** Local API · `area: core`, `size: S`
   → HTTP on `127.0.0.1` only (Tailscale later): tasks, status, approve. **Done when** tested.
 - [ ] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
   → How the sandboxed app talks to Core (XPC helper via SMAppService), and the honest new privacy text. **Done when** both docs are updated.

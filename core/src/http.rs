@@ -23,6 +23,19 @@ pub fn post_json(
     json: &str,
     timeout: Duration,
 ) -> std::io::Result<Response> {
+    request(host, port, "POST", path, &[], Some(json), timeout)
+}
+
+/// Any request, with extra headers and an optional JSON body.
+pub fn request(
+    host: &str,
+    port: u16,
+    method: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+    json: Option<&str>,
+    timeout: Duration,
+) -> std::io::Result<Response> {
     let addr = (host, port)
         .to_socket_addrs()?
         .next()
@@ -30,10 +43,15 @@ pub fn post_json(
     let mut stream = TcpStream::connect_timeout(&addr, timeout.min(Duration::from_secs(5)))?;
     stream.set_read_timeout(Some(timeout))?;
     stream.set_write_timeout(Some(timeout))?;
+    let extra: String = headers
+        .iter()
+        .map(|(k, v)| format!("{k}: {v}\r\n"))
+        .collect();
+    let body = json.unwrap_or("");
     let request = format!(
-        "POST {path} HTTP/1.1\r\nHost: {host}:{port}\r\nContent-Type: application/json\r\n\
-         Content-Length: {}\r\nConnection: close\r\n\r\n{json}",
-        json.len()
+        "{method} {path} HTTP/1.1\r\nHost: {host}:{port}\r\n{extra}Content-Type: application/json\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
     );
     stream.write_all(request.as_bytes())?;
     let mut raw = Vec::new();

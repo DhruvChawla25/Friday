@@ -1,0 +1,411 @@
+// Friday Core
+// Copyright (c) 2026 Dhruv Chawla
+// SPDX-License-Identifier: MIT
+
+//! The local API for the Mac app (and later the phone over Tailscale).
+//! HTTP on 127.0.0.1 only. Every request needs the token from `api-token`
+//! (a file only you can read, which the agent sandbox cannot read), and the
+//! `Host` header must be 127.0.0.1 or localhost, so web pages cannot reach
+//! it through DNS rebinding.
+//!
+//! | Method | Path | What |
+//! |---|---|---|
+//! | GET  | /status | every AI: installed, headless, limit, cost |
+//! | GET  | /tasks | all tasks, newest first |
+//! | POST | /tasks | `{"request": "..."}` adds a task |
+//! | GET  | /tasks/<id> | one task |
+//! | POST | /tasks/<id>/cancel | cancel |
+//! | GET  | /approvals | what waits for you |
+//! | POST | /tasks/<id>/approve, /reject | answer an approval |
+
+use crate::approvals::Gates;
+use crate::tasks::{Error as TaskError, Store};
+use serde_json::{Value, json};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+pub const DEFAULT_PORT: u16 = 7341;
+
+/// `api-token` next to the task database.
+pub fn default_token_file() -> PathBuf {
+    crate::tasks::default_db_path().with_file_name("api-token")
+}
+
+/// Reads the token, creating a random one (mode 0600) the first time.
+pub fn load_or_create_token(path: &Path) -> std::io::Result<String> {
+    if let Ok(t) = std::fs::read_to_string(path) {
+        let t = t.trim().to_string();
+        if t.len() >= 32 {
+            return Ok(t);
+        }
+    }
+    let mut bytes = [0u8; 24];
+    std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, format!("{token}\n"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(token)
+}
+
+/// One parsed request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    pub method: String,
+    pub path: String,
+    pub host: String,
+    pub token: Option<String>,
+    pub body: String,
+}
+
+/// Answers one request. `status` builds the AI status rows on demand.
+pub fn handle(
+    store: &Store,
+    req: &Request,
+    token: &str,
+    status: &dyn Fn() -> Value,
+    now: i64,
+) -> (u16, Value) {
+    let host = req
+        .host
+        .rsplit_once(':')
+        .map_or(req.host.as_str(), |(h, _)| h);
+    if !matches!(host, "127.0.0.1" | "localhost") {
+        return (403, json!({"error": "only 127.0.0.1 or localhost"}));
+    }
+    if !req.token.as_deref().is_some_and(|t| constant_eq(t, token)) {
+        return (401, json!({"error": "missing or wrong token"}));
+    }
+    let parts: Vec<&str> = req.path.trim_matches('/').split('/').collect();
+    let result = match (req.method.as_str(), parts.as_slice()) {
+        ("GET", ["status"]) => Ok((200, status())),
+        ("GET", ["tasks"]) => store.list().map(|t| (200, json!(t))),
+        ("POST", ["tasks"]) => {
+            let request = serde_json::from_str::<Value>(&req.body)
+                .ok()
+                .and_then(|v| v["request"].as_str().map(String::from));
+            match request {
+                Some(r) => store.add(&r, now).map(|t| (201, json!(t))),
+                None => Ok((400, json!({"error": "body must be {\"request\": \"...\"}"}))),
+            }
+        }
+        ("GET", ["tasks", id]) => with_id(id, |id| store.get(id).map(|t| (200, json!(t)))),
+        ("POST", ["tasks", id, "cancel"]) => {
+            with_id(id, |id| store.cancel(id, now).map(|t| (200, json!(t))))
+        }
+        ("GET", ["approvals"]) => Gates::new(store).and_then(|g| g.pending()).map(|list| {
+            let items: Vec<Value> = list
+                .iter()
+                .map(|a| json!({"task_id": a.task_id, "kind": a.kind, "detail": a.detail}))
+                .collect();
+            (200, json!(items))
+        }),
+        ("POST", ["tasks", id, decision @ ("approve" | "reject")]) => with_id(id, |id| {
+            let gates = Gates::new(store)?;
+            if *decision == "approve" {
+                gates.approve(id, now)?;
+            } else {
+                gates.reject(id, now)?;
+            }
+            store.get(id).map(|t| (200, json!(t)))
+        }),
+        _ => Ok((404, json!({"error": "no such endpoint"}))),
+    };
+    result.unwrap_or_else(|e| match e {
+        TaskError::NotFound(id) => (
+            404,
+            json!({"error": format!("no task {id} (or nothing to answer)")}),
+        ),
+        TaskError::IllegalMove { .. } | TaskError::EmptyRequest => {
+            (409, json!({"error": e.to_string()}))
+        }
+        other => (500, json!({"error": other.to_string()})),
+    })
+}
+
+fn with_id(
+    id: &str,
+    f: impl FnOnce(i64) -> Result<(u16, Value), TaskError>,
+) -> Result<(u16, Value), TaskError> {
+    match id.parse() {
+        Ok(id) => f(id),
+        Err(_) => Ok((400, json!({"error": "task id must be a number"}))),
+    }
+}
+
+/// Compares without stopping at the first difference.
+fn constant_eq(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
+/// Reads one request from a connection (headers up to 16 KB, body up to 64 KB).
+pub fn read_request(stream: &mut TcpStream) -> std::io::Result<Request> {
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    let mut data = Vec::new();
+    let mut buf = [0u8; 4096];
+    let head_end = loop {
+        let n = stream.read(&mut buf)?;
+        if n == 0 {
+            return Err(std::io::Error::other("connection closed"));
+        }
+        data.extend_from_slice(&buf[..n]);
+        if let Some(i) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i;
+        }
+        if data.len() > 16 * 1024 {
+            return Err(std::io::Error::other("headers too large"));
+        }
+    };
+    let head = String::from_utf8_lossy(&data[..head_end]).into_owned();
+    let mut lines = head.lines();
+    let mut first = lines.next().unwrap_or("").split_whitespace();
+    let method = first.next().unwrap_or("").to_string();
+    let path = first.next().unwrap_or("").to_string();
+    let mut host = String::new();
+    let mut token = None;
+    let mut length = 0usize;
+    for line in lines {
+        let Some((k, v)) = line.split_once(':') else {
+            continue;
+        };
+        let v = v.trim();
+        match k.trim().to_ascii_lowercase().as_str() {
+            "host" => host = v.to_string(),
+            "authorization" => token = v.strip_prefix("Bearer ").map(String::from),
+            "content-length" => length = v.parse().unwrap_or(0),
+            _ => {}
+        }
+    }
+    if length > 64 * 1024 {
+        return Err(std::io::Error::other("body too large"));
+    }
+    let mut body = data[head_end + 4..].to_vec();
+    while body.len() < length {
+        let n = stream.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&buf[..n]);
+    }
+    body.truncate(length);
+    Ok(Request {
+        method,
+        path,
+        host,
+        token,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
+}
+
+fn reason(code: u16) -> &'static str {
+    match code {
+        200 => "OK",
+        201 => "Created",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        409 => "Conflict",
+        _ => "Internal Server Error",
+    }
+}
+
+/// Binds 127.0.0.1 only (never another address).
+pub fn bind(port: u16) -> std::io::Result<TcpListener> {
+    TcpListener::bind(("127.0.0.1", port))
+}
+
+/// Serves requests one at a time, forever (or `limit` requests in tests).
+pub fn serve(
+    listener: &TcpListener,
+    store: &Store,
+    token: &str,
+    status: &dyn Fn() -> Value,
+    now: &dyn Fn() -> i64,
+    limit: Option<usize>,
+) {
+    for (served, conn) in listener.incoming().enumerate() {
+        if limit.is_some_and(|l| served >= l) {
+            break;
+        }
+        let Ok(mut stream) = conn else { continue };
+        let (code, body) = match read_request(&mut stream) {
+            Ok(req) => handle(store, &req, token, status, now()),
+            Err(e) => (400, json!({"error": e.to_string()})),
+        };
+        let body = body.to_string();
+        let _ = stream.write_all(
+            format!(
+                "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                reason(code),
+                body.len()
+            )
+            .as_bytes(),
+        );
+        if limit.is_some_and(|l| served + 1 >= l) {
+            break;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::approvals::Action;
+    use crate::tasks::State;
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    fn req(method: &str, path: &str, body: &str) -> Request {
+        Request {
+            method: method.into(),
+            path: path.into(),
+            host: "127.0.0.1:7341".into(),
+            token: Some(TOKEN.into()),
+            body: body.into(),
+        }
+    }
+
+    fn call(store: &Store, r: Request) -> (u16, Value) {
+        handle(store, &r, TOKEN, &|| json!([{"id": "ollama"}]), 10)
+    }
+
+    #[test]
+    fn tasks_endpoints() {
+        let store = Store::in_memory().unwrap();
+        let (code, t) = call(
+            &store,
+            req("POST", "/tasks", r#"{"request":"fix my code"}"#),
+        );
+        assert_eq!((code, t["state"].as_str()), (201, Some("queued")));
+        assert_eq!(
+            call(&store, req("GET", "/tasks", ""))
+                .1
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            call(&store, req("GET", "/tasks/1", "")).1["request"],
+            "fix my code"
+        );
+        assert_eq!(
+            call(&store, req("POST", "/tasks/1/cancel", "")).1["state"],
+            "cancelled"
+        );
+        assert_eq!(call(&store, req("POST", "/tasks/1/cancel", "")).0, 409);
+        assert_eq!(call(&store, req("GET", "/tasks/99", "")).0, 404);
+        assert_eq!(call(&store, req("GET", "/tasks/abc", "")).0, 400);
+        assert_eq!(call(&store, req("POST", "/tasks", "{}")).0, 400);
+        assert_eq!(call(&store, req("GET", "/status", "")).1[0]["id"], "ollama");
+        assert_eq!(call(&store, req("DELETE", "/tasks/1", "")).0, 404);
+    }
+
+    #[test]
+    fn approve_and_reject() {
+        let store = Store::in_memory().unwrap();
+        let t = store.add("deploy", 1).unwrap();
+        store.transition(t.id, State::Planning, None, 1).unwrap();
+        store.transition(t.id, State::Running, None, 1).unwrap();
+        Gates::new(&store)
+            .unwrap()
+            .check(t.id, &Action::Deploy("vercel".into()), 2)
+            .unwrap();
+        let (_, pending) = call(&store, req("GET", "/approvals", ""));
+        assert_eq!(pending[0]["kind"], "deploy");
+        let (code, task) = call(&store, req("POST", "/tasks/1/approve", ""));
+        assert_eq!((code, task["state"].as_str()), (200, Some("running")));
+        assert_eq!(
+            call(&store, req("POST", "/tasks/1/reject", "")).0,
+            404,
+            "nothing pending"
+        );
+    }
+
+    #[test]
+    fn token_and_host_are_required() {
+        let store = Store::in_memory().unwrap();
+        let mut r = req("GET", "/tasks", "");
+        r.token = None;
+        assert_eq!(call(&store, r.clone()).0, 401);
+        r.token = Some("wrong-token-wrong-token-wrong-tok".into());
+        assert_eq!(call(&store, r).0, 401);
+        let mut r = req("GET", "/tasks", "");
+        r.host = "evil.example.com".into();
+        assert_eq!(call(&store, r).0, 403);
+        let mut r = req("GET", "/tasks", "");
+        r.host = "localhost:7341".into();
+        assert_eq!(call(&store, r).0, 200);
+    }
+
+    #[test]
+    fn token_file_is_private_and_stable() {
+        let dir = std::env::temp_dir().join(format!("friday-api-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("api-token");
+        let a = load_or_create_token(&path).unwrap();
+        let b = load_or_create_token(&path).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(a.len(), 48);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn real_socket_round_trip() {
+        let listener = bind(0).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert!(listener.local_addr().unwrap().ip().is_loopback());
+        let client = std::thread::spawn(move || {
+            let auth = format!("Bearer {TOKEN}");
+            let t = Duration::from_secs(5);
+            let add = crate::http::request(
+                "127.0.0.1",
+                port,
+                "POST",
+                "/tasks",
+                &[("Authorization", &auth)],
+                Some(r#"{"request":"build a site"}"#),
+                t,
+            )
+            .unwrap();
+            let list = crate::http::request(
+                "127.0.0.1",
+                port,
+                "GET",
+                "/tasks",
+                &[("Authorization", &auth)],
+                None,
+                t,
+            )
+            .unwrap();
+            let denied =
+                crate::http::request("127.0.0.1", port, "GET", "/tasks", &[], None, t).unwrap();
+            (add, list, denied)
+        });
+        let store = Store::in_memory().unwrap();
+        serve(&listener, &store, TOKEN, &|| json!([]), &|| 5, Some(3));
+        let (add, list, denied) = client.join().unwrap();
+        assert_eq!(add.status, 201);
+        assert!(list.body.contains("build a site"));
+        assert_eq!(denied.status, 401);
+    }
+}
