@@ -190,6 +190,12 @@ pub fn run(
     store
         .transition(task.id, State::Checking, None, now())
         .map_err(|e| e.to_string())?;
+    // Paid usage counts toward the monthly budget (spending guard).
+    if let Some(last) = chain.tried.last() {
+        crate::spending::Ledger::new(store)
+            .and_then(|l| l.record(Some(task.id), &last.agent_id, chain.result.cost_usd, now()))
+            .map_err(|e| e.to_string())?;
+    }
     let (state, summary) = match &chain.finished_by {
         Some(agent) => {
             if let Some(last) = chain.tried.iter().rev().nth(1) {

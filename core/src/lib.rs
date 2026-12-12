@@ -24,6 +24,7 @@ pub mod queue;
 pub mod redact;
 pub mod router;
 pub mod runner;
+pub mod spending;
 pub mod status;
 pub mod study;
 pub mod summary;
