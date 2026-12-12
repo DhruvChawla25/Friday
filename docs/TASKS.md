@@ -96,7 +96,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → Tasks done/failed/waiting, limits left. **Done when** the text is tested.
 
 ## Fri 18 Dec
-- [ ] **T30** Friday brain: Ollama client + intent JSON · `area: ai`, `size: M`
+- [x] **T30** Friday brain: Ollama client + intent JSON · `area: ai`, `size: M`
   → Call Ollama on `127.0.0.1:11434` with `ai/prompts/system.md`, parse the JSON. **Done when** a mock server test passes.
 - [ ] **T31** Eval runner + 100 phrases (EN / HI / Hinglish) · `area: ai`, `size: S`
   → `fridayd eval ai/eval/phrases.jsonl` prints accuracy (skips if Ollama is missing). **Done when** it prints a score.

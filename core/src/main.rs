@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, approvals, forge, limits, models, pipeline, router, runner, status, study, summary,
-    task_cli, tasks, vault,
+    agents, approvals, brain, forge, limits, models, pipeline, router, runner, status, study,
+    summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -25,6 +25,7 @@ USAGE:
   fridayd reject <task>     Cancel a waiting task
   fridayd study on|off      Only approvals and failures notify you
   fridayd summary           Today's summary: done, failed, waiting, limits
+  fridayd ask \"<message>\"  What the local Friday brain thinks you mean (needs Ollama)
   fridayd version
 ";
 
@@ -230,6 +231,22 @@ fn main() {
                 .collect();
             match tasks::Store::open(&path).and_then(|s| s.list()) {
                 Ok(list) => print!("{}", summary::build(&list, &lines, now - 86_400, now)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("ask") => {
+            let message = args[1..].join(" ");
+            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let model = std::env::var("FRIDAY_MODEL")
+                .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            match brain::Brain::new(&model, prompt).understand(&message) {
+                Ok(intent) => println!(
+                    "{}",
+                    serde_json::to_string_pretty(&intent).expect("serialisable")
+                ),
                 Err(e) => {
                     eprintln!("{e}");
                     std::process::exit(1);
