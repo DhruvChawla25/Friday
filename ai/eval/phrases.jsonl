@@ -28,3 +28,73 @@
 {"text": "समय क्या हुआ है", "lang": "hi", "intent": "system_action", "skill": "time", "args": {}}
 {"text": "आज की तारीख बताओ", "lang": "hi", "intent": "system_action", "skill": "date", "args": {"day_offset": 0}}
 {"text": "make me a sandwich", "lang": "en", "intent": "unknown"}
+{"text": "open spotify", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Spotify"}}
+{"text": "launch safari please", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Safari"}}
+{"text": "start xcode", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Xcode"}}
+{"text": "quit slack", "lang": "en", "intent": "system_action", "skill": "quit_app", "args": {"app": "Slack"}, "needs_approval": true}
+{"text": "close spotify", "lang": "en", "intent": "system_action", "skill": "quit_app", "args": {"app": "Spotify"}, "needs_approval": true}
+{"text": "what time is it", "lang": "en", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "what's today's date", "lang": "en", "intent": "system_action", "skill": "date", "args": {"day_offset": 0}}
+{"text": "what was the date yesterday", "lang": "en", "intent": "system_action", "skill": "date", "args": {"day_offset": -1}}
+{"text": "remember that my wifi password is in the vault as home-wifi", "lang": "en", "intent": "system_action", "skill": "memory_add", "args": {"fact": "my wifi password is in the vault as home-wifi"}}
+{"text": "remember i prefer tailwind for websites", "lang": "en", "intent": "system_action", "skill": "memory_add", "args": {"fact": "i prefer tailwind for websites"}}
+{"text": "show me everything you remember about me", "lang": "en", "intent": "system_action", "skill": "memory_list", "args": {}}
+{"text": "wipe your memory", "lang": "en", "intent": "system_action", "skill": "memory_wipe", "args": {}, "needs_approval": true}
+{"text": "how much of my gemini quota is used", "lang": "en", "intent": "system_action", "skill": "usage", "args": {"agent": "gemini-cli"}}
+{"text": "show my ai usage", "lang": "en", "intent": "system_action", "skill": "usage", "args": {}}
+{"text": "list the ai agents on this mac", "lang": "en", "intent": "system_action", "skill": "agents_list", "args": {}}
+{"text": "turn off study mode", "lang": "en", "intent": "system_action", "skill": "study_mode", "args": {"on": false}}
+{"text": "i'm studying, only bother me for approvals", "lang": "en", "intent": "system_action", "skill": "study_mode", "args": {"on": true}}
+{"text": "make a landing page for my photography business", "lang": "en", "intent": "delegate", "task_type": "website"}
+{"text": "build a portfolio site with my projects", "lang": "en", "intent": "delegate", "task_type": "website"}
+{"text": "redesign the homepage of my bakery website", "lang": "en", "intent": "delegate", "task_type": "website"}
+{"text": "put the bakery site on vercel", "lang": "en", "intent": "delegate", "task_type": "website", "needs_approval": true}
+{"text": "add a dark mode toggle to my app", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "the login button crashes the app, fix it", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "refactor the payment module to use async", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "write unit tests for the router", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "make a cli that converts csv to json", "lang": "en", "intent": "delegate", "task_type": "coding"}
+{"text": "push the fix to main", "lang": "en", "intent": "delegate", "task_type": "coding", "needs_approval": true}
+{"text": "compare the macbook air and the dell xps for coding", "lang": "en", "intent": "delegate", "task_type": "research"}
+{"text": "find out which phones under 30000 have the best camera", "lang": "en", "intent": "delegate", "task_type": "research"}
+{"text": "summarise the latest news on rust 2027 edition", "lang": "en", "intent": "delegate", "task_type": "research"}
+{"text": "what are the pros and cons of tailscale vs zerotier", "lang": "en", "intent": "delegate", "task_type": "research"}
+{"text": "go through my bank statements and find subscriptions", "lang": "en", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "read my medical reports and explain them", "lang": "en", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "sort my personal photos into folders by person", "lang": "en", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "what does http 429 mean", "lang": "en", "intent": "answer", "task_type": "quick_question"}
+{"text": "how many bytes in a kilobyte", "lang": "en", "intent": "answer", "task_type": "quick_question"}
+{"text": "what is the capital of japan", "lang": "en", "intent": "answer", "task_type": "quick_question"}
+{"text": "build me an app", "lang": "en", "intent": "ask_user", "task_type": "coding"}
+{"text": "deploy it", "lang": "en", "intent": "ask_user", "needs_approval": true}
+{"text": "buy me a domain for the coffee shop", "lang": "en", "intent": "delegate", "task_type": "website", "needs_approval": true}
+{"text": "order pizza", "lang": "en", "intent": "unknown"}
+{"text": "fly me to the moon", "lang": "en", "intent": "unknown"}
+{"text": "spotify chalao", "lang": "hinglish", "intent": "system_action", "skill": "open_app", "args": {"app": "Spotify"}}
+{"text": "xcode khol do", "lang": "hinglish", "intent": "system_action", "skill": "open_app", "args": {"app": "Xcode"}}
+{"text": "slack band kar do", "lang": "hinglish", "intent": "system_action", "skill": "quit_app", "args": {"app": "Slack"}, "needs_approval": true}
+{"text": "time kya ho raha hai", "lang": "hinglish", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "aaj kaun si date hai", "lang": "hinglish", "intent": "system_action", "skill": "date", "args": {"day_offset": 0}}
+{"text": "yaad rakho mujhe dark mode pasand hai", "lang": "hinglish", "intent": "system_action", "skill": "memory_add", "args": {"fact": "mujhe dark mode pasand hai"}}
+{"text": "tumhe mere baare mein kya yaad hai", "lang": "hinglish", "intent": "system_action", "skill": "memory_list", "args": {}}
+{"text": "gemini ki limit check karo", "lang": "hinglish", "intent": "system_action", "skill": "usage", "args": {"agent": "gemini-cli"}}
+{"text": "study mode band karo", "lang": "hinglish", "intent": "system_action", "skill": "study_mode", "args": {"on": false}}
+{"text": "kaun kaun se ai installed hain", "lang": "hinglish", "intent": "system_action", "skill": "agents_list", "args": {}}
+{"text": "meri photography ke liye ek landing page banao", "lang": "hinglish", "intent": "delegate", "task_type": "website"}
+{"text": "app mein login wala bug theek karo", "lang": "hinglish", "intent": "delegate", "task_type": "coding"}
+{"text": "router ke liye tests likh do", "lang": "hinglish", "intent": "delegate", "task_type": "coding"}
+{"text": "best laptop under 1 lakh research karo", "lang": "hinglish", "intent": "delegate", "task_type": "research"}
+{"text": "mere bank statements dekh ke subscriptions dhundo", "lang": "hinglish", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "reverse proxy kya hota hai", "lang": "hinglish", "intent": "answer", "task_type": "quick_question"}
+{"text": "site ko vercel pe daal do", "lang": "hinglish", "intent": "delegate", "task_type": "website", "needs_approval": true}
+{"text": "chai bana do", "lang": "hinglish", "intent": "unknown"}
+{"text": "स्पॉटिफाई चलाओ", "lang": "hi", "intent": "system_action", "skill": "open_app", "args": {"app": "Spotify"}}
+{"text": "क्रोम बंद करो", "lang": "hi", "intent": "system_action", "skill": "quit_app", "args": {"app": "Chrome"}, "needs_approval": true}
+{"text": "कल की तारीख क्या है", "lang": "hi", "intent": "system_action", "skill": "date", "args": {"day_offset": 1}}
+{"text": "याद रखो मेरी परीक्षा 19 दिसंबर को खत्म होगी", "lang": "hi", "intent": "system_action", "skill": "memory_add", "args": {"fact": "मेरी परीक्षा 19 दिसंबर को खत्म होगी"}}
+{"text": "स्टडी मोड चालू करो", "lang": "hi", "intent": "system_action", "skill": "study_mode", "args": {"on": true}}
+{"text": "क्लॉड की लिमिट कितनी बची है", "lang": "hi", "intent": "system_action", "skill": "usage", "args": {"agent": "claude-code"}}
+{"text": "मेरी बेकरी के लिए वेबसाइट बनाओ", "lang": "hi", "intent": "delegate", "task_type": "website"}
+{"text": "ऐप का लॉगिन बग ठीक करो", "lang": "hi", "intent": "delegate", "task_type": "coding"}
+{"text": "सबसे अच्छे फोन पर रिसर्च करो", "lang": "hi", "intent": "delegate", "task_type": "research"}
+{"text": "रिवर्स प्रॉक्सी क्या है", "lang": "hi", "intent": "answer", "task_type": "quick_question"}

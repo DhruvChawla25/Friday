@@ -6,7 +6,7 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, approvals, brain, forge, limits, models, pipeline, router, runner, status, study,
+    agents, approvals, brain, eval, forge, limits, models, pipeline, router, runner, status, study,
     summary, task_cli, tasks, vault,
 };
 
@@ -26,6 +26,7 @@ USAGE:
   fridayd study on|off      Only approvals and failures notify you
   fridayd summary           Today's summary: done, failed, waiting, limits
   fridayd ask \"<message>\"  What the local Friday brain thinks you mean (needs Ollama)
+  fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd version
 ";
 
@@ -252,6 +253,32 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        Some("eval") => {
+            let path = args
+                .get(1)
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(eval::default_path);
+            let phrases = match eval::load(&path) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            };
+            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let model = std::env::var("FRIDAY_MODEL")
+                .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            let b = brain::Brain::new(&model, prompt);
+            // Skip cleanly when Ollama is not running.
+            if let Err(brain::Error::Unreachable(e)) = b.understand("ping") {
+                println!("Skipped: Ollama is not running on 127.0.0.1:11434 ({e}).");
+                return;
+            }
+            print!(
+                "{}",
+                eval::run(&phrases, |t| b.understand(t)).report(&model)
+            );
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),

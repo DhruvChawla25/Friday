@@ -98,7 +98,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Fri 18 Dec
 - [x] **T30** Friday brain: Ollama client + intent JSON · `area: ai`, `size: M`
   → Call Ollama on `127.0.0.1:11434` with `ai/prompts/system.md`, parse the JSON. **Done when** a mock server test passes.
-- [ ] **T31** Eval runner + 100 phrases (EN / HI / Hinglish) · `area: ai`, `size: S`
+- [x] **T31** Eval runner + 100 phrases (EN / HI / Hinglish) · `area: ai`, `size: S`
   → `fridayd eval ai/eval/phrases.jsonl` prints accuracy (skips if Ollama is missing). **Done when** it prints a score.
 
 ## Sat 19 Dec: last exam day 🎓
