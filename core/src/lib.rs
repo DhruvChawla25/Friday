@@ -8,8 +8,10 @@
 pub mod agents;
 pub mod approvals;
 pub mod audit;
+pub mod brain;
 pub mod fallback;
 pub mod forge;
+pub mod http;
 pub mod limits;
 pub mod models;
 pub mod notify;
