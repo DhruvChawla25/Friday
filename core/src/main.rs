@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, approvals, forge, limits, models, pipeline, router, runner, status, study, task_cli,
-    tasks, vault,
+    agents, approvals, forge, limits, models, pipeline, router, runner, status, study, summary,
+    task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -24,6 +24,7 @@ USAGE:
   fridayd approve <task>    Let a waiting task continue
   fridayd reject <task>     Cancel a waiting task
   fridayd study on|off      Only approvals and failures notify you
+  fridayd summary           Today's summary: done, failed, waiting, limits
   fridayd version
 ";
 
@@ -209,6 +210,32 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("summary") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let found = agents::detect(&agents::Environment::from_system());
+            let limit_values: Vec<(&str, limits::Limit)> = found
+                .iter()
+                .map(|a| (a.name, limits::for_agent(a.id, &home, now)))
+                .filter(|(_, l)| *l != limits::Limit::Unknown)
+                .collect();
+            let lines: Vec<summary::LimitLine> = limit_values
+                .iter()
+                .map(|(name, limit)| summary::LimitLine { name, limit })
+                .collect();
+            match tasks::Store::open(&path).and_then(|s| s.list()) {
+                Ok(list) => print!("{}", summary::build(&list, &lines, now - 86_400, now)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
