@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, brain, eval, forge, limits, models, pipeline, router, runner, spending,
-    status, study, summary, task_cli, tasks, vault,
+    agents, api, approvals, brain, eval, forge, limits, models, pipeline, planner, router, runner,
+    spending, status, study, summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -29,6 +29,7 @@ USAGE:
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port]      Local API on 127.0.0.1 (token in api-token)
   fridayd budget [set <$>]  Monthly budget for paid AI use
+  fridayd plan [file]       Revision plan up to your exams (exams.txt)
   fridayd version
 ";
 
@@ -325,6 +326,19 @@ fn main() {
                     )
                 });
             match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("plan") => {
+            let file = args
+                .get(1)
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(planner::default_file);
+            match planner::run_cli(&file, limits::now()) {
                 Ok(text) => print!("{text}"),
                 Err(e) => {
                     eprintln!("{e}");
