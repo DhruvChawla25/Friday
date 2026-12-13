@@ -14,6 +14,7 @@ pub mod brain;
 pub mod eval;
 pub mod fallback;
 pub mod forge;
+pub mod habits;
 pub mod http;
 pub mod limits;
 pub mod models;
