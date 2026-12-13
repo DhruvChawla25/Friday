@@ -113,6 +113,12 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T47** Spending guard · `area: core`, `area: privacy`, `size: S`
   → A monthly budget for paid API use (from each run's reported cost). At 80% Friday warns; at 100% paid runs wait for your approval. **Done when** tested.
 
+## Sun 13 Dec: extras from design §11
+- [x] **T48** Habits · `area: core`, `size: S`
+  → Notice requests you repeat (3+ times in 30 days) and offer to save them as one shortcut. **Done when** detection is tested.
+- [ ] **T49** Exam/study planner · `area: core`, `size: S`
+  → `fridayd plan`: from `exams.txt` (`YYYY-MM-DD Subject` per line), a day-by-day revision plan up to each exam; the day before an exam is for that subject. **Done when** the plan is tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
