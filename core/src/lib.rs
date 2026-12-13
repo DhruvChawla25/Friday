@@ -21,6 +21,7 @@ pub mod models;
 pub mod notify;
 pub mod output;
 pub mod pipeline;
+pub mod planner;
 pub mod queue;
 pub mod redact;
 pub mod router;
