@@ -82,6 +82,16 @@ impl Brain {
         }
     }
 
+    /// Adds the reply-language rule to the system prompt.
+    pub fn with_reply_language(mut self, lang: crate::language::ReplyLanguage) -> Self {
+        self.system_prompt = format!(
+            "{}\n\n{}\n",
+            self.system_prompt.trim_end(),
+            lang.instruction()
+        );
+        self
+    }
+
     /// The `/api/chat` request body: JSON mode, temperature 0, no streaming.
     pub fn request_body(&self, message: &str) -> String {
         serde_json::json!({
@@ -266,6 +276,24 @@ mod tests {
         assert!(parse_intent(leaky).is_err());
         let vault = r#"{"intent":"delegate","args":{"token":"vault:vercel"}}"#;
         assert!(parse_intent(vault).is_ok());
+    }
+
+    #[test]
+    fn reply_language_goes_into_the_system_prompt() {
+        use crate::language::ReplyLanguage;
+        let b =
+            Brain::new("m", "You are Friday.".into()).with_reply_language(ReplyLanguage::Haryanvi);
+        assert!(
+            b.system_prompt
+                .starts_with("You are Friday.\n\nReply language: Haryanvi.")
+        );
+        let body: serde_json::Value = serde_json::from_str(&b.request_body("hi")).unwrap();
+        assert!(
+            body["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Ram Ram bhai")
+        );
     }
 
     #[test]
