@@ -85,7 +85,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Wed 16 Dec
 - [x] **T26** Gatekeeper network design · `area: core`, `area: privacy`, `size: S`, `decision`
   → Doc: how agents' traffic is routed through Friday (local proxy + per-agent allowlist), learning mode, what can and can't be enforced on macOS. **Done when** the doc is in `docs/`.
-  Note: written as [GATEKEEPER.md](GATEKEEPER.md); the four choices at its end are yours to make.
+  Note: written as [GATEKEEPER.md](GATEKEEPER.md). Decided 13 Dec: proxy + sandbox-exec, 2-week learning mode, registries allowed during installs, no Network Extension for now.
 - [x] **T27** Notifications via ntfy · `area: core`, `size: S`
   → `core/src/notify.rs` + setup guide for ntfy on the Arch laptop over Tailscale. (Uses the network, so it goes through the gatekeeper.) **Done when** the message format is tested; manual test on your phone after 19 Dec.
 

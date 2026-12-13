@@ -1,6 +1,6 @@
 # Friday Gatekeeper: network design
 
-Status: **proposal, needs your decisions** (see the end). Task T26.
+Status: **decided** (see the end); not built yet. Task T26.
 Related: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md) (privacy and approval gates), `core/src/approvals.rs` (T24), `core/src/audit.rs` (T25).
 
 ## Goal
@@ -81,8 +81,8 @@ A full **Network Extension** (`NEFilterDataProvider`) could filter every app on 
 3. `sandbox-exec` profile on macOS (needs your Mac to test, after 19 Dec).
 4. Linux namespace on the Arch laptop.
 
-## Decisions for you
-1. **Enforcement level for v1:** (a) proxy + `sandbox-exec` (recommended: real enforcement, works today), or (b) proxy only (cooperative, simpler, weaker).
-2. **Learning mode length:** 2 weeks (recommended) or until you turn it off.
-3. **Package registries:** allowed automatically while installing dependencies (recommended), or asked every time.
-4. **Network Extension later?** Only if you want Friday to watch apps you open yourself too. It is a bigger, signed system component.
+## Decisions (made 13 Dec 2026: the recommended options)
+1. **Enforcement level for v1:** proxy **+ `sandbox-exec`** (macOS) / network namespace (Linux). Agents cannot bypass the proxy; programs that ignore it fail closed.
+2. **Learning mode length:** **2 weeks** from the day the gatekeeper is first switched on. After that, unknown hosts trigger the `new_host` approval gate.
+3. **Package registries:** **allowed automatically while installing project dependencies** (npm, PyPI, crates.io, GitHub downloads). Global installs still go through the `install` approval gate.
+4. **Network Extension:** **not now.** Friday only guards the agents it starts. Revisit after the Developer ID signing work (#37) if you want Friday to watch apps you open yourself.
