@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, brain, eval, forge, limits, models, pipeline, planner, router, runner,
-    spending, status, study, summary, task_cli, tasks, vault,
+    agents, api, approvals, brain, eval, forge, language, limits, models, pipeline, planner,
+    router, runner, spending, status, study, summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -30,6 +30,7 @@ USAGE:
   fridayd serve [port]      Local API on 127.0.0.1 (token in api-token)
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd version
 ";
 
@@ -246,7 +247,9 @@ fn main() {
             let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
             let model = std::env::var("FRIDAY_MODEL")
                 .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
-            match brain::Brain::new(&model, prompt).understand(&message) {
+            let b = brain::Brain::new(&model, prompt)
+                .with_reply_language(language::read(&language::default_file()));
+            match b.understand(&message) {
                 Ok(intent) => println!(
                     "{}",
                     serde_json::to_string_pretty(&intent).expect("serialisable")
@@ -346,6 +349,13 @@ fn main() {
                 }
             }
         }
+        Some("language") => match language::run_cli(&language::default_file(), &args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }

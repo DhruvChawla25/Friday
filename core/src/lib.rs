@@ -16,6 +16,7 @@ pub mod fallback;
 pub mod forge;
 pub mod habits;
 pub mod http;
+pub mod language;
 pub mod limits;
 pub mod models;
 pub mod notify;

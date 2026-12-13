@@ -119,6 +119,10 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T49** Exam/study planner · `area: core`, `size: S`
   → `fridayd plan`: from `exams.txt` (`YYYY-MM-DD Subject` per line), a day-by-day revision plan up to each exam; the day before an exam is for that subject. **Done when** the plan is tested.
 
+## Sun 13 Dec: your request
+- [x] **T50** Reply language: English or Haryanvi · `area: ai`, `size: S`
+  → Friday understands English, Hindi and Hinglish whatever you pick, and replies in the language you choose: `fridayd language english|haryanvi`. Hinglish and Hindi are defined but switched off for now. Only the reply text changes; commands, app names and agent briefs stay in English. The picker in the Mac app comes with T38.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
