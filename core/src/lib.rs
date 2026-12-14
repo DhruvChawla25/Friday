@@ -34,3 +34,4 @@ pub mod summary;
 pub mod task_cli;
 pub mod tasks;
 pub mod vault;
+pub mod watch;
