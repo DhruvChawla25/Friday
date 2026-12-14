@@ -123,6 +123,12 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T50** Reply language: English or Haryanvi · `area: ai`, `size: S`
   → Friday understands English, Hindi and Hinglish whatever you pick, and replies in the language you choose: `fridayd language english|haryanvi`. Hinglish and Hindi are defined but switched off for now. Only the reply text changes; commands, app names and agent briefs stay in English. The picker in the Mac app comes with T38.
 
+## Mon 14 Dec: extras from design §11
+- [x] **T51** Watch folders · `area: core`, `size: S`
+  → Rules like "a `.dmg` in Downloads → install it (with approval)", "a `.pdf` in Inbox → summarise it (private, local AI)". Friday spots new files since its last look and turns each match into a task request. **Done when** matching and "new since last look" are tested.
+- [ ] **T52** Cross-AI second opinion · `area: core`, `area: ai`, `size: S`
+  → For important answers, compare two AIs' answers: how much they agree, and the points only one of them made. **Done when** the comparison is tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
