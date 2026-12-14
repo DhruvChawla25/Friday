@@ -27,6 +27,7 @@ pub mod queue;
 pub mod redact;
 pub mod router;
 pub mod runner;
+pub mod second_opinion;
 pub mod spending;
 pub mod status;
 pub mod study;
