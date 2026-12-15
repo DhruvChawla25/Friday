@@ -129,6 +129,12 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T52** Cross-AI second opinion · `area: core`, `area: ai`, `size: S`
   → For important answers, compare two AIs' answers: how much they agree, and the points only one of them made. **Done when** the comparison is tested.
 
+## Tue 15 Dec: extras from design §11
+- [x] **T53** Morning briefing · `area: core`, `size: S`
+  → `fridayd briefing`: what finished or failed overnight, what waits for you, today's revision from the study plan, and limits left. (Calendar and unread counts join when the Mac app links to Core, T38.) **Done when** the text is tested.
+- [ ] **T54** Review before push · `area: core`, `area: ai`, `size: S`
+  → `fridayd review [repo]`: quick local checks on the changes not yet on `main` (secrets, debug prints, new TODOs, huge files) plus a review request for a free or local AI. **Done when** the checks and the request are tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

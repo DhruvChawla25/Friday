@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, brain, eval, forge, language, limits, models, pipeline, planner,
-    router, runner, spending, status, study, summary, task_cli, tasks, vault,
+    agents, api, approvals, brain, briefing, eval, forge, language, limits, models, pipeline,
+    planner, router, runner, spending, status, study, summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -31,6 +31,7 @@ USAGE:
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
+  fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd version
 ";
 
@@ -356,6 +357,34 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("briefing") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let found = agents::detect(&agents::Environment::from_system());
+            let limit_values: Vec<(&str, limits::Limit)> = found
+                .iter()
+                .map(|a| (a.name, limits::for_agent(a.id, &home, now)))
+                .filter(|(_, l)| *l != limits::Limit::Unknown)
+                .collect();
+            let lines: Vec<summary::LimitLine> = limit_values
+                .iter()
+                .map(|(name, limit)| summary::LimitLine { name, limit })
+                .collect();
+            let exam_text = std::fs::read_to_string(planner::default_file()).unwrap_or_default();
+            let (exams, _) = planner::parse(&exam_text);
+            match tasks::Store::open(&path).and_then(|s| s.list()) {
+                Ok(list) => print!("{}", briefing::build(&list, &lines, &exams, now)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
