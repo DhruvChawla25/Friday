@@ -26,6 +26,7 @@ pub mod pipeline;
 pub mod planner;
 pub mod queue;
 pub mod redact;
+pub mod review;
 pub mod router;
 pub mod runner;
 pub mod second_opinion;
