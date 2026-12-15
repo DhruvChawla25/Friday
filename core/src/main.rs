@@ -7,7 +7,7 @@
 
 use friday_core::{
     agents, api, approvals, brain, briefing, eval, forge, language, limits, models, pipeline,
-    planner, router, runner, spending, status, study, summary, task_cli, tasks, vault,
+    planner, review, router, runner, spending, status, study, summary, task_cli, tasks, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -32,6 +32,7 @@ USAGE:
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
+  fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd version
 ";
 
@@ -380,6 +381,72 @@ fn main() {
             match tasks::Store::open(&path).and_then(|s| s.list()) {
                 Ok(list) => print!("{}", briefing::build(&list, &lines, &exams, now)),
                 Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("review") => {
+            let ask = args.iter().any(|a| a == "--ask");
+            let repo = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::PathBuf::from("."));
+            let d = review::diff(&repo, "origin/main").or_else(|_| review::diff(&repo, "main"));
+            let d = match d {
+                Ok(d) if d.trim().is_empty() => {
+                    println!("No changes compared with main.");
+                    return;
+                }
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("git diff failed: {e}");
+                    std::process::exit(1);
+                }
+            };
+            let findings = review::quick_checks(&d);
+            print!("{}", review::render(&findings));
+            if ask {
+                let home = std::env::var_os("HOME")
+                    .map(std::path::PathBuf::from)
+                    .unwrap_or_default();
+                let now = limits::now();
+                // Reviews use free or local AIs only, to save your paid limits.
+                let candidates: Vec<router::Candidate> =
+                    agents::detect(&agents::Environment::from_system())
+                        .into_iter()
+                        .filter(|a| a.cost != agents::Cost::Plan)
+                        .map(|agent| router::Candidate {
+                            limit: limits::for_agent(agent.id, &home, now),
+                            agent,
+                        })
+                        .collect();
+                let path = std::env::var_os("FRIDAY_DB")
+                    .map(std::path::PathBuf::from)
+                    .unwrap_or_else(tasks::default_db_path);
+                let result = tasks::Store::open(&path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|store| {
+                        pipeline::run(
+                            &store,
+                            &review::request(&d, &findings),
+                            &candidates,
+                            &pipeline::RunConfig {
+                                tasks_root: home.clone(),
+                                timeout: runner::DEFAULT_TIMEOUT,
+                                secrets: vault::Vault::new(
+                                    vault::KeychainStore,
+                                    vault::default_names_file(),
+                                )
+                                .values(),
+                                audit_dir: Some(friday_core::audit::default_dir()),
+                            },
+                            limits::now,
+                            &mut |line| println!("{line}"),
+                        )
+                    });
+                if let Err(e) = result {
                     eprintln!("{e}");
                     std::process::exit(1);
                 }

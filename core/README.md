@@ -36,3 +36,5 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 - `fridayd eval [file]`: score the brain on `ai/eval/phrases.jsonl` (skips without Ollama).
 - `fridayd serve [port]`: the local API on 127.0.0.1 (token in `api-token`).
 - `fridayd language [english|haryanvi]`: the language Friday replies in (it understands English, Hindi and Hinglish either way).
+- `fridayd plan`, `fridayd briefing`, `fridayd budget`: study plan, morning briefing, monthly spending guard.
+- `fridayd review [repo] [--ask]`: quick checks on changes not on main; `--ask` has a free or local AI review them.
