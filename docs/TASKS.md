@@ -138,7 +138,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Wed 16 Dec: extras
 - [x] **T55** Device actions over Tailscale · `area: core`, `size: S`
   → Understand "start the Arch server", "what's using my Mac", "lock my iPad": which device, which action, and whether it needs your approval (power actions always do). **Done when** the parsing table is tested. (Running them over Tailscale comes with T41.)
-- [ ] **T56** Training data export · `area: ai`, `size: S`
+- [x] **T56** Training data export · `area: ai`, `size: S`
   → `fridayd export-training`: turns `ai/eval/phrases.jsonl` (and, opt-in, your past requests) into MLX chat-format JSONL split 80/10/10 into train/valid/test, with secrets masked. Step 1 of `ai/training/README.md`. **Done when** the format and split are tested.
 
 ---

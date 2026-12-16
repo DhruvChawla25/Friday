@@ -37,5 +37,6 @@ pub mod study;
 pub mod summary;
 pub mod task_cli;
 pub mod tasks;
+pub mod training;
 pub mod vault;
 pub mod watch;
