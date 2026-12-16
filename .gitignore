@@ -66,3 +66,6 @@ legacy-jarvis/
 build/
 *.dmg
 .DS_Store
+
+# Generated training data (may hold your own requests)
+ai/training/data/

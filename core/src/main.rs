@@ -7,7 +7,8 @@
 
 use friday_core::{
     agents, api, approvals, brain, briefing, eval, forge, language, limits, models, pipeline,
-    planner, review, router, runner, spending, status, study, summary, task_cli, tasks, vault,
+    planner, review, router, runner, spending, status, study, summary, task_cli, tasks, training,
+    vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -33,6 +34,7 @@ USAGE:
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
+  fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd version
 ";
 
@@ -447,6 +449,47 @@ fn main() {
                         )
                     });
                 if let Err(e) = result {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("export-training") => {
+            let out = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| {
+                    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai/training/data")
+                });
+            let phrases = std::fs::read_to_string(eval::default_path()).unwrap_or_default();
+            let system = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let history: Option<Vec<String>> =
+                args.iter().any(|a| a == "--with-history").then(|| {
+                    let path = std::env::var_os("FRIDAY_DB")
+                        .map(std::path::PathBuf::from)
+                        .unwrap_or_else(tasks::default_db_path);
+                    tasks::Store::open(&path)
+                        .and_then(|s| s.list())
+                        .map(|list| list.into_iter().map(|t| t.request).collect())
+                        .unwrap_or_default()
+                });
+            let secrets =
+                vault::Vault::new(vault::KeychainStore, vault::default_names_file()).values();
+            match training::export(&phrases, &system, history.as_deref(), &secrets, &out) {
+                Ok(c) => println!(
+                    "Wrote {} train, {} valid, {} test{} to {}",
+                    c.train,
+                    c.valid,
+                    c.test,
+                    if history.is_some() {
+                        format!(", {} unlabelled", c.unlabelled)
+                    } else {
+                        String::new()
+                    },
+                    out.display()
+                ),
+                Err(e) => {
                     eprintln!("{e}");
                     std::process::exit(1);
                 }
