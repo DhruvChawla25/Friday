@@ -8,6 +8,7 @@
 pub mod agents;
 pub mod api;
 pub mod approvals;
+pub mod apps;
 pub mod audit;
 pub mod autopilot;
 pub mod brain;

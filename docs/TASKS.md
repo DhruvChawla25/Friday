@@ -141,6 +141,12 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T56** Training data export · `area: ai`, `size: S`
   → `fridayd export-training`: turns `ai/eval/phrases.jsonl` (and, opt-in, your past requests) into MLX chat-format JSONL split 80/10/10 into train/valid/test, with secrets masked. Step 1 of `ai/training/README.md`. **Done when** the format and split are tested.
 
+## Thu 17 Dec: towards the Arch server (design §11.10, T41)
+- [x] **T57** App list · `area: core`, `size: S`
+  → `apps.txt` lists your apps (name, address, start/stop commands); Friday understands "open my expense tracker", "stop the coffee site", "is my tracker running?". **Done when** parsing and matching are tested.
+- [ ] **T58** Where a task runs: Mac or Arch server · `area: core`, `size: S`
+  → Pure decision: long or heavy jobs go to the server when it is online; private jobs stay on the Mac unless the server is yours on Tailscale; quick ones stay local. **Done when** the decision table is tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
