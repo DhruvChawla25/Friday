@@ -144,7 +144,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 ## Thu 17 Dec: towards the Arch server (design §11.10, T41)
 - [x] **T57** App list · `area: core`, `size: S`
   → `apps.txt` lists your apps (name, address, start/stop commands); Friday understands "open my expense tracker", "stop the coffee site", "is my tracker running?". **Done when** parsing and matching are tested.
-- [ ] **T58** Where a task runs: Mac or Arch server · `area: core`, `size: S`
+- [x] **T58** Where a task runs: Mac or Arch server · `area: core`, `size: S`
   → Pure decision: long or heavy jobs go to the server when it is online; private jobs stay on the Mac unless the server is yours on Tailscale; quick ones stay local. **Done when** the decision table is tested.
 
 ---
