@@ -147,6 +147,25 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [x] **T58** Where a task runs: Mac or Arch server · `area: core`, `size: S`
   → Pure decision: long or heavy jobs go to the server when it is online; private jobs stay on the Mac unless the server is yours on Tailscale; quick ones stay local. **Done when** the decision table is tested.
 
+## Arch server: Friday's computer for heavy work and your apps (T41 split up)
+The Arch laptop runs `fridayd` as a server: it does the heavy computing and hosts your apps. Your Mac, phone or any browser reaches it over Tailscale only (never the public internet). Built on T32 (API), T55 (device actions), T57 (app list) and T58 (Mac or server).
+- [ ] **T59** Server setup guide + script · `area: core`, `area: release`, `size: S`
+  → `server/setup-arch.sh` (idempotent, asks before each step) and `docs/SERVER_SETUP.md`: Tailscale, Docker + compose, Caddy, Ollama, and `fridayd` as a systemd **user** service. **Done when** the script passes `bash -n` and shellcheck in CI. (Running it is T66.)
+- [ ] **T60** `fridayd serve --tailnet` · `area: core`, `area: privacy`, `size: S`
+  → Also listen on the machine's Tailscale address (100.64.0.0/10 only, refused otherwise), same token, and accept that address as `Host`. **Done when** the address check and the Host rule are tested.
+- [ ] **T61** Send a task to the server · `area: core`, `size: M`
+  → `fridayd run --on server "<request>"` and automatic placement (T58): the Mac posts the task to the server's API, follows its live output, and gets the result. **Done when** tested against a local mock server.
+- [ ] **T62** Run your apps on the server · `area: core`, `size: S`
+  → Start/stop/restart from `apps.txt` through the runner (with timeout and audit), and "is it up?" by an HTTP check of its address. **Done when** tested with fake commands and a mock HTTP app.
+- [ ] **T63** `fridayd server status` · `area: core`, `size: S`
+  → Online or not, load, free memory and disk, Ollama models, which apps are up. **Done when** the text is tested.
+- [ ] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
+  → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.
+- [ ] **T65** Deploy a project to the server · `area: core`, `size: M`
+  → Copy the task folder to the server over Tailscale SSH, `docker compose up -d`, add it to `apps.txt`, check it responds. Always asks you first (`deploy` gate). **Done when** tested with a local fake server folder.
+- [ ] **T66** Set up the Arch laptop for real · `size: S` · needs you
+  → Run `server/setup-arch.sh` on the laptop, join Tailscale, then from the Mac: `fridayd server status`, `fridayd run --on server "what is 2+2?"`, open one app. ⏸ until you are at the laptop.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
@@ -157,7 +176,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [ ] **T38** Mac app shows the task queue, agents and limits from Core
 - [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
 - [ ] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
-- [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale
+- [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
 - [ ] **T42** Antigravity driver (open the app and paste the prompt)
 - [ ] **T43** Knowledge notes from `ai/knowledge/complete-engineer-roadmap.md` (one section at a time)
 - [ ] **T44** Android app skeleton (Kotlin): notifications + approve/reject
