@@ -38,3 +38,4 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 - `fridayd language [english|haryanvi]`: the language Friday replies in (it understands English, Hindi and Hinglish either way).
 - `fridayd plan`, `fridayd briefing`, `fridayd budget`: study plan, morning briefing, monthly spending guard.
 - `fridayd review [repo] [--ask]`: quick checks on changes not on main; `--ask` has a free or local AI review them.
+- Server: `server/setup-arch.sh` sets up the Arch laptop (see `docs/SERVER_SETUP.md`).
