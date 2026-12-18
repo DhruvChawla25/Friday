@@ -149,7 +149,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 
 ## Arch server: Friday's computer for heavy work and your apps (T41 split up)
 The Arch laptop runs `fridayd` as a server: it does the heavy computing and hosts your apps. Your Mac, phone or any browser reaches it over Tailscale only (never the public internet). Built on T32 (API), T55 (device actions), T57 (app list) and T58 (Mac or server).
-- [ ] **T59** Server setup guide + script · `area: core`, `area: release`, `size: S`
+- [x] **T59** Server setup guide + script · `area: core`, `area: release`, `size: S`
   → `server/setup-arch.sh` (idempotent, asks before each step) and `docs/SERVER_SETUP.md`: Tailscale, Docker + compose, Caddy, Ollama, and `fridayd` as a systemd **user** service. **Done when** the script passes `bash -n` and shellcheck in CI. (Running it is T66.)
 - [ ] **T60** `fridayd serve --tailnet` · `area: core`, `area: privacy`, `size: S`
   → Also listen on the machine's Tailscale address (100.64.0.0/10 only, refused otherwise), same token, and accept that address as `Host`. **Done when** the address check and the Host rule are tested.

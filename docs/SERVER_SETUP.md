@@ -1,0 +1,49 @@
+# Friday server on the Arch laptop
+
+The Arch laptop becomes Friday's server: it does the heavy computing (long agent tasks, the local model) and hosts your apps. Your Mac, phone or any browser reaches it **over Tailscale only**, never the public internet.
+
+Plan: TASKS.md, "Arch server" (T59–T66). Script: [`server/setup-arch.sh`](../server/setup-arch.sh).
+
+```
+Mac / phone / browser ──Tailscale──▶ Arch laptop
+                                       ├── fridayd serve --tailnet  (tasks, approvals, API)
+                                       ├── Ollama                   (Friday's brain)
+                                       ├── Docker + Caddy           (your apps)
+                                       └── ntfy                     (phone notifications, NTFY_SETUP.md)
+```
+
+## Run the setup (on the laptop)
+
+```sh
+git clone https://github.com/DhruvChawla25/Friday.git ~/Friday
+~/Friday/server/setup-arch.sh
+```
+
+It asks before every step, and is safe to run again: steps that are already done are skipped.
+
+| Step | What it does | Why |
+|---|---|---|
+| 1 | Installs `tailscale docker docker-compose caddy ollama` with pacman | Everything the server needs |
+| 2 | Starts `tailscaled`, `docker`, `ollama`; optionally adds you to the `docker` group | Run apps without sudo. Note: the docker group is root-equivalent |
+| 3 | `tailscale up` | Joins your tailnet, so your Mac and phone can reach it |
+| 4 | Builds `fridayd` from `core/` and installs it to `~/.local/bin` | Needs Rust (`sudo pacman -S rustup && rustup default stable`) |
+| 5 | Creates the systemd **user** service `fridayd.service` running `fridayd serve --tailnet`, and optionally `loginctl enable-linger` | Runs in the background, even when you are logged out |
+| 6 | `ollama pull qwen2.5:7b-instruct` (about 4.7 GB) | Friday's brain; set `FRIDAY_MODEL` for another model |
+
+## Safety
+- `fridayd serve --tailnet` listens on `127.0.0.1` and on the laptop's **Tailscale address only** (100.64.0.0/10). It refuses any other address, so nothing is reachable from your Wi-Fi or the internet.
+- Every request needs the API token in `~/.local/share/friday/api-token` (readable only by you). Copy it to your Mac once, over Tailscale, and never paste it into chat.
+- Deploying, deleting and restarting still go through Friday's approval gates.
+
+## Useful commands (on the laptop)
+
+```sh
+systemctl --user status fridayd        # is it running?
+journalctl --user -u fridayd -f        # live logs
+tailscale ip -4                        # the laptop's Tailscale address
+ollama list                            # downloaded models
+```
+
+## Next
+- T60–T65 add the server API on Tailscale, sending tasks from the Mac, running your apps, status, Caddy and deploys.
+- T66 is the real setup on the laptop, when you are at it.
