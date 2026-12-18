@@ -67,19 +67,23 @@ pub struct Request {
 }
 
 /// Answers one request. `status` builds the AI status rows on demand.
+/// `extra_hosts` are the other `Host` names accepted besides 127.0.0.1 and
+/// localhost: with `--tailnet`, the machine's Tailscale address and name.
 pub fn handle(
     store: &Store,
     req: &Request,
     token: &str,
+    extra_hosts: &[String],
     status: &dyn Fn() -> Value,
     now: i64,
 ) -> (u16, Value) {
     let host = req
         .host
         .rsplit_once(':')
-        .map_or(req.host.as_str(), |(h, _)| h);
-    if !matches!(host, "127.0.0.1" | "localhost") {
-        return (403, json!({"error": "only 127.0.0.1 or localhost"}));
+        .map_or(req.host.as_str(), |(h, _)| h)
+        .to_ascii_lowercase();
+    if !matches!(host.as_str(), "127.0.0.1" | "localhost") && !extra_hosts.contains(&host) {
+        return (403, json!({"error": "this host name is not allowed"}));
     }
     if !req.token.as_deref().is_some_and(|t| constant_eq(t, token)) {
         return (401, json!({"error": "missing or wrong token"}));
@@ -227,11 +231,49 @@ pub fn bind(port: u16) -> std::io::Result<TcpListener> {
     TcpListener::bind(("127.0.0.1", port))
 }
 
+/// Tailscale gives every device an address in 100.64.0.0/10.
+pub fn is_tailnet_ip(ip: std::net::Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    a == 100 && (64..=127).contains(&b)
+}
+
+/// Parses `tailscale ip -4` output: the first Tailscale address in it.
+pub fn parse_tailscale_ip(output: &str) -> Option<std::net::Ipv4Addr> {
+    output
+        .split_whitespace()
+        .filter_map(|w| w.parse().ok())
+        .find(|ip| is_tailnet_ip(*ip))
+}
+
+/// This machine's Tailscale address, from the `tailscale` CLI (5 s limit).
+pub fn tailscale_ipv4() -> Option<std::net::Ipv4Addr> {
+    let found = crate::agents::Environment::from_system()
+        .bin_dirs
+        .into_iter()
+        .map(|d| d.join("tailscale"))
+        .find(|p| p.is_file())?;
+    let out =
+        crate::models::run_with_timeout(&found, &["ip", "-4"], std::time::Duration::from_secs(5))?;
+    parse_tailscale_ip(&out)
+}
+
+/// Binds a Tailscale address only. Anything outside 100.64.0.0/10 is refused,
+/// so the API can never end up on your Wi-Fi or the internet.
+pub fn bind_tailnet(ip: std::net::Ipv4Addr, port: u16) -> std::io::Result<TcpListener> {
+    if !is_tailnet_ip(ip) {
+        return Err(std::io::Error::other(format!(
+            "{ip} is not a Tailscale address (100.64.0.0/10); refusing to listen on it"
+        )));
+    }
+    TcpListener::bind((ip, port))
+}
+
 /// Serves requests one at a time, forever (or `limit` requests in tests).
 pub fn serve(
     listener: &TcpListener,
     store: &Store,
     token: &str,
+    extra_hosts: &[String],
     status: &dyn Fn() -> Value,
     now: &dyn Fn() -> i64,
     limit: Option<usize>,
@@ -242,7 +284,7 @@ pub fn serve(
         }
         let Ok(mut stream) = conn else { continue };
         let (code, body) = match read_request(&mut stream) {
-            Ok(req) => handle(store, &req, token, status, now()),
+            Ok(req) => handle(store, &req, token, extra_hosts, status, now()),
             Err(e) => (400, json!({"error": e.to_string()})),
         };
         let body = body.to_string();
@@ -279,7 +321,14 @@ mod tests {
     }
 
     fn call(store: &Store, r: Request) -> (u16, Value) {
-        handle(store, &r, TOKEN, &|| json!([{"id": "ollama"}]), 10)
+        handle(
+            store,
+            &r,
+            TOKEN,
+            &["100.101.102.103".into()],
+            &|| json!([{"id": "ollama"}]),
+            10,
+        )
     }
 
     #[test]
@@ -352,6 +401,30 @@ mod tests {
     }
 
     #[test]
+    fn tailnet_addresses_and_hosts() {
+        use std::net::Ipv4Addr;
+        assert!(is_tailnet_ip(Ipv4Addr::new(100, 64, 0, 1)));
+        assert!(is_tailnet_ip(Ipv4Addr::new(100, 127, 255, 254)));
+        assert!(!is_tailnet_ip(Ipv4Addr::new(100, 128, 0, 1)));
+        assert!(!is_tailnet_ip(Ipv4Addr::new(192, 168, 1, 5)));
+        assert!(!is_tailnet_ip(Ipv4Addr::new(0, 0, 0, 0)));
+        assert_eq!(
+            parse_tailscale_ip("100.101.102.103\nfd7a:115c:a1e0::1\n"),
+            Some(Ipv4Addr::new(100, 101, 102, 103))
+        );
+        assert_eq!(parse_tailscale_ip("192.168.1.5\n"), None);
+        assert!(bind_tailnet(Ipv4Addr::new(0, 0, 0, 0), 0).is_err());
+        assert!(bind_tailnet(Ipv4Addr::new(192, 168, 1, 5), 0).is_err());
+        // The Tailscale address is accepted as Host; other names are not.
+        let store = Store::in_memory().unwrap();
+        let mut r = req("GET", "/tasks", "");
+        r.host = "100.101.102.103:7341".into();
+        assert_eq!(call(&store, r.clone()).0, 200);
+        r.host = "100.101.102.104:7341".into();
+        assert_eq!(call(&store, r).0, 403);
+    }
+
+    #[test]
     fn token_file_is_private_and_stable() {
         let dir = std::env::temp_dir().join(format!("friday-api-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -402,7 +475,7 @@ mod tests {
             (add, list, denied)
         });
         let store = Store::in_memory().unwrap();
-        serve(&listener, &store, TOKEN, &|| json!([]), &|| 5, Some(3));
+        serve(&listener, &store, TOKEN, &[], &|| json!([]), &|| 5, Some(3));
         let (add, list, denied) = client.join().unwrap();
         assert_eq!(add.status, 201);
         assert!(list.body.contains("build a site"));
