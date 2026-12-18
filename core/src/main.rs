@@ -28,7 +28,7 @@ USAGE:
   fridayd summary           Today's summary: done, failed, waiting, limits
   fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
-  fridayd serve [port]      Local API on 127.0.0.1 (token in api-token)
+  fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
@@ -291,32 +291,73 @@ fn main() {
             );
         }
         Some("serve") => {
-            let port = args
-                .get(1)
-                .and_then(|p| p.parse().ok())
+            let tailnet = args.iter().any(|a| a == "--tailnet");
+            let port = args[1..]
+                .iter()
+                .find_map(|p| p.parse().ok())
                 .unwrap_or(api::DEFAULT_PORT);
             let path = std::env::var_os("FRIDAY_DB")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(tasks::default_db_path);
             let token_file = api::default_token_file();
-            let started = tasks::Store::open(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|store| {
-                    let token =
-                        api::load_or_create_token(&token_file).map_err(|e| e.to_string())?;
-                    let listener = api::bind(port).map_err(|e| e.to_string())?;
-                    println!(
-                        "Friday API on http://127.0.0.1:{port} (token in {})",
-                        token_file.display()
-                    );
-                    let status = || serde_json::json!(status::collect_system());
-                    api::serve(&listener, &store, &token, &status, &limits::now, None);
-                    Ok(())
-                });
-            if let Err(e) = started {
-                eprintln!("{e}");
-                std::process::exit(1);
+            let token = match api::load_or_create_token(&token_file) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            };
+            let mut listeners = Vec::new();
+            match api::bind(port) {
+                Ok(l) => listeners.push(l),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
             }
+            let mut extra_hosts = Vec::new();
+            if tailnet {
+                match api::tailscale_ipv4() {
+                    Some(ip) => match api::bind_tailnet(ip, port) {
+                        Ok(l) => {
+                            listeners.push(l);
+                            extra_hosts.push(ip.to_string());
+                            // The machine's own name, for http://<name>:<port> over MagicDNS.
+                            if let Ok(name) = std::fs::read_to_string("/etc/hostname") {
+                                extra_hosts.push(name.trim().to_ascii_lowercase());
+                            }
+                        }
+                        Err(e) => eprintln!("Tailscale address: {e}"),
+                    },
+                    None => eprintln!("Tailscale is not connected; listening on 127.0.0.1 only."),
+                }
+            }
+            for l in &listeners {
+                if let Ok(addr) = l.local_addr() {
+                    println!("Friday API on http://{addr}");
+                }
+            }
+            println!("Token in {}", token_file.display());
+            std::thread::scope(|s| {
+                for listener in &listeners {
+                    let (path, token, extra_hosts) = (&path, &token, &extra_hosts);
+                    s.spawn(move || match tasks::Store::open(path) {
+                        Ok(store) => {
+                            let status = || serde_json::json!(status::collect_system());
+                            api::serve(
+                                listener,
+                                &store,
+                                token,
+                                extra_hosts,
+                                &status,
+                                &limits::now,
+                                None,
+                            );
+                        }
+                        Err(e) => eprintln!("{e}"),
+                    });
+                }
+            });
         }
         Some("budget") => {
             let path = std::env::var_os("FRIDAY_DB")
