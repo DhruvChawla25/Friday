@@ -56,6 +56,17 @@ pub fn load_or_create_token(path: &Path) -> std::io::Result<String> {
     Ok(token)
 }
 
+/// What the API needs from the rest of Friday, so it stays testable.
+pub struct Hooks<'a> {
+    /// The AI status rows (`GET /status`).
+    pub status: &'a dyn Fn() -> Value,
+    /// Starts a queued task in the background (`POST /tasks/<id>/start`).
+    pub start: &'a dyn Fn(i64) -> Result<(), String>,
+    /// A task's output from byte `from` on, and where it ends now
+    /// (`GET /tasks/<id>/log?from=N`). `None` when there is no log yet.
+    pub log: &'a dyn Fn(i64, u64) -> Option<(String, u64)>,
+}
+
 /// One parsed request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
@@ -74,7 +85,7 @@ pub fn handle(
     req: &Request,
     token: &str,
     extra_hosts: &[String],
-    status: &dyn Fn() -> Value,
+    hooks: &Hooks,
     now: i64,
 ) -> (u16, Value) {
     let host = req
@@ -88,9 +99,35 @@ pub fn handle(
     if !req.token.as_deref().is_some_and(|t| constant_eq(t, token)) {
         return (401, json!({"error": "missing or wrong token"}));
     }
-    let parts: Vec<&str> = req.path.trim_matches('/').split('/').collect();
+    let (path, query) = req.path.split_once('?').unwrap_or((&req.path, ""));
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
     let result = match (req.method.as_str(), parts.as_slice()) {
-        ("GET", ["status"]) => Ok((200, status())),
+        ("GET", ["status"]) => Ok((200, (hooks.status)())),
+        ("POST", ["tasks", id, "start"]) => with_id(id, |id| {
+            let task = store.get(id)?;
+            if task.state != crate::tasks::State::Queued {
+                return Ok((
+                    409,
+                    json!({"error": format!("task {id} is {}, not queued", task.state.as_str())}),
+                ));
+            }
+            Ok(match (hooks.start)(id) {
+                Ok(()) => (202, json!({"started": id})),
+                Err(e) => (500, json!({"error": e})),
+            })
+        }),
+        ("GET", ["tasks", id, "log"]) => with_id(id, |id| {
+            store.get(id)?;
+            let from = query
+                .split('&')
+                .find_map(|kv| kv.strip_prefix("from="))
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0);
+            Ok(match (hooks.log)(id, from) {
+                Some((text, next)) => (200, json!({"text": text, "next": next})),
+                None => (200, json!({"text": "", "next": from})),
+            })
+        }),
         ("GET", ["tasks"]) => store.list().map(|t| (200, json!(t))),
         ("POST", ["tasks"]) => {
             let request = serde_json::from_str::<Value>(&req.body)
@@ -217,6 +254,7 @@ fn reason(code: u16) -> &'static str {
     match code {
         200 => "OK",
         201 => "Created",
+        202 => "Accepted",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
@@ -274,7 +312,7 @@ pub fn serve(
     store: &Store,
     token: &str,
     extra_hosts: &[String],
-    status: &dyn Fn() -> Value,
+    hooks: &Hooks,
     now: &dyn Fn() -> i64,
     limit: Option<usize>,
 ) {
@@ -284,7 +322,7 @@ pub fn serve(
         }
         let Ok(mut stream) = conn else { continue };
         let (code, body) = match read_request(&mut stream) {
-            Ok(req) => handle(store, &req, token, extra_hosts, status, now()),
+            Ok(req) => handle(store, &req, token, extra_hosts, hooks, now()),
             Err(e) => (400, json!({"error": e.to_string()})),
         };
         let body = body.to_string();
@@ -321,14 +359,12 @@ mod tests {
     }
 
     fn call(store: &Store, r: Request) -> (u16, Value) {
-        handle(
-            store,
-            &r,
-            TOKEN,
-            &["100.101.102.103".into()],
-            &|| json!([{"id": "ollama"}]),
-            10,
-        )
+        let hooks = Hooks {
+            status: &|| json!([{"id": "ollama"}]),
+            start: &|_| Ok(()),
+            log: &|_, from| (from < 5).then(|| ("hello"[from as usize..].to_string(), 5)),
+        };
+        handle(store, &r, TOKEN, &["100.101.102.103".into()], &hooks, 10)
     }
 
     #[test]
@@ -361,6 +397,26 @@ mod tests {
         assert_eq!(call(&store, req("POST", "/tasks", "{}")).0, 400);
         assert_eq!(call(&store, req("GET", "/status", "")).1[0]["id"], "ollama");
         assert_eq!(call(&store, req("DELETE", "/tasks/1", "")).0, 404);
+    }
+
+    #[test]
+    fn start_and_log_endpoints() {
+        let store = Store::in_memory().unwrap();
+        call(&store, req("POST", "/tasks", r#"{"request":"x"}"#));
+        assert_eq!(call(&store, req("POST", "/tasks/1/start", "")).0, 202);
+        let (_, log) = call(&store, req("GET", "/tasks/1/log?from=2", ""));
+        assert_eq!(
+            (log["text"].as_str(), log["next"].as_u64()),
+            (Some("llo"), Some(5))
+        );
+        let (_, log) = call(&store, req("GET", "/tasks/1/log?from=5", ""));
+        assert_eq!(
+            (log["text"].as_str(), log["next"].as_u64()),
+            (Some(""), Some(5))
+        );
+        assert_eq!(call(&store, req("GET", "/tasks/9/log", "")).0, 404);
+        store.cancel(1, 11).unwrap();
+        assert_eq!(call(&store, req("POST", "/tasks/1/start", "")).0, 409);
     }
 
     #[test]
@@ -475,7 +531,12 @@ mod tests {
             (add, list, denied)
         });
         let store = Store::in_memory().unwrap();
-        serve(&listener, &store, TOKEN, &[], &|| json!([]), &|| 5, Some(3));
+        let hooks = Hooks {
+            status: &|| json!([]),
+            start: &|_| Ok(()),
+            log: &|_, _| None,
+        };
+        serve(&listener, &store, TOKEN, &[], &hooks, &|| 5, Some(3));
         let (add, list, denied) = client.join().unwrap();
         assert_eq!(add.status, 201);
         assert!(list.body.contains("build a site"));

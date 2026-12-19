@@ -29,6 +29,7 @@ pub mod placement;
 pub mod planner;
 pub mod queue;
 pub mod redact;
+pub mod remote;
 pub mod review;
 pub mod router;
 pub mod runner;

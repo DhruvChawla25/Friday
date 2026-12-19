@@ -106,11 +106,51 @@ pub fn run(
     now: impl Fn() -> i64,
     print: &mut dyn FnMut(&str),
 ) -> Result<RunReport, String> {
+    let task = store.add(request_text, now()).map_err(|e| e.to_string())?;
+    run_existing(store, task, candidates, config, now, print)
+}
+
+/// Creates the task folder. A fresh task never inherits another task's
+/// output: a leftover log (from a reset or a second database reusing the
+/// number) is moved aside, not lost. The server calls this before it
+/// confirms a start, so a client never reads the old log.
+pub fn prepare_task_dir(
+    tasks_root: &std::path::Path,
+    id: i64,
+    now: i64,
+) -> Result<PathBuf, String> {
+    let work_dir = runner::task_dir(tasks_root, id);
+    std::fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;
+    let log_path = work_dir.join(LOG_FILE);
+    if log_path.exists() {
+        let old = work_dir.join(format!("{LOG_FILE}.{now}.old"));
+        std::fs::rename(&log_path, &old).map_err(|e| e.to_string())?;
+    }
+    Ok(work_dir)
+}
+
+/// Runs a task that is already in the store (queued), e.g. one a client sent
+/// to the server with `POST /tasks` and then started.
+pub fn run_existing(
+    store: &Store,
+    task: crate::tasks::Task,
+    candidates: &[Candidate],
+    config: &RunConfig,
+    now: impl Fn() -> i64,
+    print: &mut dyn FnMut(&str),
+) -> Result<RunReport, String> {
+    if task.state != State::Queued {
+        return Err(format!(
+            "task {} is {}, not queued",
+            task.id,
+            task.state.as_str()
+        ));
+    }
+    let request_text = task.request.as_str();
     // Everything shown or stored goes through redaction first.
     let secrets = &config.secrets;
     let mut print = |line: &str| print(&crate::redact::redact(line, secrets));
     let print: &mut dyn FnMut(&str) = &mut print;
-    let task = store.add(request_text, now()).map_err(|e| e.to_string())?;
     let audit = config
         .audit_dir
         .clone()
@@ -170,8 +210,7 @@ pub fn run(
         .and_then(|_| store.transition(task.id, State::Running, None, now()))
         .map_err(|e| e.to_string())?;
 
-    let work_dir = runner::task_dir(&config.tasks_root, task.id);
-    std::fs::create_dir_all(&work_dir).map_err(|e| e.to_string())?;
+    let work_dir = prepare_task_dir(&config.tasks_root, task.id, now())?;
     let cancel = AtomicBool::new(false);
     // Mark where this run's output starts *before* the agent starts, so a fast
     // agent's first lines are never skipped.
@@ -447,6 +486,29 @@ mod tests {
             assert!(!all.contains("hunter2-secret") && !all.contains("ghp_0123"));
             let result = store.get(1).unwrap().result.unwrap();
             assert!(!result.contains("hunter2-secret") && !result.contains("ghp_0123"));
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn a_new_task_does_not_inherit_an_old_log() {
+            let root = temp("oldlog");
+            let dir = root.join("home/Friday/tasks/1");
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(LOG_FILE), "old answer\n").unwrap();
+            let store = Store::in_memory().unwrap();
+            let a = fake(&root, "opencode", "echo new answer", Limit::Unknown);
+            let (_, lines) = run_it(&store, "fix my code", &[a], &root);
+            assert!(!lines.iter().any(|l| l.contains("old answer")), "{lines:?}");
+            assert!(
+                !std::fs::read_to_string(dir.join(LOG_FILE))
+                    .unwrap()
+                    .contains("old answer")
+            );
+            let kept = std::fs::read_dir(&dir)
+                .unwrap()
+                .flatten()
+                .any(|e| e.file_name().to_string_lossy().ends_with(".old"));
+            assert!(kept, "the old log is kept, not deleted");
             let _ = std::fs::remove_dir_all(&root);
         }
 
