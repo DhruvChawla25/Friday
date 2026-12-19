@@ -1,0 +1,268 @@
+// Friday Core
+// Copyright (c) 2026 Dhruv Chawla
+// SPDX-License-Identifier: MIT
+
+//! Sending a task to the Friday server (the Arch laptop) over Tailscale:
+//! add it, start it, follow its live output, and get the result. Uses the
+//! server's API (T32, T60) with its token.
+
+use crate::http;
+use serde_json::Value;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+/// Where the server is and how to prove it's you.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Server {
+    pub host: String,
+    pub port: u16,
+    pub token: String,
+}
+
+/// `server.txt` next to the task database: one line, e.g.
+/// `http://100.101.102.103:7341`. The token is kept in the vault as
+/// `vault:friday-server`, never in this file.
+pub fn default_file() -> PathBuf {
+    crate::tasks::default_db_path().with_file_name("server.txt")
+}
+
+/// Parses `http://host:port`.
+pub fn parse_url(url: &str) -> Option<(String, u16)> {
+    let rest = url.trim().strip_prefix("http://")?.trim_end_matches('/');
+    let (host, port) = rest.rsplit_once(':')?;
+    if host.is_empty() || host.contains('/') {
+        return None;
+    }
+    Some((host.to_string(), port.parse().ok()?))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RemoteResult {
+    pub task_id: i64,
+    pub state: String,
+    pub result: Option<String>,
+}
+
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+impl Server {
+    fn call(&self, method: &str, path: &str, body: Option<&str>) -> Result<Value, String> {
+        let auth = format!("Bearer {}", self.token);
+        let r = http::request(
+            &self.host,
+            self.port,
+            method,
+            path,
+            &[("Authorization", &auth)],
+            body,
+            TIMEOUT,
+        )
+        .map_err(|e| {
+            format!(
+                "cannot reach the Friday server at {}:{} ({e})",
+                self.host, self.port
+            )
+        })?;
+        let v: Value = serde_json::from_str(&r.body).unwrap_or(Value::Null);
+        if (200..300).contains(&r.status) {
+            Ok(v)
+        } else {
+            Err(format!(
+                "server answered {}: {}",
+                r.status,
+                v["error"].as_str().unwrap_or(r.body.trim())
+            ))
+        }
+    }
+
+    /// True when the server answers `/status` (used for placement, T58).
+    pub fn online(&self) -> bool {
+        self.call("GET", "/status", None).is_ok()
+    }
+
+    /// Runs `request` on the server, printing its live output, until the task
+    /// finishes or `limit` passes (the task keeps running on the server then).
+    pub fn run(
+        &self,
+        request: &str,
+        poll: Duration,
+        limit: Duration,
+        print: &mut dyn FnMut(&str),
+    ) -> Result<RemoteResult, String> {
+        let body = serde_json::json!({ "request": request }).to_string();
+        let task = self.call("POST", "/tasks", Some(&body))?;
+        let id = task["id"]
+            .as_i64()
+            .ok_or("the server did not return a task id")?;
+        self.call("POST", &format!("/tasks/{id}/start"), None)?;
+        print(&format!("Task {id} is running on the server."));
+        let start = Instant::now();
+        let mut offset = 0u64;
+        let mut partial = String::new();
+        loop {
+            let log = self.call("GET", &format!("/tasks/{id}/log?from={offset}"), None)?;
+            offset = log["next"].as_u64().unwrap_or(offset);
+            partial.push_str(log["text"].as_str().unwrap_or(""));
+            while let Some(end) = partial.find('\n') {
+                let line: String = partial.drain(..=end).collect();
+                if let Some(text) = crate::output::live_text(line.trim_end()) {
+                    print(&text);
+                }
+            }
+            let t = self.call("GET", &format!("/tasks/{id}"), None)?;
+            let state = t["state"].as_str().unwrap_or("").to_string();
+            let finished = matches!(state.as_str(), "done" | "failed" | "cancelled");
+            if finished || start.elapsed() >= limit {
+                if finished
+                    && !partial.trim().is_empty()
+                    && let Some(text) = crate::output::live_text(partial.trim_end())
+                {
+                    print(&text);
+                }
+                if !finished {
+                    print(&format!(
+                        "Still running on the server; check later with: fridayd task show {id}"
+                    ));
+                }
+                return Ok(RemoteResult {
+                    task_id: id,
+                    state,
+                    result: t["result"].as_str().map(String::from),
+                });
+            }
+            std::thread::sleep(poll);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{self, Hooks};
+    use crate::tasks::{State, Store};
+    use std::sync::{Arc, Mutex};
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn urls() {
+        assert_eq!(
+            parse_url("http://100.101.102.103:7341"),
+            Some(("100.101.102.103".into(), 7341))
+        );
+        assert_eq!(
+            parse_url("http://arch-laptop:7341/"),
+            Some(("arch-laptop".into(), 7341))
+        );
+        assert_eq!(parse_url("https://x:1"), None);
+        assert_eq!(parse_url("http://x"), None);
+        assert_eq!(parse_url("http://x:notaport"), None);
+    }
+
+    /// A mock Friday server: the real API, with a fake runner that writes a
+    /// log in two steps and then marks the task done.
+    fn mock_server(db: PathBuf) -> u16 {
+        let listener = api::bind(0).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let log: Arc<Mutex<String>> = Arc::default();
+        std::thread::spawn(move || {
+            let store = Store::open(&db).unwrap();
+            let start = |id: i64| -> Result<(), String> {
+                let (db, log) = (db.clone(), log.clone());
+                std::thread::spawn(move || {
+                    let s = Store::open(&db).unwrap();
+                    s.transition(id, State::Planning, None, 1).unwrap();
+                    s.transition(id, State::Running, None, 1).unwrap();
+                    log.lock()
+                        .unwrap()
+                        .push_str("== friday: starting fake (2 args)\nworking on it\n");
+                    std::thread::sleep(Duration::from_millis(150));
+                    log.lock().unwrap().push_str("almost there\nSite ready");
+                    s.transition(id, State::Checking, None, 2).unwrap();
+                    s.transition(id, State::Done, Some("Site ready"), 2)
+                        .unwrap();
+                });
+                Ok(())
+            };
+            let read_log = |_id: i64, from: u64| {
+                let text = log.lock().unwrap().clone();
+                let from = (from as usize).min(text.len());
+                Some((text[from..].to_string(), text.len() as u64))
+            };
+            let hooks = Hooks {
+                status: &|| serde_json::json!([]),
+                start: &start,
+                log: &read_log,
+            };
+            api::serve(&listener, &store, TOKEN, &[], &hooks, &|| 1, None);
+        });
+        port
+    }
+
+    fn temp_db(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("friday-remote-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("core.db")
+    }
+
+    #[test]
+    fn runs_a_task_on_the_server_and_follows_it() {
+        let port = mock_server(temp_db("run"));
+        let server = Server {
+            host: "127.0.0.1".into(),
+            port,
+            token: TOKEN.into(),
+        };
+        assert!(server.online());
+        let mut lines = Vec::new();
+        let r = server
+            .run(
+                "build a site",
+                Duration::from_millis(30),
+                Duration::from_secs(10),
+                &mut |l| lines.push(l.to_string()),
+            )
+            .unwrap();
+        assert_eq!(r.state, "done");
+        assert_eq!(r.result.as_deref(), Some("Site ready"));
+        assert_eq!(
+            lines,
+            vec![
+                "Task 1 is running on the server.",
+                "working on it",
+                "almost there",
+                "Site ready"
+            ]
+        );
+    }
+
+    #[test]
+    fn wrong_token_and_unreachable_server_fail_clearly() {
+        let port = mock_server(temp_db("auth"));
+        let bad = Server {
+            host: "127.0.0.1".into(),
+            port,
+            token: "x".repeat(32),
+        };
+        assert!(!bad.online());
+        let err = bad
+            .run(
+                "x",
+                Duration::from_millis(10),
+                Duration::from_secs(1),
+                &mut |_| {},
+            )
+            .unwrap_err();
+        assert!(err.contains("401"), "{err}");
+        let gone = Server {
+            host: "127.0.0.1".into(),
+            port: 1,
+            token: TOKEN.into(),
+        };
+        assert!(
+            gone.run("x", Duration::ZERO, Duration::ZERO, &mut |_| {})
+                .unwrap_err()
+                .contains("cannot reach")
+        );
+    }
+}

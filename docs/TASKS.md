@@ -153,7 +153,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → `server/setup-arch.sh` (idempotent, asks before each step) and `docs/SERVER_SETUP.md`: Tailscale, Docker + compose, Caddy, Ollama, and `fridayd` as a systemd **user** service. **Done when** the script passes `bash -n` and shellcheck in CI. (Running it is T66.)
 - [x] **T60** `fridayd serve --tailnet` · `area: core`, `area: privacy`, `size: S`
   → Also listen on the machine's Tailscale address (100.64.0.0/10 only, refused otherwise), same token, and accept that address as `Host`. **Done when** the address check and the Host rule are tested.
-- [ ] **T61** Send a task to the server · `area: core`, `size: M`
+- [x] **T61** Send a task to the server · `area: core`, `size: M`
   → `fridayd run --on server "<request>"` and automatic placement (T58): the Mac posts the task to the server's API, follows its live output, and gets the result. **Done when** tested against a local mock server.
 - [ ] **T62** Run your apps on the server · `area: core`, `size: S`
   → Start/stop/restart from `apps.txt` through the runner (with timeout and audit), and "is it up?" by an HTTP check of its address. **Done when** tested with fake commands and a mock HTTP app.

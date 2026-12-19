@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, brain, briefing, eval, forge, language, limits, models, pipeline,
-    planner, review, router, runner, spending, status, study, summary, task_cli, tasks, training,
-    vault,
+    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, models,
+    pipeline, placement, planner, remote, review, router, runner, spending, status, study, summary,
+    task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -18,7 +18,7 @@ USAGE:
   fridayd models [--json]   Models those AIs can use
   fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
-  fridayd run \"<request>\"   Pick the best AI, run it, print its output live
+  fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
   fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd approvals         What is waiting for you
@@ -125,12 +125,59 @@ fn main() {
             }
         }
         Some("run") => {
+            let on_server = args.windows(2).any(|w| w[0] == "--on" && w[1] == "server");
             let request = args[1..]
                 .iter()
-                .filter(|a| *a != "--json")
+                .filter(|a| *a != "--json" && *a != "--on" && *a != "server")
                 .cloned()
                 .collect::<Vec<_>>()
                 .join(" ");
+            let server = configured_server();
+            if on_server && server.is_none() {
+                eprintln!(
+                    "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
+                    remote::default_file().display()
+                );
+                std::process::exit(1);
+            }
+            if let Some(server) = server {
+                let job = placement::Job {
+                    needs_mac: false,
+                    big: autopilot::is_big(&request),
+                    private: pipeline::classify(&request).private,
+                };
+                let go_remote = on_server || {
+                    let machines = placement::Machines {
+                        server_online: server.online(),
+                        server_is_yours: true,
+                        mac_on_battery: false,
+                        mac_running: 0,
+                    };
+                    let (place, why) = placement::decide(job, machines);
+                    if place == placement::Place::Server {
+                        println!("Sending to the Friday server: {why}.");
+                    }
+                    place == placement::Place::Server
+                };
+                if go_remote {
+                    match server.run(
+                        &request,
+                        std::time::Duration::from_millis(500),
+                        std::time::Duration::from_secs(30 * 60),
+                        &mut |line| println!("{line}"),
+                    ) {
+                        Ok(r) if r.state == "done" => return,
+                        Ok(r) => {
+                            println!("Task {} on the server: {}", r.task_id, r.state);
+                            std::process::exit(1);
+                        }
+                        Err(e) => {
+                            eprintln!("{e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
             let home = std::env::var_os("HOME")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_default();
@@ -344,12 +391,19 @@ fn main() {
                     s.spawn(move || match tasks::Store::open(path) {
                         Ok(store) => {
                             let status = || serde_json::json!(status::collect_system());
+                            let start = |id: i64| start_on_this_machine(path.clone(), id);
+                            let log = |id: i64, from: u64| read_task_log(id, from);
+                            let hooks = api::Hooks {
+                                status: &status,
+                                start: &start,
+                                log: &log,
+                            };
                             api::serve(
                                 listener,
                                 &store,
                                 token,
                                 extra_hosts,
-                                &status,
+                                &hooks,
                                 &limits::now,
                                 None,
                             );
@@ -539,4 +593,81 @@ fn main() {
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
+}
+
+/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
+fn configured_server() -> Option<remote::Server> {
+    let url = std::env::var("FRIDAY_SERVER")
+        .ok()
+        .or_else(|| std::fs::read_to_string(remote::default_file()).ok())?;
+    let (host, port) = remote::parse_url(&url)?;
+    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
+        vault::Vault::new(vault::KeychainStore, vault::default_names_file())
+            .get("friday-server")
+            .ok()
+    })?;
+    Some(remote::Server { host, port, token })
+}
+
+/// Starts a queued task on this machine in the background (server side).
+fn start_on_this_machine(db: std::path::PathBuf, id: i64) -> Result<(), String> {
+    // Before answering: set up the folder so the client reads only this run's log.
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    pipeline::prepare_task_dir(&home, id, limits::now())?;
+    std::thread::spawn(move || {
+        let home = std::env::var_os("HOME")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_default();
+        let now = limits::now();
+        let candidates: Vec<router::Candidate> =
+            agents::detect(&agents::Environment::from_system())
+                .into_iter()
+                .map(|agent| router::Candidate {
+                    limit: limits::for_agent(agent.id, &home, now),
+                    agent,
+                })
+                .collect();
+        let result = tasks::Store::open(&db)
+            .map_err(|e| e.to_string())
+            .and_then(|store| {
+                let task = store.get(id).map_err(|e| e.to_string())?;
+                pipeline::run_existing(
+                    &store,
+                    task,
+                    &candidates,
+                    &pipeline::RunConfig {
+                        tasks_root: home.clone(),
+                        timeout: runner::DEFAULT_TIMEOUT,
+                        secrets: vault::Vault::new(
+                            vault::KeychainStore,
+                            vault::default_names_file(),
+                        )
+                        .values(),
+                        audit_dir: Some(friday_core::audit::default_dir()),
+                    },
+                    limits::now,
+                    &mut |_| {},
+                )
+            });
+        if let Err(e) = result {
+            eprintln!("task {id}: {e}");
+        }
+    });
+    Ok(())
+}
+
+/// A task's `task.log` from byte `from` (server side, for `GET /tasks/<id>/log`).
+fn read_task_log(id: i64, from: u64) -> Option<(String, u64)> {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from)?;
+    let bytes = std::fs::read(runner::task_dir(&home, id).join(runner::LOG_FILE)).ok()?;
+    let from = (from as usize).min(bytes.len());
+    // Never split a UTF-8 character: back off to a character boundary.
+    let mut end = bytes.len();
+    while end > from && std::str::from_utf8(&bytes[from..end]).is_err() {
+        end -= 1;
+    }
+    let text = String::from_utf8_lossy(&bytes[from..end]).into_owned();
+    Some((friday_core::redact::redact(&text, &[]), end as u64))
 }
