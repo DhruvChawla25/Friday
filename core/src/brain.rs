@@ -28,7 +28,14 @@ pub struct Intent {
     pub reply: String,
 }
 
-pub const INTENTS: &[&str] = &["system_action", "delegate", "answer", "ask_user", "unknown"];
+pub const INTENTS: &[&str] = &[
+    "system_action",
+    "delegate",
+    "answer",
+    "ask_user",
+    "refuse",
+    "unknown",
+];
 
 #[derive(Debug)]
 pub enum Error {
@@ -92,12 +99,14 @@ impl Brain {
         self
     }
 
-    /// The `/api/chat` request body: JSON mode, temperature 0, no streaming.
+    /// The `/api/chat` request body: JSON mode, temperature 0, no streaming,
+    /// and no "thinking" (Qwen 3.5 would reason for seconds before the JSON).
     pub fn request_body(&self, message: &str) -> String {
         serde_json::json!({
             "model": self.model,
             "stream": false,
             "format": "json",
+            "think": false,
             "options": { "temperature": 0 },
             "messages": [
                 { "role": "system", "content": self.system_prompt },
