@@ -7,8 +7,8 @@
 
 use friday_core::{
     agents, api, app_control, approvals, apps, autopilot, brain, briefing, eval, forge, language,
-    limits, models, pipeline, placement, planner, remote, review, router, runner, spending, status,
-    study, summary, task_cli, tasks, training, vault,
+    limits, models, pipeline, placement, planner, remote, review, router, runner, server_info,
+    spending, status, study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -36,6 +36,7 @@ USAGE:
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
+  fridayd server status     Is the Friday server online: load, memory, disk, models, apps
   fridayd version
 ";
 
@@ -394,10 +395,12 @@ fn main() {
                             let status = || serde_json::json!(status::collect_system());
                             let start = |id: i64| start_on_this_machine(path.clone(), id);
                             let log = |id: i64, from: u64| read_task_log(id, from);
+                            let server = collect_server_info;
                             let hooks = api::Hooks {
                                 status: &status,
                                 start: &start,
                                 log: &log,
+                                server: &server,
                             };
                             api::serve(
                                 listener,
@@ -633,6 +636,21 @@ fn main() {
                 }
             }
         }
+        Some("server") if args.get(1).map(String::as_str) == Some("status") => {
+            let Some(server) = configured_server() else {
+                eprintln!(
+                    "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
+                    remote::default_file().display()
+                );
+                std::process::exit(1);
+            };
+            let address = format!("{}:{}", server.host, server.port);
+            let info = server.info().ok();
+            print!("{}", server_info::render(&address, info.as_ref()));
+            if info.is_none() {
+                std::process::exit(1);
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
@@ -713,4 +731,27 @@ fn read_task_log(id: i64, from: u64) -> Option<(String, u64)> {
     }
     let text = String::from_utf8_lossy(&bytes[from..end]).into_owned();
     Some((friday_core::redact::redact(&text, &[]), end as u64))
+}
+
+/// Server side of `GET /server`: load, memory, disk, Ollama models, apps.
+fn collect_server_info() -> serde_json::Value {
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    let found = agents::detect(&agents::Environment::from_system());
+    let models: Vec<String> = models::discover(&found)
+        .into_iter()
+        .filter(|m| m.agent == "ollama")
+        .map(|m| m.name)
+        .collect();
+    let text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
+    let (list, _) = apps::parse(&text);
+    let apps_up = list
+        .iter()
+        .map(|a| {
+            let up = app_control::is_up(&a.url, std::time::Duration::from_secs(2));
+            (a.name.clone(), up)
+        })
+        .collect();
+    server_info::collect(&home, models, apps_up)
 }

@@ -75,6 +75,11 @@ impl Server {
         }
     }
 
+    /// The server's load, memory, disk, models and apps (`fridayd server status`).
+    pub fn info(&self) -> Result<Value, String> {
+        self.call("GET", "/server", None)
+    }
+
     /// True when the server answers `/status` (used for placement, T58).
     pub fn online(&self) -> bool {
         self.call("GET", "/status", None).is_ok()
@@ -193,6 +198,7 @@ mod tests {
                 status: &|| serde_json::json!([]),
                 start: &start,
                 log: &read_log,
+                server: &|| serde_json::json!({"models": []}),
             };
             api::serve(&listener, &store, TOKEN, &[], &hooks, &|| 1, None);
         });
@@ -214,6 +220,7 @@ mod tests {
             token: TOKEN.into(),
         };
         assert!(server.online());
+        assert!(server.info().unwrap()["models"].is_array());
         let mut lines = Vec::new();
         let r = server
             .run(
