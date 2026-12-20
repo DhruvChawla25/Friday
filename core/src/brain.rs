@@ -1,0 +1,307 @@
+// Friday Core
+// Copyright (c) 2026 Dhruv Chawla
+// SPDX-License-Identifier: MIT
+
+//! The Friday brain: asks the local model (Ollama on 127.0.0.1:11434) what a
+//! message means, using `ai/prompts/system.md`, and parses the JSON intent.
+//! Nothing leaves the machine.
+
+use crate::http;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+pub const OLLAMA_HOST: &str = "127.0.0.1";
+pub const OLLAMA_PORT: u16 = 11434;
+
+/// What the model decided about one message (see `ai/prompts/system.md`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Intent {
+    pub intent: String,
+    pub task_type: Option<String>,
+    pub skill: Option<String>,
+    pub args: serde_json::Map<String, serde_json::Value>,
+    pub agent_hint: Option<String>,
+    pub needs_approval: bool,
+    pub missing: Vec<String>,
+    pub reply: String,
+}
+
+pub const INTENTS: &[&str] = &["system_action", "delegate", "answer", "ask_user", "unknown"];
+
+#[derive(Debug)]
+pub enum Error {
+    /// Ollama is not running or not reachable.
+    Unreachable(String),
+    /// Ollama answered with an error (e.g. the model is not pulled).
+    Ollama(u16, String),
+    /// The model's answer was not valid intent JSON.
+    BadAnswer(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Unreachable(e) => write!(
+                f,
+                "Ollama is not reachable on 127.0.0.1:11434 ({e}). Is it running?"
+            ),
+            Error::Ollama(code, body) => write!(f, "Ollama returned {code}: {body}"),
+            Error::BadAnswer(e) => write!(f, "the model's answer was not valid intent JSON: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+/// `ai/prompts/system.md` from `$FRIDAY_AI_DIR` or the source tree.
+pub fn default_prompt_path() -> PathBuf {
+    std::env::var_os("FRIDAY_AI_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai"))
+        .join("prompts/system.md")
+}
+
+pub struct Brain {
+    pub host: String,
+    pub port: u16,
+    pub model: String,
+    pub system_prompt: String,
+    pub timeout: Duration,
+}
+
+impl Brain {
+    pub fn new(model: &str, system_prompt: String) -> Self {
+        Brain {
+            host: OLLAMA_HOST.into(),
+            port: OLLAMA_PORT,
+            model: model.into(),
+            system_prompt,
+            timeout: Duration::from_secs(60),
+        }
+    }
+
+    /// Adds the reply-language rule to the system prompt.
+    pub fn with_reply_language(mut self, lang: crate::language::ReplyLanguage) -> Self {
+        self.system_prompt = format!(
+            "{}\n\n{}\n",
+            self.system_prompt.trim_end(),
+            lang.instruction()
+        );
+        self
+    }
+
+    /// The `/api/chat` request body: JSON mode, temperature 0, no streaming.
+    pub fn request_body(&self, message: &str) -> String {
+        serde_json::json!({
+            "model": self.model,
+            "stream": false,
+            "format": "json",
+            "options": { "temperature": 0 },
+            "messages": [
+                { "role": "system", "content": self.system_prompt },
+                { "role": "user", "content": message }
+            ]
+        })
+        .to_string()
+    }
+
+    /// Asks the model what `message` means.
+    pub fn understand(&self, message: &str) -> Result<Intent, Error> {
+        let response = http::post_json(
+            &self.host,
+            self.port,
+            "/api/chat",
+            &self.request_body(message),
+            self.timeout,
+        )
+        .map_err(|e| Error::Unreachable(e.to_string()))?;
+        if response.status != 200 {
+            return Err(Error::Ollama(
+                response.status,
+                response.body.trim().to_string(),
+            ));
+        }
+        let chat: serde_json::Value = serde_json::from_str(&response.body)
+            .map_err(|e| Error::BadAnswer(format!("Ollama reply: {e}")))?;
+        let content = chat["message"]["content"]
+            .as_str()
+            .ok_or_else(|| Error::BadAnswer("no message.content".into()))?;
+        parse_intent(content)
+    }
+}
+
+/// Parses the model's text into an [`Intent`]. Tolerates code fences and text
+/// around the JSON object; rejects unknown intents.
+pub fn parse_intent(text: &str) -> Result<Intent, Error> {
+    let start = text
+        .find('{')
+        .ok_or_else(|| Error::BadAnswer("no JSON object".into()))?;
+    let end = text
+        .rfind('}')
+        .ok_or_else(|| Error::BadAnswer("no JSON object".into()))?;
+    if end < start {
+        return Err(Error::BadAnswer("no JSON object".into()));
+    }
+    let mut intent: Intent =
+        serde_json::from_str(&text[start..=end]).map_err(|e| Error::BadAnswer(e.to_string()))?;
+    if !INTENTS.contains(&intent.intent.as_str()) {
+        return Err(Error::BadAnswer(format!(
+            "unknown intent \"{}\"",
+            intent.intent
+        )));
+    }
+    // The model writes "null" as a string sometimes.
+    for field in [
+        &mut intent.skill,
+        &mut intent.task_type,
+        &mut intent.agent_hint,
+    ] {
+        if field
+            .as_deref()
+            .is_some_and(|s| s.is_empty() || s == "null")
+        {
+            *field = None;
+        }
+    }
+    // Never let a secret through: values must be vault references.
+    if crate::redact::looks_secret(&serde_json::to_string(&intent.args).unwrap_or_default())
+        || crate::redact::looks_secret(&intent.reply)
+    {
+        return Err(Error::BadAnswer(
+            "the answer contained something that looks like a key".into(),
+        ));
+    }
+    Ok(intent)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    /// A one-shot mock Ollama that answers with `reply` and hands back the request.
+    fn mock(status: &'static str, reply: String) -> (u16, std::thread::JoinHandle<String>) {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = server.local_addr().unwrap().port();
+        let handle = std::thread::spawn(move || {
+            let (mut conn, _) = server.accept().unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 8192];
+            // Read until the whole body (per Content-Length) has arrived.
+            loop {
+                let n = conn.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&got);
+                if let Some(i) = text.find("\r\n\r\n") {
+                    let len: usize = text
+                        .lines()
+                        .find_map(|l| l.strip_prefix("Content-Length: "))
+                        .and_then(|v| v.trim().parse().ok())
+                        .unwrap_or(0);
+                    if got.len() >= i + 4 + len {
+                        break;
+                    }
+                }
+                if n == 0 {
+                    break;
+                }
+            }
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{reply}",
+                reply.len()
+            );
+            conn.write_all(response.as_bytes()).unwrap();
+            String::from_utf8_lossy(&got).into_owned()
+        });
+        (port, handle)
+    }
+
+    fn brain(port: u16) -> Brain {
+        Brain {
+            port,
+            timeout: Duration::from_secs(5),
+            ..Brain::new("qwen2.5:7b-instruct", "You are Friday.".into())
+        }
+    }
+
+    #[test]
+    fn mock_server_round_trip() {
+        let content = r#"{"intent":"system_action","task_type":"system","skill":"open_app","args":{"app":"WhatsApp"},"agent_hint":null,"needs_approval":false,"missing":[],"reply":"Opening WhatsApp."}"#;
+        let reply = serde_json::json!({"model":"qwen2.5:7b-instruct","message":{"role":"assistant","content":content},"done":true}).to_string();
+        let (port, server) = mock("200 OK", reply);
+        let intent = brain(port)
+            .understand("can you pull up whatsapp for me")
+            .unwrap();
+        assert_eq!(intent.intent, "system_action");
+        assert_eq!(intent.skill.as_deref(), Some("open_app"));
+        assert_eq!(intent.args["app"], "WhatsApp");
+        assert_eq!(intent.reply, "Opening WhatsApp.");
+        let request = server.join().unwrap();
+        assert!(request.starts_with("POST /api/chat HTTP/1.1\r\n"));
+        let body: serde_json::Value =
+            serde_json::from_str(request.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        assert_eq!(body["format"], "json");
+        assert_eq!(body["stream"], false);
+        assert_eq!(body["messages"][0]["role"], "system");
+        assert_eq!(
+            body["messages"][1]["content"],
+            "can you pull up whatsapp for me"
+        );
+    }
+
+    #[test]
+    fn ollama_errors_are_reported() {
+        let (port, server) = mock("404 Not Found", r#"{"error":"model not found"}"#.into());
+        let err = brain(port).understand("hi").unwrap_err();
+        assert!(matches!(err, Error::Ollama(404, ref b) if b.contains("model not found")));
+        server.join().unwrap();
+        let unreachable = brain(1).understand("hi").unwrap_err();
+        assert!(unreachable.to_string().contains("Is it running?"));
+    }
+
+    #[test]
+    fn parsing_is_tolerant_but_strict_on_meaning() {
+        let fenced = "```json\n{\"intent\":\"delegate\",\"task_type\":\"website\",\"skill\":\"null\",\"reply\":\"OK\"}\n```";
+        let i = parse_intent(fenced).unwrap();
+        assert_eq!(i.task_type.as_deref(), Some("website"));
+        assert_eq!(i.skill, None);
+        assert!(i.missing.is_empty());
+        assert!(parse_intent("no json here").is_err());
+        assert!(parse_intent(r#"{"intent":"launch_rockets"}"#).is_err());
+        let leaky =
+            r#"{"intent":"delegate","args":{"token":"ghp_0123456789abcdefABCDEF0123456789abcd"}}"#;
+        assert!(parse_intent(leaky).is_err());
+        let vault = r#"{"intent":"delegate","args":{"token":"vault:vercel"}}"#;
+        assert!(parse_intent(vault).is_ok());
+    }
+
+    #[test]
+    fn reply_language_goes_into_the_system_prompt() {
+        use crate::language::ReplyLanguage;
+        let b =
+            Brain::new("m", "You are Friday.".into()).with_reply_language(ReplyLanguage::Haryanvi);
+        assert!(
+            b.system_prompt
+                .starts_with("You are Friday.\n\nReply language: Haryanvi.")
+        );
+        let body: serde_json::Value = serde_json::from_str(&b.request_body("hi")).unwrap();
+        assert!(
+            body["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Ram Ram bhai")
+        );
+    }
+
+    #[test]
+    fn system_prompt_is_in_the_repo() {
+        let text = std::fs::read_to_string(default_prompt_path()).unwrap();
+        assert!(text.contains("output JSON only"));
+        for intent in INTENTS {
+            assert!(text.contains(intent), "{intent}");
+        }
+    }
+}

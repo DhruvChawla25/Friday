@@ -41,70 +41,130 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → CLI over the store. **Done when** a task survives a restart.
 
 ## Wed 9 Dec
-- [ ] **T11** Runner: one headless agent in its own folder · `area: core`, `size: M`
+- [x] **T11** Runner: one headless agent in its own folder · `area: core`, `size: M`
   → Spawn the agent from the catalog with the prompt, working dir `~/Friday/tasks/<id>/`, stream stdout to `task.log`. **Done when** a fake agent script is run end-to-end in a test.
-- [ ] **T12** Runner: timeout and cancel · `area: core`, `size: S`
+- [x] **T12** Runner: timeout and cancel · `area: core`, `size: S`
   → Default 30 min, cancel kills the process tree. **Done when** tested with a sleeping fake agent.
 
 ## Thu 10 Dec
-- [ ] **T13** Claude Code output parser · `area: core`, `size: S`
+- [x] **T13** Claude Code output parser · `area: core`, `size: S`
   → Parse `stream-json`: final text, cost/usage, errors, and "limit reached". **Done when** tests use recorded sample lines.
-- [ ] **T14** Output capture for OpenCode, Qwen Code, Gemini, Ollama · `area: core`, `size: S`
+- [x] **T14** Output capture for OpenCode, Qwen Code, Gemini, Ollama · `area: core`, `size: S`
   → Plain text result + "limit reached" detection per tool. **Done when** tests pass.
 
 ## Fri 11 Dec
-- [ ] **T15** Router v1 · `area: core`, `area: ai`, `size: M`
+- [x] **T15** Router v1 · `area: core`, `area: ai`, `size: M`
   → Pure function: (task type, privacy, detected agents, limits) → ranked agents + one-line reason. Private → local only; >80% limit → avoid that agent. **Done when** a table of test cases passes.
-- [ ] **T16** Fallback chain · `area: core`, `size: S`
+- [x] **T16** Fallback chain · `area: core`, `size: S`
   → If an agent fails or hits its limit, hand the task to the next one, keeping the work folder. **Done when** tested with two fake agents.
 
 ## Sat 12 Dec
-- [ ] **T17** Parallel queue (max 3) with git worktrees · `area: core`, `size: M`
+- [x] **T17** Parallel queue (max 3) with git worktrees · `area: core`, `size: M`
   → Tasks on the same repo get separate worktrees. **Done when** three fake tasks run at once without clashing.
-- [ ] **T18** `fridayd run "<request>"` end to end · `area: core`, `size: S`
+- [x] **T18** `fridayd run "<request>"` end to end · `area: core`, `size: S`
   → request → route → run → result, printed live. **Done when** it works with a fake agent and (manually) with Claude Code.
 
 ## Sun 13 Dec
-- [ ] **T19** Prompt Forge: load playbooks · `area: ai`, `size: M`
+- [x] **T19** Prompt Forge: load playbooks · `area: ai`, `size: M`
   → Read `ai/playbooks/*.md` (YAML header + template), match by triggers, fill `{{fields}}`, list missing details. **Done when** "build me a website for a coffee shop" produces the full website brief.
-- [ ] **T20** Playbooks: coding task + bug fix · `area: ai`, `size: S`
-- [ ] **T21** Playbooks: research + deploy (local Arch via Tailscale, Vercel, Cloudflare) · `area: ai`, `size: S`
+- [x] **T20** Playbooks: coding task + bug fix · `area: ai`, `size: S`
+- [x] **T21** Playbooks: research + deploy (local Arch via Tailscale, Vercel, Cloudflare) · `area: ai`, `size: S`
 
 ## Mon 14 Dec
-- [ ] **T22** Secrets vault · `area: core`, `area: privacy`, `size: M`
+- [x] **T22** Secrets vault · `area: core`, `area: privacy`, `size: M`
   → `keyring` crate: macOS Keychain / Linux Secret Service. `fridayd secret set|list|delete` (values are never printed). Prompts refer to `vault:<name>`. **Done when** tests pass with a mock store.
-- [ ] **T23** Redaction · `area: core`, `area: privacy`, `size: S`
+- [x] **T23** Redaction · `area: core`, `area: privacy`, `size: S`
   → Mask vault values and common key patterns (`sk-…`, `ghp_…`, JWTs) in logs and results. **Done when** tests pass.
 
 ## Tue 15 Dec
-- [ ] **T24** Approval gates · `area: core`, `area: privacy`, `size: M`
+- [x] **T24** Approval gates · `area: core`, `area: privacy`, `size: M`
   → Deploy, spend, delete outside the task folder, install, push to main, first key use, new host → task waits in `waiting_for_you`; `fridayd approve|reject <id>`. **Done when** tested.
-- [ ] **T25** Audit log · `area: core`, `area: privacy`, `size: S`
+- [x] **T25** Audit log · `area: core`, `area: privacy`, `size: S`
   → JSONL of every action, 30-day rotation, secrets redacted. **Done when** tested.
 
 ## Wed 16 Dec
-- [ ] **T26** Gatekeeper network design · `area: core`, `area: privacy`, `size: S`, `decision`
+- [x] **T26** Gatekeeper network design · `area: core`, `area: privacy`, `size: S`, `decision`
   → Doc: how agents' traffic is routed through Friday (local proxy + per-agent allowlist), learning mode, what can and can't be enforced on macOS. **Done when** the doc is in `docs/`.
-- [ ] **T27** Notifications via ntfy · `area: core`, `size: S`
+  Note: written as [GATEKEEPER.md](GATEKEEPER.md). Decided 13 Dec: proxy + sandbox-exec, 2-week learning mode, registries allowed during installs, no Network Extension for now.
+- [x] **T27** Notifications via ntfy · `area: core`, `size: S`
   → `core/src/notify.rs` + setup guide for ntfy on the Arch laptop over Tailscale. (Uses the network, so it goes through the gatekeeper.) **Done when** the message format is tested; manual test on your phone after 19 Dec.
 
 ## Thu 17 Dec
-- [ ] **T28** Study mode · `area: core`, `size: S`
+- [x] **T28** Study mode · `area: core`, `size: S`
   → Only approvals and failures notify; everything else waits for the daily summary. **Done when** tested.
-- [ ] **T29** Daily summary · `area: core`, `size: S`
+- [x] **T29** Daily summary · `area: core`, `size: S`
   → Tasks done/failed/waiting, limits left. **Done when** the text is tested.
 
 ## Fri 18 Dec
-- [ ] **T30** Friday brain: Ollama client + intent JSON · `area: ai`, `size: M`
+- [x] **T30** Friday brain: Ollama client + intent JSON · `area: ai`, `size: M`
   → Call Ollama on `127.0.0.1:11434` with `ai/prompts/system.md`, parse the JSON. **Done when** a mock server test passes.
-- [ ] **T31** Eval runner + 100 phrases (EN / HI / Hinglish) · `area: ai`, `size: S`
+- [x] **T31** Eval runner + 100 phrases (EN / HI / Hinglish) · `area: ai`, `size: S`
   → `fridayd eval ai/eval/phrases.jsonl` prints accuracy (skips if Ollama is missing). **Done when** it prints a score.
 
 ## Sat 19 Dec: last exam day 🎓
-- [ ] **T32** Local API · `area: core`, `size: S`
+- [x] **T32** Local API · `area: core`, `size: S`
   → HTTP on `127.0.0.1` only (Tailscale later): tasks, status, approve. **Done when** tested.
-- [ ] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
+- [x] **T33** Mac app ↔ Core link design + update PRIVACY.md · `area: core`, `area: privacy`, `size: S`
   → How the sandboxed app talks to Core (XPC helper via SMAppService), and the honest new privacy text. **Done when** both docs are updated.
+
+## Sat 12 Dec: extras from design §11
+- [x] **T46** Usage-aware autopilot · `area: core`, `size: S`
+  → Big jobs wait for the Claude limit to reset when it is above 80%; small jobs and free/local agents run now. **Done when** the "run now or at <time>" decision is tested.
+- [x] **T47** Spending guard · `area: core`, `area: privacy`, `size: S`
+  → A monthly budget for paid API use (from each run's reported cost). At 80% Friday warns; at 100% paid runs wait for your approval. **Done when** tested.
+
+## Sun 13 Dec: extras from design §11
+- [x] **T48** Habits · `area: core`, `size: S`
+  → Notice requests you repeat (3+ times in 30 days) and offer to save them as one shortcut. **Done when** detection is tested.
+- [x] **T49** Exam/study planner · `area: core`, `size: S`
+  → `fridayd plan`: from `exams.txt` (`YYYY-MM-DD Subject` per line), a day-by-day revision plan up to each exam; the day before an exam is for that subject. **Done when** the plan is tested.
+
+## Sun 13 Dec: your request
+- [x] **T50** Reply language: English or Haryanvi · `area: ai`, `size: S`
+  → Friday understands English, Hindi and Hinglish whatever you pick, and replies in the language you choose: `fridayd language english|haryanvi`. Hinglish and Hindi are defined but switched off for now. Only the reply text changes; commands, app names and agent briefs stay in English. The picker in the Mac app comes with T38.
+
+## Mon 14 Dec: extras from design §11
+- [x] **T51** Watch folders · `area: core`, `size: S`
+  → Rules like "a `.dmg` in Downloads → install it (with approval)", "a `.pdf` in Inbox → summarise it (private, local AI)". Friday spots new files since its last look and turns each match into a task request. **Done when** matching and "new since last look" are tested.
+- [x] **T52** Cross-AI second opinion · `area: core`, `area: ai`, `size: S`
+  → For important answers, compare two AIs' answers: how much they agree, and the points only one of them made. **Done when** the comparison is tested.
+
+## Tue 15 Dec: extras from design §11
+- [x] **T53** Morning briefing · `area: core`, `size: S`
+  → `fridayd briefing`: what finished or failed overnight, what waits for you, today's revision from the study plan, and limits left. (Calendar and unread counts join when the Mac app links to Core, T38.) **Done when** the text is tested.
+- [x] **T54** Review before push · `area: core`, `area: ai`, `size: S`
+  → `fridayd review [repo]`: quick local checks on the changes not yet on `main` (secrets, debug prints, new TODOs, huge files) plus a review request for a free or local AI. **Done when** the checks and the request are tested.
+
+## Wed 16 Dec: extras
+- [x] **T55** Device actions over Tailscale · `area: core`, `size: S`
+  → Understand "start the Arch server", "what's using my Mac", "lock my iPad": which device, which action, and whether it needs your approval (power actions always do). **Done when** the parsing table is tested. (Running them over Tailscale comes with T41.)
+- [x] **T56** Training data export · `area: ai`, `size: S`
+  → `fridayd export-training`: turns `ai/eval/phrases.jsonl` (and, opt-in, your past requests) into MLX chat-format JSONL split 80/10/10 into train/valid/test, with secrets masked. Step 1 of `ai/training/README.md`. **Done when** the format and split are tested.
+
+## Thu 17 Dec: towards the Arch server (design §11.10, T41)
+- [x] **T57** App list · `area: core`, `size: S`
+  → `apps.txt` lists your apps (name, address, start/stop commands); Friday understands "open my expense tracker", "stop the coffee site", "is my tracker running?". **Done when** parsing and matching are tested.
+- [x] **T58** Where a task runs: Mac or Arch server · `area: core`, `size: S`
+  → Pure decision: long or heavy jobs go to the server when it is online; private jobs stay on the Mac unless the server is yours on Tailscale; quick ones stay local. **Done when** the decision table is tested.
+
+## Arch server: Friday's computer for heavy work and your apps (T41 split up)
+The Arch laptop runs `fridayd` as a server: it does the heavy computing and hosts your apps. Your Mac, phone or any browser reaches it over Tailscale only (never the public internet). Built on T32 (API), T55 (device actions), T57 (app list) and T58 (Mac or server).
+- [x] **T59** Server setup guide + script · `area: core`, `area: release`, `size: S`
+  → `server/setup-arch.sh` (idempotent, asks before each step) and `docs/SERVER_SETUP.md`: Tailscale, Docker + compose, Caddy, Ollama, and `fridayd` as a systemd **user** service. **Done when** the script passes `bash -n` and shellcheck in CI. (Running it is T66.)
+- [x] **T60** `fridayd serve --tailnet` · `area: core`, `area: privacy`, `size: S`
+  → Also listen on the machine's Tailscale address (100.64.0.0/10 only, refused otherwise), same token, and accept that address as `Host`. **Done when** the address check and the Host rule are tested.
+- [x] **T61** Send a task to the server · `area: core`, `size: M`
+  → `fridayd run --on server "<request>"` and automatic placement (T58): the Mac posts the task to the server's API, follows its live output, and gets the result. **Done when** tested against a local mock server.
+- [ ] **T62** Run your apps on the server · `area: core`, `size: S`
+  → Start/stop/restart from `apps.txt` through the runner (with timeout and audit), and "is it up?" by an HTTP check of its address. **Done when** tested with fake commands and a mock HTTP app.
+- [ ] **T63** `fridayd server status` · `area: core`, `size: S`
+  → Online or not, load, free memory and disk, Ollama models, which apps are up. **Done when** the text is tested.
+- [ ] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
+  → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.
+- [ ] **T65** Deploy a project to the server · `area: core`, `size: M`
+  → Copy the task folder to the server over Tailscale SSH, `docker compose up -d`, add it to `apps.txt`, check it responds. Always asks you first (`deploy` gate). **Done when** tested with a local fake server folder.
+- [ ] **T66** Set up the Arch laptop for real · `size: S` · needs you
+  → Run `server/setup-arch.sh` on the laptop, join Tailscale, then from the Mac: `fridayd server status`, `fridayd run --on server "what is 2+2?"`, open one app. ⏸ until you are at the laptop.
 
 ---
 
@@ -116,7 +176,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
 - [ ] **T38** Mac app shows the task queue, agents and limits from Core
 - [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
 - [ ] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
-- [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale
+- [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
 - [ ] **T42** Antigravity driver (open the app and paste the prompt)
 - [ ] **T43** Knowledge notes from `ai/knowledge/complete-engineer-roadmap.md` (one section at a time)
 - [ ] **T44** Android app skeleton (Kotlin): notifications + approve/reject

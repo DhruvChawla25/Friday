@@ -5,7 +5,11 @@
 //! `fridayd`: Friday Core's command line. For now it lists the AIs and models
 //! on this machine; later it becomes the background daemon.
 
-use friday_core::{agents, limits, models, status, task_cli, tasks};
+use friday_core::{
+    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, models,
+    pipeline, placement, planner, remote, review, router, runner, spending, status, study, summary,
+    task_cli, tasks, training, vault,
+};
 
 const HELP: &str = "fridayd: Friday Core
 
@@ -14,6 +18,23 @@ USAGE:
   fridayd models [--json]   Models those AIs can use
   fridayd status [--json]   Every AI: installed, headless, limit used, cost
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
+  fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
+  fridayd forge \"<request>\" The full brief Friday would send for a request
+  fridayd secret ...        set | list | delete secrets (values are never printed)
+  fridayd approvals         What is waiting for you
+  fridayd approve <task>    Let a waiting task continue
+  fridayd reject <task>     Cancel a waiting task
+  fridayd study on|off      Only approvals and failures notify you
+  fridayd summary           Today's summary: done, failed, waiting, limits
+  fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
+  fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
+  fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
+  fridayd budget [set <$>]  Monthly budget for paid AI use
+  fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
+  fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
+  fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
+  fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd version
 ";
 
@@ -103,7 +124,550 @@ fn main() {
                 }
             }
         }
+        Some("run") => {
+            let on_server = args.windows(2).any(|w| w[0] == "--on" && w[1] == "server");
+            let request = args[1..]
+                .iter()
+                .filter(|a| *a != "--json" && *a != "--on" && *a != "server")
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let server = configured_server();
+            if on_server && server.is_none() {
+                eprintln!(
+                    "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
+                    remote::default_file().display()
+                );
+                std::process::exit(1);
+            }
+            if let Some(server) = server {
+                let job = placement::Job {
+                    needs_mac: false,
+                    big: autopilot::is_big(&request),
+                    private: pipeline::classify(&request).private,
+                };
+                let go_remote = on_server || {
+                    let machines = placement::Machines {
+                        server_online: server.online(),
+                        server_is_yours: true,
+                        mac_on_battery: false,
+                        mac_running: 0,
+                    };
+                    let (place, why) = placement::decide(job, machines);
+                    if place == placement::Place::Server {
+                        println!("Sending to the Friday server: {why}.");
+                    }
+                    place == placement::Place::Server
+                };
+                if go_remote {
+                    match server.run(
+                        &request,
+                        std::time::Duration::from_millis(500),
+                        std::time::Duration::from_secs(30 * 60),
+                        &mut |line| println!("{line}"),
+                    ) {
+                        Ok(r) if r.state == "done" => return,
+                        Ok(r) => {
+                            println!("Task {} on the server: {}", r.task_id, r.state);
+                            std::process::exit(1);
+                        }
+                        Err(e) => {
+                            eprintln!("{e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let candidates: Vec<router::Candidate> =
+                agents::detect(&agents::Environment::from_system())
+                    .into_iter()
+                    .map(|agent| router::Candidate {
+                        limit: limits::for_agent(agent.id, &home, now),
+                        agent,
+                    })
+                    .collect();
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| {
+                    pipeline::run(
+                        &store,
+                        &request,
+                        &candidates,
+                        &pipeline::RunConfig {
+                            tasks_root: home.clone(),
+                            timeout: runner::DEFAULT_TIMEOUT,
+                            secrets: vault::Vault::new(
+                                vault::KeychainStore,
+                                vault::default_names_file(),
+                            )
+                            .values(),
+                            audit_dir: Some(friday_core::audit::default_dir()),
+                        },
+                        limits::now,
+                        &mut |line| println!("{line}"),
+                    )
+                });
+            match result {
+                Ok(report) if report.state == tasks::State::Done => {}
+                Ok(_) => std::process::exit(1),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("forge") => {
+            let request = args[1..].join(" ");
+            let (books, errors) = forge::load_dir(&forge::default_dir());
+            for e in errors {
+                eprintln!("skipped playbook {e}");
+            }
+            match forge::find(&books, &request) {
+                Some(book) => print!("{}", forge::render(&forge::forge(book, &request))),
+                None => println!("No playbook matches; the request goes to the agent as it is."),
+            }
+        }
+        Some("secret") => {
+            let v = vault::Vault::new(vault::KeychainStore, vault::default_names_file());
+            let mut ask = || vault::read_hidden("Value (hidden): ");
+            match vault::run_cli(&v, &args[1..], &mut ask) {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{}", e.trim_end());
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some(cmd @ ("approvals" | "approve" | "reject")) => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| approvals::run_cli(&store, cmd, &args[1..], limits::now()));
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("study") => match study::run_cli(&study::default_flag(), &args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
+        Some("summary") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let found = agents::detect(&agents::Environment::from_system());
+            let limit_values: Vec<(&str, limits::Limit)> = found
+                .iter()
+                .map(|a| (a.name, limits::for_agent(a.id, &home, now)))
+                .filter(|(_, l)| *l != limits::Limit::Unknown)
+                .collect();
+            let lines: Vec<summary::LimitLine> = limit_values
+                .iter()
+                .map(|(name, limit)| summary::LimitLine { name, limit })
+                .collect();
+            match tasks::Store::open(&path).and_then(|s| s.list()) {
+                Ok(list) => print!("{}", summary::build(&list, &lines, now - 86_400, now)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("ask") => {
+            let message = args[1..].join(" ");
+            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let model = std::env::var("FRIDAY_MODEL")
+                .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            let b = brain::Brain::new(&model, prompt)
+                .with_reply_language(language::read(&language::default_file()));
+            match b.understand(&message) {
+                Ok(intent) => println!(
+                    "{}",
+                    serde_json::to_string_pretty(&intent).expect("serialisable")
+                ),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("eval") => {
+            let path = args
+                .get(1)
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(eval::default_path);
+            let phrases = match eval::load(&path) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            };
+            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let model = std::env::var("FRIDAY_MODEL")
+                .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            let b = brain::Brain::new(&model, prompt);
+            // Skip cleanly when Ollama is not running.
+            if let Err(brain::Error::Unreachable(e)) = b.understand("ping") {
+                println!("Skipped: Ollama is not running on 127.0.0.1:11434 ({e}).");
+                return;
+            }
+            print!(
+                "{}",
+                eval::run(&phrases, |t| b.understand(t)).report(&model)
+            );
+        }
+        Some("serve") => {
+            let tailnet = args.iter().any(|a| a == "--tailnet");
+            let port = args[1..]
+                .iter()
+                .find_map(|p| p.parse().ok())
+                .unwrap_or(api::DEFAULT_PORT);
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let token_file = api::default_token_file();
+            let token = match api::load_or_create_token(&token_file) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            };
+            let mut listeners = Vec::new();
+            match api::bind(port) {
+                Ok(l) => listeners.push(l),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+            let mut extra_hosts = Vec::new();
+            if tailnet {
+                match api::tailscale_ipv4() {
+                    Some(ip) => match api::bind_tailnet(ip, port) {
+                        Ok(l) => {
+                            listeners.push(l);
+                            extra_hosts.push(ip.to_string());
+                            // The machine's own name, for http://<name>:<port> over MagicDNS.
+                            if let Ok(name) = std::fs::read_to_string("/etc/hostname") {
+                                extra_hosts.push(name.trim().to_ascii_lowercase());
+                            }
+                        }
+                        Err(e) => eprintln!("Tailscale address: {e}"),
+                    },
+                    None => eprintln!("Tailscale is not connected; listening on 127.0.0.1 only."),
+                }
+            }
+            for l in &listeners {
+                if let Ok(addr) = l.local_addr() {
+                    println!("Friday API on http://{addr}");
+                }
+            }
+            println!("Token in {}", token_file.display());
+            std::thread::scope(|s| {
+                for listener in &listeners {
+                    let (path, token, extra_hosts) = (&path, &token, &extra_hosts);
+                    s.spawn(move || match tasks::Store::open(path) {
+                        Ok(store) => {
+                            let status = || serde_json::json!(status::collect_system());
+                            let start = |id: i64| start_on_this_machine(path.clone(), id);
+                            let log = |id: i64, from: u64| read_task_log(id, from);
+                            let hooks = api::Hooks {
+                                status: &status,
+                                start: &start,
+                                log: &log,
+                            };
+                            api::serve(
+                                listener,
+                                &store,
+                                token,
+                                extra_hosts,
+                                &hooks,
+                                &limits::now,
+                                None,
+                            );
+                        }
+                        Err(e) => eprintln!("{e}"),
+                    });
+                }
+            });
+        }
+        Some("budget") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let result = tasks::Store::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|store| {
+                    spending::run_cli(
+                        &store,
+                        &spending::default_budget_file(),
+                        &args[1..],
+                        limits::now(),
+                    )
+                });
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("plan") => {
+            let file = args
+                .get(1)
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(planner::default_file);
+            match planner::run_cli(&file, limits::now()) {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("language") => match language::run_cli(&language::default_file(), &args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
+        Some("briefing") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let now = limits::now();
+            let found = agents::detect(&agents::Environment::from_system());
+            let limit_values: Vec<(&str, limits::Limit)> = found
+                .iter()
+                .map(|a| (a.name, limits::for_agent(a.id, &home, now)))
+                .filter(|(_, l)| *l != limits::Limit::Unknown)
+                .collect();
+            let lines: Vec<summary::LimitLine> = limit_values
+                .iter()
+                .map(|(name, limit)| summary::LimitLine { name, limit })
+                .collect();
+            let exam_text = std::fs::read_to_string(planner::default_file()).unwrap_or_default();
+            let (exams, _) = planner::parse(&exam_text);
+            match tasks::Store::open(&path).and_then(|s| s.list()) {
+                Ok(list) => print!("{}", briefing::build(&list, &lines, &exams, now)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("review") => {
+            let ask = args.iter().any(|a| a == "--ask");
+            let repo = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| std::path::PathBuf::from("."));
+            let d = review::diff(&repo, "origin/main").or_else(|_| review::diff(&repo, "main"));
+            let d = match d {
+                Ok(d) if d.trim().is_empty() => {
+                    println!("No changes compared with main.");
+                    return;
+                }
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("git diff failed: {e}");
+                    std::process::exit(1);
+                }
+            };
+            let findings = review::quick_checks(&d);
+            print!("{}", review::render(&findings));
+            if ask {
+                let home = std::env::var_os("HOME")
+                    .map(std::path::PathBuf::from)
+                    .unwrap_or_default();
+                let now = limits::now();
+                // Reviews use free or local AIs only, to save your paid limits.
+                let candidates: Vec<router::Candidate> =
+                    agents::detect(&agents::Environment::from_system())
+                        .into_iter()
+                        .filter(|a| a.cost != agents::Cost::Plan)
+                        .map(|agent| router::Candidate {
+                            limit: limits::for_agent(agent.id, &home, now),
+                            agent,
+                        })
+                        .collect();
+                let path = std::env::var_os("FRIDAY_DB")
+                    .map(std::path::PathBuf::from)
+                    .unwrap_or_else(tasks::default_db_path);
+                let result = tasks::Store::open(&path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|store| {
+                        pipeline::run(
+                            &store,
+                            &review::request(&d, &findings),
+                            &candidates,
+                            &pipeline::RunConfig {
+                                tasks_root: home.clone(),
+                                timeout: runner::DEFAULT_TIMEOUT,
+                                secrets: vault::Vault::new(
+                                    vault::KeychainStore,
+                                    vault::default_names_file(),
+                                )
+                                .values(),
+                                audit_dir: Some(friday_core::audit::default_dir()),
+                            },
+                            limits::now,
+                            &mut |line| println!("{line}"),
+                        )
+                    });
+                if let Err(e) = result {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("export-training") => {
+            let out = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| {
+                    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai/training/data")
+                });
+            let phrases = std::fs::read_to_string(eval::default_path()).unwrap_or_default();
+            let system = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let history: Option<Vec<String>> =
+                args.iter().any(|a| a == "--with-history").then(|| {
+                    let path = std::env::var_os("FRIDAY_DB")
+                        .map(std::path::PathBuf::from)
+                        .unwrap_or_else(tasks::default_db_path);
+                    tasks::Store::open(&path)
+                        .and_then(|s| s.list())
+                        .map(|list| list.into_iter().map(|t| t.request).collect())
+                        .unwrap_or_default()
+                });
+            let secrets =
+                vault::Vault::new(vault::KeychainStore, vault::default_names_file()).values();
+            match training::export(&phrases, &system, history.as_deref(), &secrets, &out) {
+                Ok(c) => println!(
+                    "Wrote {} train, {} valid, {} test{} to {}",
+                    c.train,
+                    c.valid,
+                    c.test,
+                    if history.is_some() {
+                        format!(", {} unlabelled", c.unlabelled)
+                    } else {
+                        String::new()
+                    },
+                    out.display()
+                ),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
+}
+
+/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
+fn configured_server() -> Option<remote::Server> {
+    let url = std::env::var("FRIDAY_SERVER")
+        .ok()
+        .or_else(|| std::fs::read_to_string(remote::default_file()).ok())?;
+    let (host, port) = remote::parse_url(&url)?;
+    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
+        vault::Vault::new(vault::KeychainStore, vault::default_names_file())
+            .get("friday-server")
+            .ok()
+    })?;
+    Some(remote::Server { host, port, token })
+}
+
+/// Starts a queued task on this machine in the background (server side).
+fn start_on_this_machine(db: std::path::PathBuf, id: i64) -> Result<(), String> {
+    // Before answering: set up the folder so the client reads only this run's log.
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default();
+    pipeline::prepare_task_dir(&home, id, limits::now())?;
+    std::thread::spawn(move || {
+        let home = std::env::var_os("HOME")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_default();
+        let now = limits::now();
+        let candidates: Vec<router::Candidate> =
+            agents::detect(&agents::Environment::from_system())
+                .into_iter()
+                .map(|agent| router::Candidate {
+                    limit: limits::for_agent(agent.id, &home, now),
+                    agent,
+                })
+                .collect();
+        let result = tasks::Store::open(&db)
+            .map_err(|e| e.to_string())
+            .and_then(|store| {
+                let task = store.get(id).map_err(|e| e.to_string())?;
+                pipeline::run_existing(
+                    &store,
+                    task,
+                    &candidates,
+                    &pipeline::RunConfig {
+                        tasks_root: home.clone(),
+                        timeout: runner::DEFAULT_TIMEOUT,
+                        secrets: vault::Vault::new(
+                            vault::KeychainStore,
+                            vault::default_names_file(),
+                        )
+                        .values(),
+                        audit_dir: Some(friday_core::audit::default_dir()),
+                    },
+                    limits::now,
+                    &mut |_| {},
+                )
+            });
+        if let Err(e) = result {
+            eprintln!("task {id}: {e}");
+        }
+    });
+    Ok(())
+}
+
+/// A task's `task.log` from byte `from` (server side, for `GET /tasks/<id>/log`).
+fn read_task_log(id: i64, from: u64) -> Option<(String, u64)> {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from)?;
+    let bytes = std::fs::read(runner::task_dir(&home, id).join(runner::LOG_FILE)).ok()?;
+    let from = (from as usize).min(bytes.len());
+    // Never split a UTF-8 character: back off to a character boundary.
+    let mut end = bytes.len();
+    while end > from && std::str::from_utf8(&bytes[from..end]).is_err() {
+        end -= 1;
+    }
+    let text = String::from_utf8_lossy(&bytes[from..end]).into_owned();
+    Some((friday_core::redact::redact(&text, &[]), end as u64))
 }

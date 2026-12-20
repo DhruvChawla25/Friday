@@ -26,3 +26,16 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 
 - `fridayd status [--json]`: every AI with installed, headless, limit used and cost.
 - `fridayd task add|list|show|cancel`: the task store (`FRIDAY_DB` overrides its path).
+- `fridayd run "<request>"`: picks the best AI, runs it with fallback, prints its output live.
+- `fridayd secret set|list|delete`: secrets in the system keychain; prompts refer to them as `vault:<name>`.
+- `fridayd forge "<request>"`: the full brief Prompt Forge builds from `ai/playbooks/`.
+- `fridayd approvals`, `fridayd approve <task>`, `fridayd reject <task>`: answer approval gates.
+- `fridayd study on|off|status`: study mode (only approvals and failures notify).
+- `fridayd summary`: today's done, failed and waiting tasks, and limits left.
+- `fridayd ask "<message>"`: what the local Friday brain (Ollama) thinks you mean.
+- `fridayd eval [file]`: score the brain on `ai/eval/phrases.jsonl` (skips without Ollama).
+- `fridayd serve [port]`: the local API on 127.0.0.1 (token in `api-token`).
+- `fridayd language [english|haryanvi]`: the language Friday replies in (it understands English, Hindi and Hinglish either way).
+- `fridayd plan`, `fridayd briefing`, `fridayd budget`: study plan, morning briefing, monthly spending guard.
+- `fridayd review [repo] [--ask]`: quick checks on changes not on main; `--ask` has a free or local AI review them.
+- Server: `server/setup-arch.sh` sets up the Arch laptop (see `docs/SERVER_SETUP.md`).
