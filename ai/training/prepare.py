@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Turn checked examples into MLX chat data: ai/training/build/{train,valid,test}.jsonl.
+
+The system message is exactly what Core sends (system.md + the reply-language line).
+Eval phrases never enter training, and the test split is never trained on.
+"""
+import collections, json, pathlib, random, re
+
+HERE = pathlib.Path(__file__).resolve().parent
+AI, BUILD = HERE.parent, HERE / "build"
+KEYS = ["intent", "task_type", "skill", "args", "agent_hint", "needs_approval", "missing", "reply"]
+CAP = {"haryanvi": 250}
+
+
+def norm(text):
+    return re.sub(r"[\W_]+", " ", text.lower()).strip()
+
+
+def system_prompt(lang):
+    """Same text as Brain::with_reply_language in core/src/brain.rs."""
+    source = (AI.parent / "core/src/language.rs").read_text(encoding="utf-8")
+    body = source[source.index("fn instruction"):]
+    m = re.search(r"ReplyLanguage::" + lang + r' => \{\s*"((?:[^"\\]|\\.|\\\n)*)"', body)
+    line = json.loads('"' + re.sub(r"\\\n\s*", "", m.group(1)) + '"')
+    return (AI / "prompts/system.md").read_text(encoding="utf-8").rstrip() + "\n\n" + line + "\n"
+
+
+def main():
+    rng = random.Random(42)
+    held = {norm(json.loads(l)["text"]) for l in open(AI / "eval/phrases.jsonl", encoding="utf-8") if l.strip()}
+    prompts = {l: system_prompt(l) for l in ("English", "Haryanvi")}
+    seen, rows, drop = set(held), collections.defaultdict(list), collections.Counter()
+    for line in open(HERE / "data/checked.jsonl", encoding="utf-8"):
+        r = json.loads(line)
+        key, out = norm(r["user"]) or r["user"], r["out"]
+        if key in seen:
+            drop["duplicate or eval phrase"] += 1
+            continue
+        lang = "Haryanvi" if r["area"] == "haryanvi" else "English"
+        if lang == "English" and re.search(r"[\u0900-\u097F\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF]", out["reply"]) and out["task_type"] != "writing":
+            drop["reply not in English"] += 1
+            continue
+        seen.add(key)
+        rows[r["area"]].append({"messages": [
+            {"role": "system", "content": prompts[lang]},
+            {"role": "user", "content": r["user"]},
+            {"role": "assistant", "content": json.dumps({k: out[k] for k in KEYS}, ensure_ascii=False)}]})
+    split = {"train": [], "valid": [], "test": []}
+    for area, items in sorted(rows.items()):
+        rng.shuffle(items)
+        items = items[:CAP.get(area, 10**6)]
+        n = max(1, len(items) // 20)
+        split["test"] += items[:n]; split["valid"] += items[n:2 * n]; split["train"] += items[2 * n:]
+        print(f"{area:<10} {len(items)}")
+    BUILD.mkdir(exist_ok=True)
+    for name, items in split.items():
+        rng.shuffle(items)
+        with open(BUILD / f"{name}.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in items)
+    print({k: len(v) for k, v in split.items()}, "dropped", dict(drop))
+
+
+if __name__ == "__main__":
+    main()
