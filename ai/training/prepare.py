@@ -9,11 +9,18 @@ import collections, json, pathlib, random, re
 HERE = pathlib.Path(__file__).resolve().parent
 AI, BUILD = HERE.parent, HERE / "build"
 KEYS = ["intent", "task_type", "skill", "args", "agent_hint", "needs_approval", "missing", "reply"]
+SKILLS = json.loads((AI / "skills.json").read_text())["skills"]
 CAP = {"haryanvi": 250}
 
 
 def norm(text):
     return re.sub(r"[\W_]+", " ", text.lower()).strip()
+
+
+def invented(user, reply):
+    """A lookup reply may only say it is checking: no numbers, days or months the user did not mention."""
+    facts = re.findall(r"\d+|(?:mon|tues|wednes|thurs|satur|sun)day|january|february|april|june|july|august|september|october|november|december|\bno (?:new|unread)\b|\byou have\b", reply.lower())
+    return any(f not in user.lower() for f in facts)
 
 
 def system_prompt(lang):
@@ -39,6 +46,9 @@ def main():
         lang = "Haryanvi" if r["area"] == "haryanvi" else "English"
         if lang == "English" and re.search(r"[\u0900-\u097F\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF]", out["reply"]) and out["task_type"] != "writing":
             drop["reply not in English"] += 1
+            continue
+        if out["skill"] and SKILLS[out["skill"]]["side"] == "read" and invented(r["user"], out["reply"]):
+            drop["lookup reply invents a result"] += 1
             continue
         seen.add(key)
         rows[r["area"]].append({"messages": [
