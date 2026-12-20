@@ -7,6 +7,7 @@
 
 pub mod agents;
 pub mod api;
+pub mod app_control;
 pub mod approvals;
 pub mod apps;
 pub mod audit;

@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, models,
-    pipeline, placement, planner, remote, review, router, runner, spending, status, study, summary,
-    task_cli, tasks, training, vault,
+    agents, api, app_control, approvals, apps, autopilot, brain, briefing, eval, forge, language,
+    limits, models, pipeline, placement, planner, remote, review, router, runner, spending, status,
+    study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -35,6 +35,7 @@ USAGE:
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
+  fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
   fridayd version
 ";
 
@@ -584,6 +585,48 @@ fn main() {
                     },
                     out.display()
                 ),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("app") => {
+            let request = args[1..].join(" ");
+            let text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
+            let (list, errors) = apps::parse(&text);
+            for e in &errors {
+                eprintln!("apps.txt {e}");
+            }
+            let Some((app, action)) = apps::parse_request(&list, &request) else {
+                eprintln!(
+                    "No app matches \"{request}\". Your apps: {}",
+                    list.iter()
+                        .map(|a| a.name.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+                std::process::exit(1);
+            };
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let check = |url: &str| app_control::is_up(url, std::time::Duration::from_secs(3));
+            let result =
+                app_control::perform(app, action, &app_control::default_apps_dir(&home), &check);
+            let _ = friday_core::audit::AuditLog::new(friday_core::audit::default_dir(), vec![])
+                .record(friday_core::audit::Entry {
+                    ts: limits::now(),
+                    task_id: None,
+                    actor: "you".into(),
+                    action: format!("app_{action:?}").to_lowercase(),
+                    detail: match &result {
+                        Ok(m) => m.clone(),
+                        Err(e) => format!("failed: {e}"),
+                    },
+                });
+            match result {
+                Ok(msg) => println!("{msg}"),
                 Err(e) => {
                     eprintln!("{e}");
                     std::process::exit(1);
