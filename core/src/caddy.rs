@@ -9,7 +9,8 @@
 //! `fridayd serve --tailnet`).
 //!
 //! The app itself must listen on `127.0.0.1:<port>` only (in compose:
-//! `"127.0.0.1:8081:80"`). Caddy owns the same port on the Tailscale address.
+//! `"127.0.0.1:8081:80"`), or on the loopback address in field five of its
+//! line. Caddy owns the port on the Tailscale address.
 
 use crate::apps::App;
 use std::net::Ipv4Addr;
@@ -68,8 +69,15 @@ pub fn generate(apps: &[App], ip: Ipv4Addr) -> Result<String, String> {
             return Err(format!("{} and {other} both use port {port}", app.name));
         }
         seen.push((port, &app.name));
+        let upstream = match &app.upstream {
+            Some(u) if !crate::apps::is_loopback_upstream(u) => {
+                return Err(format!("{}: field five must be 127.0.0.1:port", app.name));
+            }
+            Some(u) => u.clone(),
+            None => format!("127.0.0.1:{port}"),
+        };
         out.push_str(&format!(
-            "\n# {name}\nhttp://{ip}:{port} {{\n\tbind {ip}\n\treverse_proxy 127.0.0.1:{port}\n}}\n",
+            "\n# {name}\nhttp://{ip}:{port} {{\n\tbind {ip}\n\treverse_proxy {upstream}\n}}\n",
             name = app.name
         ));
     }
@@ -212,12 +220,26 @@ http://100.101.102.103:8081 {
             url: "http://h:9".into(),
             start: String::new(),
             stop: String::new(),
+            upstream: None,
         }];
         assert!(
             generate(&evil, IP)
                 .unwrap_err()
                 .contains("not a valid app name")
         );
+    }
+
+    #[test]
+    fn an_app_can_listen_on_another_port() {
+        let mut list = apps("a | http://h:8081 | u | d | 127.0.0.1:3001");
+        let text = generate(&list, IP).unwrap();
+        assert!(text.contains("http://100.101.102.103:8081 {"));
+        assert!(text.contains("reverse_proxy 127.0.0.1:3001\n"));
+        // A hand-built app cannot point Caddy at another machine or add config.
+        for bad in ["10.0.0.1:80", "127.0.0.1:1\n}"] {
+            list[0].upstream = Some(bad.into());
+            assert!(generate(&list, IP).unwrap_err().contains("field five"));
+        }
     }
 
     #[test]

@@ -212,9 +212,27 @@ pub fn scan(root: &Path) -> Result<Plan, String> {
     };
     let mut bytes = 0u64;
     walk(root, root, &mut plan, &mut bytes)?;
+    let keys: Vec<&str> = plan
+        .files
+        .iter()
+        .filter(|f| holds_key(&root.join(f)))
+        .map(String::as_str)
+        .collect();
+    if !keys.is_empty() {
+        return Err(format!(
+            "not deploying: these files look like they contain a key or token: {}. Move it to a .env file on the server.",
+            keys.join(", ")
+        ));
+    }
     plan.files.sort();
     plan.skipped.sort();
     Ok(plan)
+}
+
+/// A text file under 1 MB with something that looks like a key in it.
+fn holds_key(file: &Path) -> bool {
+    std::fs::metadata(file).is_ok_and(|m| m.len() < 1_000_000)
+        && std::fs::read_to_string(file).is_ok_and(|text| crate::redact::looks_secret(&text))
 }
 
 fn walk(root: &Path, dir: &Path, plan: &mut Plan, bytes: &mut u64) -> Result<(), String> {
@@ -476,6 +494,7 @@ fn steps(req: &Request, tools: &Tools, ctl: &Ctl, apps_file: &Path) -> Result<St
         url: req.url(),
         start: String::new(),
         stop: String::new(),
+        upstream: None,
     };
     let start = std::time::Instant::now();
     while !appctl::is_up(&app) {
@@ -798,6 +817,22 @@ mod tests {
         let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         assert!(scan(&empty).unwrap_err().contains("no compose file"));
+    }
+
+    #[test]
+    fn a_key_inside_a_file_stops_the_deploy() {
+        let dir = temp("key-inside");
+        let project = project(&dir);
+        let file = project.join("config.js");
+        std::fs::write(
+            &file,
+            "const key = 'ghp_0123456789abcdefABCDEF0123456789abcd';\n",
+        )
+        .unwrap();
+        let err = scan(&project).unwrap_err();
+        assert!(err.contains("config.js") && !err.contains("ghp_"), "{err}");
+        std::fs::remove_file(&file).unwrap();
+        assert!(scan(&project).is_ok());
     }
 
     #[test]

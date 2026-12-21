@@ -318,6 +318,7 @@ mod tests {
             url: format!("http://127.0.0.1:{port}"),
             start: start.into(),
             stop: stop.into(),
+            upstream: None,
         }
     }
 
