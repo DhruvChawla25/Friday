@@ -6,8 +6,8 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, eval, forge,
-    language, limits, models, pipeline, placement, planner, remote, review, router, runner,
+    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, eval,
+    forge, language, limits, models, pipeline, placement, planner, remote, review, router, runner,
     server_info, spending, status, study, summary, task_cli, tasks, training, vault,
 };
 
@@ -38,6 +38,8 @@ USAGE:
   fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
   fridayd server status     Is the Friday server online: load, memory, disk, models, apps
   fridayd caddy [ip]        Caddyfile for your apps, bound to the Tailscale address
+  fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]
+                            Copy a project to the server and start it (asks you first)
   fridayd version
 ";
 
@@ -676,6 +678,84 @@ fn main() {
                         );
                     }
                 }
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("deploy") => {
+            let flag = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
+            let positional: Vec<&String> = args[1..]
+                .iter()
+                .enumerate()
+                .filter(|(i, a)| !a.starts_with("--") && (*i == 0 || !args[*i].starts_with("--")))
+                .map(|(_, a)| a)
+                .collect();
+            let (Some(name), Some(folder), Some(url)) =
+                (positional.first(), positional.get(1), flag("--url"))
+            else {
+                eprintln!(
+                    "USAGE: fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]"
+                );
+                std::process::exit(1);
+            };
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            let target = match flag("--server") {
+                Some(host) => deploy::Target::Ssh(host),
+                None => deploy::Target::Local(home.join("apps")),
+            };
+            let plan = match deploy::Plan::new(
+                name,
+                std::path::PathBuf::from(folder.as_str()),
+                &url,
+                flag("--upstream"),
+                target,
+            ) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            };
+            let mut approve = |question: &str| {
+                println!("{question}");
+                print!("Type yes to deploy: ");
+                use std::io::Write;
+                let _ = std::io::stdout().flush();
+                let mut answer = String::new();
+                let _ = std::io::stdin().read_line(&mut answer);
+                answer.trim().eq_ignore_ascii_case("yes")
+            };
+            let run = |cmd: &str| -> Result<(), String> {
+                let ok = std::process::Command::new("sh")
+                    .args(["-c", cmd])
+                    .status()
+                    .map_err(|e| e.to_string())?
+                    .success();
+                if ok {
+                    Ok(())
+                } else {
+                    Err(format!("this step failed: {cmd}"))
+                }
+            };
+            let is_up = |u: &str| app_control::is_up(u, std::time::Duration::from_secs(3));
+            let result = deploy::deploy(&plan, &apps::default_file(), &mut approve, &run, &is_up);
+            let _ = friday_core::audit::AuditLog::new(friday_core::audit::default_dir(), vec![])
+                .record(friday_core::audit::Entry {
+                    ts: limits::now(),
+                    task_id: None,
+                    actor: "you".into(),
+                    action: "deploy".into(),
+                    detail: match &result {
+                        Ok(m) => m.clone(),
+                        Err(e) => format!("failed: {e}"),
+                    },
+                });
+            match result {
+                Ok(msg) => println!("{msg}"),
                 Err(e) => {
                     eprintln!("{e}");
                     std::process::exit(1);
