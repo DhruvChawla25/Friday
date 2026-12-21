@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score a model in Ollama the way Core uses it.
 
-  eval.py <model>            ai/eval/phrases.jsonl + the unseen test split
+  eval.py <model>            English phrases in ai/eval + the unseen test split
 Reports valid JSON, intent, skill and fixed-value args, speed, and every miss.
 """
 import json, pathlib, sys, time, urllib.request
@@ -46,14 +46,16 @@ def misses(want, got):
         args = got.get("args") or {}
         for k, v in (want.get("args") or {}).items():
             spec = SKILLS[want["skill"]]["args"].get(k, "")
-            if ("|" in spec or spec.startswith(("bool", "int"))) and meaning(want["skill"], k, args.get(k)) != meaning(want["skill"], k, v):
+            if ("|" in spec or spec.startswith(("bool", "int", "number"))) and meaning(want["skill"], k, args.get(k)) != meaning(want["skill"], k, v):
                 bad.append(f"args.{k}")
     return bad
 
 
 def main():
     model = sys.argv[1]
-    sets = {"phrases": [(system_prompt("English", model), p["text"], p) for p in map(json.loads, filter(str.strip, open(HERE.parent / "eval/phrases.jsonl", encoding="utf-8")))]}
+    # English only for now: phrases.jsonl also has Hindi and Hinglish.
+    sets = {name: [(system_prompt("English", model), p["text"], p) for p in map(json.loads, filter(str.strip, open(HERE.parent / f"eval/{name}.jsonl", encoding="utf-8"))) if p["lang"] == "en"]
+            for name in ("phrases", "english")}
     test = HERE / "build/test.jsonl"
     if test.exists():
         sets["test"] = [(system_prompt("Haryanvi" if "Reply language: Haryanvi" in m[0]["content"] else "English", model), m[1]["content"], json.loads(m[2]["content"])) for m in (json.loads(l)["messages"] for l in open(test, encoding="utf-8"))]

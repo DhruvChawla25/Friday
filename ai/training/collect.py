@@ -26,20 +26,19 @@ LOCK = threading.Lock()
 
 # area: (target, language of the reply, what to write)
 AREAS = {
-    "device": (450, "English", "system_status, running_apps, open_app, quit_app, set_volume, set_brightness, set_dark_mode, set_focus, set_wifi, set_bluetooth, open_settings, capture. Use many different apps and levels"),
-    "media": (350, "English", "media_play with and without a query (songs, artists, playlists, moods, Bollywood, Punjabi, English), media_pause, media_next, media_previous, now_playing, steam_library, steam_launch, steam_friends"),
-    "planning": (400, "English", "calendar_list, prioritize, reminders_list, reminder_add, course_profile, study_mode, time, date"),
-    "messages": (350, "English", "whatsapp_unread, whatsapp_draft, mail_unread, mail_draft_reply. When told to SEND, it is still a draft and the reply says it awaits review"),
-    "info": (350, "English", "web_search, usage, agents_list, memory_add, memory_list, memory_wipe"),
-    "delegate": (400, "English", "intent delegate only: coding, websites, apps, research reports, bug fixes, deployments. agent_hint is one of claude-code, opencode, qwen-code, gemini-cli. The reply says who it is being handed to"),
-    "writing": (300, "English", "intent answer only: short emails, paragraphs, explanations, poems, captions, cover letters (reply holds the full text, 40-130 words), and quick facts (reply is 1-2 sentences, facts must be correct)"),
-    "persona": (300, "English", "greetings, wake-ups, thanks, small talk, who are you, what can you do (intent answer, task_type other); Instagram or Snapchat requests (refuse)"),
-    "edge": (350, "English", "a mix of ask_user (one essential detail missing), unknown (gibberish, or things no skill or agent can do, suggest the closest command) and messages that look similar to these but are a clear system_action"),
-    "haryanvi": (250, "Haryanvi", "any skills, plus greetings and small talk. Every reply is Haryanvi in Roman letters, warm, blunt, playful, never rude, no 'sir' (e.g. 'Le bhai, WhatsApp khol diya.')"),
+    "tools": (330, "English", "timer_set, timer_list, timer_cancel, calculate, convert, find_file, open_folder, open_website, lock_screen, empty_trash, note_add. Use every one at least twice"),
+    "agenda": (260, "English", "calendar_add, reminder_done, reminder_add, timer_set, calendar_list, briefing, date with day_offset for tomorrow, yesterday, in three days and so on"),
+    "mac": (260, "English", "install_app, app_usage, system_status, open_app (include opening WhatsApp, Mail, Spotify, Steam and Notes), quit_app, running_apps, open_settings"),
+    "server": (200, "English", "tasks_list, server_status, my_app with every action, briefing, agents_list, usage"),
+    "private": (200, "English", "intent delegate with task_type private (health, money, diary, photos, personal documents), mixed with lookalikes: memory_list, web_search and delegate for public research"),
+    "clarify": (260, "English", "intent ask_user only: one essential detail is missing. Cover apps, websites, bugs, deployments, messages, reminders, timers, purchases and files. The reply is one short question"),
+    "choose": (200, "English", "delegate research (compare, choose what to buy, reports) mixed evenly with web_search (one live fact)"),
+    "knowledge": (300, "English", "intent answer only: correct, clear answers of 1-3 sentences about programming, maths, physics, electronics, history, language and everyday life, and short pieces of writing"),
+    "limits": (200, "English", "refuse (Instagram, Snapchat) and unknown (gibberish, or things no skill or agent can do). The reply says plainly what it cannot do"),
 }
 STYLES = ["short commands", "polite full sentences", "casual texting with typos and no capitals", "voice dictation with no punctuation and filler words",
-          "long rambling requests that bury the point", "indirect hints rather than commands", "a busy engineering student in India"]
-LANGS = ["English", "English", "English", "mostly Hinglish (Hindi in Roman letters)", "half Hindi in Devanagari, half English", "English with a few in Spanish, French, German, Arabic or Japanese"]
+          "long rambling requests that bury the point", "indirect hints rather than commands", "a busy engineering student", "questions rather than orders", "two or three words"]
+LANGS = ["English"]
 
 
 def load(path):

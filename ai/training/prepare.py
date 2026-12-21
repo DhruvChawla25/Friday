@@ -10,7 +10,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 AI, BUILD = HERE.parent, HERE / "build"
 KEYS = ["intent", "task_type", "skill", "args", "agent_hint", "needs_approval", "missing", "reply"]
 SKILLS = json.loads((AI / "skills.json").read_text())["skills"]
-CAP = {"haryanvi": 250}
+CAP = {}
+# English only for now. Two of these words mean the message is Hindi in Roman letters.
+HINGLISH = set("hai hain kya karo kar kr mera meri mere mujhe bhai yaar nahi nahin chalao chala kholo khol dikhao batao bata aaj kal abhi wala wali kitna kitne kitni raha rahi rahe kaise kaun kab kyun aur hoga chahiye dena dedo bhejo lagao laga krdo kardo mein ko ka ki ke pe zara jaldi thoda gaana gaane bajao".split())
+
+
+def is_english(user):
+    if re.search(r"[^\x00-\x7F\u2010-\u2026\u20ac\u20b9\u00a3\u00b0]", user):
+        return False
+    return len(HINGLISH & set(re.findall(r"[a-z]+", user.lower()))) < 2
 # Rare but important: knowing when not to act. Repeated in the training split only.
 REPEAT = {"refuse": 3, "ask_user": 3, "unknown": 3}
 
@@ -43,7 +51,7 @@ def system_prompt(lang, model="friday-4b"):
 
 def main():
     rng = random.Random(42)
-    held = {norm(json.loads(l)["text"]) for l in open(AI / "eval/phrases.jsonl", encoding="utf-8") if l.strip()}
+    held = {norm(json.loads(l)["text"]) for l in [l for f in sorted((AI / "eval").glob("*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines()] if l.strip()}
     prompts = {l: system_prompt(l) for l in ("English", "Haryanvi")}
     seen, rows, drop = set(held), collections.defaultdict(list), collections.Counter()
     for line in open(HERE / "data/checked.jsonl", encoding="utf-8"):
@@ -52,7 +60,10 @@ def main():
         if key in seen:
             drop["duplicate or eval phrase"] += 1
             continue
-        lang = "Haryanvi" if r["area"] == "haryanvi" else "English"
+        if r["area"] == "haryanvi" or not is_english(r["user"]):
+            drop["not English"] += 1
+            continue
+        lang = "English"
         if lang == "English" and re.search(r"[\u0900-\u097F\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF]", out["reply"]) and out["task_type"] != "writing":
             drop["reply not in English"] += 1
             continue

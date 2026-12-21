@@ -9,11 +9,13 @@ Friday's own model: Qwen 3.5 4B (4-bit) with a LoRA, trained on a 16 GB MacBook 
 | 3. Prepare | `prepare.py` | Drops eval phrases, repeats, invented facts and replies that promise to send a message; splits into train, valid and test |
 | 4. Train | `build.py train` | LoRA in short rounds with cool-down breaks. Stop it any time: it carries on from the last finished round |
 | 5. Import | `build.py export` | Merges the LoRA and creates `friday-4b` in Ollama |
-| 6. Score | `eval.py friday-4b` | The 100 phrases in `ai/eval/` plus the unseen test split |
+| 6. Score | `eval.py friday-4b` | The English phrases in `ai/eval/` plus the unseen test split |
 
 `build.py all` runs steps 3 to 6. It needs `~/.friday-train/venv` with `mlx-lm`, and the base model in `~/.friday-train/qwen3.5-4b-4bit` (or `FRIDAY_BASE`).
 
-**The rule:** `friday-4b` becomes the default (`FRIDAY_BRAIN_DEFAULT` in `core/src/models.rs`) only if it scores higher than the current model on the 100 phrases.
+**The rule:** `friday-4b` becomes the default (`FRIDAY_BRAIN_DEFAULT` in `core/src/models.rs`) only if it scores higher than the current model on the same phrases.
+
+**Languages:** English only for now. `prepare.py` drops Hindi and Hinglish messages; `english.jsonl` tests the commands added in round 3 and the mistakes of round 2.
 
 ## Good to know
 - **One example at a time.** Batches of 2 or more run out of memory on 16 GB.
