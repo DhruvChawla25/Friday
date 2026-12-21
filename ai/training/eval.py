@@ -12,8 +12,19 @@ from prepare import system_prompt  # noqa: E402
 SKILLS = json.loads((HERE.parent / "skills.json").read_text())["skills"]
 
 
+# Two ways to say the same thing: agent names, and "today" said or left out.
+SAME = {"claude": "claude-code", "gemini": "gemini-cli"}
+
+
+def meaning(skill, key, value):
+    if (skill, key) == ("date", "day_offset"):
+        return value or 0
+    return SAME.get(value, value) if key == "agent" and isinstance(value, str) else value
+
+
 def ask(model, system, user):
-    body = {"model": model, "stream": False, "think": False, "options": {"temperature": 0, "num_predict": 600},
+    body = {"model": model, "stream": False, "think": False, "options": {"temperature": 0, "repeat_penalty": 1.1, "num_predict": 600},  # as brain.rs
+           
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if model.split(":")[0] != "friday-4b":  # Ollama's MLX engine has no JSON mode, see brain.rs
         body["format"] = "json"
@@ -35,7 +46,7 @@ def misses(want, got):
         args = got.get("args") or {}
         for k, v in (want.get("args") or {}).items():
             spec = SKILLS[want["skill"]]["args"].get(k, "")
-            if ("|" in spec or spec.startswith(("bool", "int"))) and args.get(k) != v:
+            if ("|" in spec or spec.startswith(("bool", "int"))) and meaning(want["skill"], k, args.get(k)) != meaning(want["skill"], k, v):
                 bad.append(f"args.{k}")
     return bad
 
