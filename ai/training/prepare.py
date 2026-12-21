@@ -11,6 +11,8 @@ AI, BUILD = HERE.parent, HERE / "build"
 KEYS = ["intent", "task_type", "skill", "args", "agent_hint", "needs_approval", "missing", "reply"]
 SKILLS = json.loads((AI / "skills.json").read_text())["skills"]
 CAP = {"haryanvi": 250}
+# Rare but important: knowing when not to act. Repeated in the training split only.
+REPEAT = {"refuse": 3, "ask_user": 3, "unknown": 3}
 
 
 def norm(text):
@@ -72,6 +74,7 @@ def main():
         n = max(1, len(items) // 20)
         split["test"] += items[:n]; split["valid"] += items[n:2 * n]; split["train"] += items[2 * n:]
         print(f"{area:<10} {len(items)}")
+    split["train"] = [x for x in split["train"] for _ in range(REPEAT.get(json.loads(x["messages"][2]["content"])["intent"], 1))]
     BUILD.mkdir(exist_ok=True)
     for name, items in split.items():
         rng.shuffle(items)
