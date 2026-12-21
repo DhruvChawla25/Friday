@@ -81,7 +81,7 @@ final class Assistant {
         exchanges.removeAll()
     }
 
-    static func makeDefault(connections: Connections, media: MediaCenter) -> Assistant {
+    static func makeDefault(connections: Connections, media: MediaCenter, speaker: Speaker) -> Assistant {
         let memory = MemoryStore.standard
         let registry = SkillRegistry(
             skills: standardSkills(
@@ -100,7 +100,7 @@ final class Assistant {
                 sampler: WorkspaceAppUsageSampler(),
                 quitter: WorkspaceAppQuitter(),
                 memory: memory))
-        return Assistant(memory: memory, registry: registry, speaker: Speaker())
+        return Assistant(memory: memory, registry: registry, speaker: speaker)
     }
 
     /// Every skill, in the order they are tried. The evaluation set

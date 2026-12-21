@@ -152,9 +152,11 @@ Friday's model **does not try to be Claude**. It understands and decides, and it
 
 ---
 
-## 9. Voice (works like Wispr Flow)
+## 9. Voice (a spoken conversation)
 
-- **Double-tap Right Option** → a **small orb/log appears in the centre** (the main dashboard does *not* open) → you talk → **press Option again** → the orb shrinks back and the command runs.
+- **Double-tap Right Option** → a **small orb appears in the centre** (the main dashboard does *not* open) → Friday says "Go ahead." and listens → you talk and pause → Friday runs it, answers aloud, and listens again → **press Right Option once** (or say "goodbye", or click the orb) to end. It closes by itself after two minutes of silence. Ending drops a sentence you had not finished.
+- Friday never listens while it speaks, so it cannot hear itself. The cost: you cannot interrupt it by voice, only with the key.
+- **No Accessibility permission.** Watching a lone modifier key with events needs Accessibility, which would let Friday see all typing. Instead it reads the state of that one key 25 times a second, plus a count of key presses to rule out typing with Option. You can switch it off in Settings.
 - Speech-to-text on the device: **Whisper (WhisperKit)**, English + Hindi.
 - Replies: a calm, neutral voice (Apple voices first, a local neural voice like Piper later). Friday speaks only when you used your voice.
 - Tracked by the existing issues for Voice-1/2/3, updated to this flow.

@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let assistant: Assistant
     let aiUsage = AIUsageMonitor()
     let core = CoreMonitor()
+    private let speaker = Speaker()
     let media: MediaCenter
 
     override init() {
@@ -18,12 +19,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.connections = connections
         let media = MediaCenter()
         self.media = media
-        assistant = Assistant.makeDefault(connections: connections, media: media)
+        assistant = Assistant.makeDefault(connections: connections, media: media, speaker: speaker)
         super.init()
     }
     private var orb: OrbController?
     private var dashboard: DashboardController?
     private let memoryGuard = MemoryGuard()
+    private var talkKey: TalkKeyWatcher?
+    /// The spoken conversation opened by a double-tap on Right Option.
+    private lazy var conversation = ConversationController(
+        listener: NoListener(), speaker: speaker, stage: MiniOrbPanel(),
+        respond: { [assistant] in await assistant.submit($0, source: .conversation) })
 
     /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
     let shortcut = DashboardShortcut()
@@ -79,6 +85,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shortcut.start { [weak self] in
             self?.toggleDashboard()
         }
+
+        let talkKey = TalkKeyWatcher(
+            isTalking: { [weak self] in self?.conversation.isOpen ?? false },
+            action: { [weak self] in self?.conversation.toggle() })
+        talkKey.start()
+        self.talkKey = talkKey
     }
 
     /// Clicking the Dock icon (or opening Friday again) opens the dashboard.
@@ -119,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showDashboardAction() { showDashboard() }
     @objc private func resetOrbAction() { resetAllOrbPositions() }
     @objc private func resetOrbForAppAction() { orb?.resetPositionForCurrentApp() }
+    @objc private func talkAction() { conversation.toggle() }
     @objc private func refreshAction() { connections.refresh() }
     @objc private func settingsAction() {
         NSApp.activate()
@@ -130,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let items: [(String, Selector)] = [
             ("Open Friday", #selector(showDashboardAction)),
+            (conversation.isOpen ? "Stop Talking" : "Talk to Friday", #selector(talkAction)),
             ("Refresh Counts", #selector(refreshAction)),
             ("Reset Position for This App", #selector(resetOrbForAppAction)),
             ("Settings…", #selector(settingsAction)),

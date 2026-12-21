@@ -170,7 +170,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 
 ## After 19 Dec (needs your Mac, or you)
 - [ ] **T34** Install Ollama + `qwen2.5:7b-instruct` on the MacBook, run the eval for real
-- [ ] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
+- [x] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
+  → A hands-free spoken conversation, not dictation: Friday greets, listens, answers aloud, and listens again until you press Right Option once or say "goodbye".
 - [ ] **T36** On-device speech-to-text with WhisperKit, English + Hindi (updates Voice-2)
 - [x] **T37** Calm spoken replies (already done on `main` in #89: Voice-3)
 - [x] **T38** Mac app shows the task queue, agents and limits from Core

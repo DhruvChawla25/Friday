@@ -11,6 +11,7 @@ struct SettingsView: View {
     var onResetOrb: () -> Void = {}
     @AppStorage(MemoryStore.enabledKey) private var memoryEnabled = false
     @AppStorage(Connections.showNamesKey) private var whatsappShowNames = true
+    @AppStorage(TalkKeyWatcher.enabledKey) private var talkKey = true
     @AppStorage(Speaker.enabledKey) private var speakReplies = true
     @AppStorage(Speaker.voiceKey) private var speechVoice = ""
     @AppStorage(Speaker.rateKey) private var speechRate = Speaker.defaultRate
@@ -75,6 +76,12 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Double-tap Right Option to talk", isOn: $talkKey)
+                Text(
+                    "Friday answers aloud and listens again, hands-free. Press Right Option once, or say \"goodbye\", to end. No Accessibility permission needed: Friday only checks whether that one key is down."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 Toggle("Speak replies to voice commands", isOn: $speakReplies)
                 Picker("Voice", selection: $speechVoice) {
                     Text("System voice").tag("")

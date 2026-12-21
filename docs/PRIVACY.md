@@ -59,6 +59,10 @@ When you type `screenshot` / `snip` (or press the camera / crop buttons), Friday
 - **Permission:** macOS asks you to allow Friday under *System Settings → Privacy & Security → Screen & System Audio Recording*. Until you do, Friday replies with that path and shows an **Allow** button that opens the pane. You can turn it off there at any time.
 - **Entitlement:** `com.apple.security.temporary-exception.files.home-relative-path.read-write` with exactly one path, `/Desktop/`. It lets the sandboxed app create files in `~/Desktop` and nowhere else in your home folder. Friday only ever creates new files there; it never overwrites one (a clash becomes `… (2).png`) and never reads or deletes other files.
 
+## Talking to Friday
+
+- **The talk key** (double-tap Right Option) needs no Accessibility or Input Monitoring permission. Friday asks macOS whether that one key, Command, Control or Shift is down, and how many keys have been pressed in total. The count is only a number, used to tell a tap from typing with Option; Friday never learns which other keys you press. Turn it off in *Settings → Voice*.
+
 ## Friday Core and AI agents (optional, off until you turn it on)
 
 Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger jobs to AI tools you already use (Claude Code, OpenCode, Qwen Code, Gemini CLI, Ollama). This changes what "Friday" sends and stores, so here it is plainly. Design: [CORE_LINK.md](CORE_LINK.md) and [GATEKEEPER.md](GATEKEEPER.md).
