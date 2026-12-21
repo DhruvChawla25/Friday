@@ -159,6 +159,16 @@ impl Brain {
     }
 }
 
+/// Whether `ai/skills.json` lists this skill. Built in, so it always matches Core.
+fn is_skill(name: &str) -> bool {
+    static SKILLS: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    SKILLS.get_or_init(|| {
+        serde_json::from_str(include_str!("../../ai/skills.json")).expect("ai/skills.json")
+    })["skills"]
+        .get(name)
+        .is_some()
+}
+
 /// Parses the model's text into an [`Intent`]. Tolerates code fences and text
 /// around the JSON object; rejects unknown intents.
 pub fn parse_intent(text: &str) -> Result<Intent, Error> {
@@ -191,6 +201,14 @@ pub fn parse_intent(text: &str) -> Result<Intent, Error> {
         {
             *field = None;
         }
+    }
+    // A made-up skill ("delete_all") must not look like something Friday will do.
+    if intent.skill.as_deref().is_some_and(|s| !is_skill(s)) {
+        return Ok(Intent {
+            intent: "unknown".into(),
+            reply: "I cannot do that.".into(),
+            ..Intent::default()
+        });
     }
     // Never let a secret through: values must be vault references.
     if crate::redact::looks_secret(&serde_json::to_string(&intent.args).unwrap_or_default())
@@ -252,6 +270,21 @@ mod tests {
             timeout: Duration::from_secs(5),
             ..Brain::new("qwen2.5:7b-instruct", "You are Friday.".into())
         }
+    }
+
+    #[test]
+    fn a_made_up_skill_is_refused() {
+        let text = |skill: &str| {
+            format!(
+                r#"{{"intent":"system_action","skill":"{skill}","needs_approval":true,"reply":"I am ready to delete all your files. Shall I?"}}"#
+            )
+        };
+        let made_up = parse_intent(&text("delete_all")).unwrap();
+        assert_eq!(made_up.intent, "unknown");
+        assert_eq!(made_up.skill, None);
+        assert_eq!(made_up.reply, "I cannot do that.");
+        let real = parse_intent(&text("quit_app")).unwrap();
+        assert_eq!(real.skill.as_deref(), Some("quit_app"));
     }
 
     #[test]
