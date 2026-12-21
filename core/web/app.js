@@ -19,6 +19,14 @@ let logText = "";
 let logNext = 0;
 let tasks = [];
 let timers = [];
+let shown = {};
+function changed(id, data) {
+    const key = JSON.stringify(data);
+    if (shown[id] === key)
+        return false;
+    shown[id] = key;
+    return true;
+}
 async function api(path, method = "GET", body) {
     const headers = { Authorization: `Bearer ${token}` };
     if (body !== undefined)
@@ -77,15 +85,21 @@ function logout(message = "") {
     token = "";
     timers.forEach((t) => clearInterval(t));
     timers = [];
+    tasks = [];
+    selected = null;
+    logText = "";
+    shown = {};
     $("login-error").textContent = message;
     show("login");
     $("token").focus();
 }
 function renderTasks() {
+    const now = Date.now() / 1000;
+    if (!changed("tasks", [selected, tasks, tasks.map((t) => ageText(t.updated, now))]))
+        return;
     const list = $("task-list");
     list.replaceChildren();
     $("task-empty").hidden = tasks.length > 0;
-    const now = Date.now() / 1000;
     for (const t of sortTasks(tasks)) {
         const li = el("li");
         const btn = el("button", "task" + (t.id === selected ? " selected" : ""));
@@ -102,7 +116,9 @@ function renderTasks() {
 function renderLog() {
     const pre = $("log");
     const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
-    pre.textContent = logText || (selected === null ? "Pick a task to see its output." : "No output yet.");
+    const text = logText || (selected === null ? "Pick a task to see its output." : "No output yet.");
+    if (pre.textContent !== text)
+        pre.textContent = text;
     if (atEnd)
         pre.scrollTop = pre.scrollHeight;
     const t = tasks.find((x) => x.id === selected);
@@ -124,6 +140,8 @@ function select(id) {
     void pollLog();
 }
 function renderApprovals(list) {
+    if (!changed("approvals", list))
+        return;
     const box = $("approval-list");
     box.replaceChildren();
     $("approval-empty").hidden = list.length > 0;
@@ -156,6 +174,8 @@ function renderApprovals(list) {
     }
 }
 function renderAgents(list) {
+    if (!changed("agents", list))
+        return;
     const box = $("agent-list");
     box.replaceChildren();
     for (const a of list) {

@@ -24,6 +24,16 @@ let logText = "";
 let logNext = 0;
 let tasks: Task[] = [];
 let timers: number[] = [];
+let shown: Record<string, string> = {};
+
+/** True when `data` differs from what `id` already shows. Rebuilding an unchanged
+ * list would drop keyboard focus and swallow a tap that is in progress. */
+function changed(id: string, data: unknown): boolean {
+  const key = JSON.stringify(data);
+  if (shown[id] === key) return false;
+  shown[id] = key;
+  return true;
+}
 
 async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
@@ -83,16 +93,21 @@ function logout(message = "") {
   token = "";
   timers.forEach((t) => clearInterval(t));
   timers = [];
+  tasks = [];
+  selected = null;
+  logText = "";
+  shown = {};
   $("login-error").textContent = message;
   show("login");
   $<HTMLInputElement>("token").focus();
 }
 
 function renderTasks() {
+  const now = Date.now() / 1000;
+  if (!changed("tasks", [selected, tasks, tasks.map((t) => ageText(t.updated, now))])) return;
   const list = $("task-list");
   list.replaceChildren();
   $("task-empty").hidden = tasks.length > 0;
-  const now = Date.now() / 1000;
   for (const t of sortTasks(tasks)) {
     const li = el("li");
     const btn = el("button", "task" + (t.id === selected ? " selected" : "")) as HTMLButtonElement;
@@ -110,7 +125,8 @@ function renderTasks() {
 function renderLog() {
   const pre = $("log");
   const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
-  pre.textContent = logText || (selected === null ? "Pick a task to see its output." : "No output yet.");
+  const text = logText || (selected === null ? "Pick a task to see its output." : "No output yet.");
+  if (pre.textContent !== text) pre.textContent = text; // keeps a text selection alive
   if (atEnd) pre.scrollTop = pre.scrollHeight;
   const t = tasks.find((x) => x.id === selected);
   $("log-title").textContent = t ? `Task #${t.id}` : "Live log";
@@ -133,6 +149,7 @@ function select(id: number) {
 }
 
 function renderApprovals(list: Approval[]) {
+  if (!changed("approvals", list)) return;
   const box = $("approval-list");
   box.replaceChildren();
   $("approval-empty").hidden = list.length > 0;
@@ -164,6 +181,7 @@ function renderApprovals(list: Approval[]) {
 }
 
 function renderAgents(list: Agent[]) {
+  if (!changed("agents", list)) return;
   const box = $("agent-list");
   box.replaceChildren();
   for (const a of list) {

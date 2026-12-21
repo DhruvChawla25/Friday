@@ -321,7 +321,13 @@ fn json_response(code: u16, body: &str) -> Vec<u8> {
     .into_bytes()
 }
 
-/// Serves requests one at a time, forever (or `limit` requests in tests).
+/// Connections being read at once; more wait in the listener's queue.
+const MAX_READERS: usize = 32;
+
+/// Serves requests forever (or `limit` connections in tests). Each connection
+/// is read on its own thread, because browsers open spare connections and
+/// leave them idle; one of those must not hold up everyone else. Requests are
+/// then answered one at a time on this thread, which owns the store.
 pub fn serve(
     listener: &TcpListener,
     store: &Store,
@@ -331,23 +337,45 @@ pub fn serve(
     now: &dyn Fn() -> i64,
     limit: Option<usize>,
 ) {
-    for (served, conn) in listener.incoming().enumerate() {
-        if limit.is_some_and(|l| served >= l) {
-            break;
+    let (send, requests) = std::sync::mpsc::channel();
+    let reading = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        let reading = &reading;
+        s.spawn(move || {
+            use std::sync::atomic::Ordering::SeqCst;
+            for (served, conn) in listener.incoming().enumerate() {
+                if limit.is_some_and(|l| served >= l) {
+                    break;
+                }
+                if let Ok(mut stream) = conn {
+                    while reading.load(SeqCst) >= MAX_READERS {
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    reading.fetch_add(1, SeqCst);
+                    let send = send.clone();
+                    s.spawn(move || {
+                        let request = read_request(&mut stream);
+                        reading.fetch_sub(1, SeqCst);
+                        let _ = send.send((stream, request));
+                    });
+                }
+                if limit.is_some_and(|l| served + 1 >= l) {
+                    break;
+                }
+            }
+        });
+        for (mut stream, request) in requests {
+            let bytes = match request {
+                Ok(req) => crate::web::respond(&req, extra_hosts).unwrap_or_else(|| {
+                    let (code, body) = handle(store, &req, token, extra_hosts, hooks, now());
+                    json_response(code, &body.to_string())
+                }),
+                Err(e) => json_response(400, &json!({"error": e.to_string()}).to_string()),
+            };
+            let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+            let _ = stream.write_all(&bytes);
         }
-        let Ok(mut stream) = conn else { continue };
-        let bytes = match read_request(&mut stream) {
-            Ok(req) => crate::web::respond(&req, extra_hosts).unwrap_or_else(|| {
-                let (code, body) = handle(store, &req, token, extra_hosts, hooks, now());
-                json_response(code, &body.to_string())
-            }),
-            Err(e) => json_response(400, &json!({"error": e.to_string()}).to_string()),
-        };
-        let _ = stream.write_all(&bytes);
-        if limit.is_some_and(|l| served + 1 >= l) {
-            break;
-        }
-    }
+    });
 }
 
 #[cfg(test)]
@@ -506,6 +534,34 @@ mod tests {
             assert_eq!(mode, 0o600);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_idle_connection_does_not_block_others() {
+        let listener = bind(0).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let client = std::thread::spawn(move || {
+            let idle = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            std::thread::sleep(Duration::from_millis(100));
+            let start = std::time::Instant::now();
+            let t = Duration::from_secs(4);
+            let code = crate::http::request("127.0.0.1", port, "GET", "/tasks", &[], None, t)
+                .unwrap()
+                .status;
+            let took = start.elapsed();
+            drop(idle);
+            (code, took)
+        });
+        let store = Store::in_memory().unwrap();
+        let hooks = Hooks {
+            status: &|| json!([]),
+            start: &|_| Ok(()),
+            log: &|_, _| None,
+        };
+        serve(&listener, &store, TOKEN, &[], &hooks, &|| 5, Some(2));
+        let (code, took) = client.join().unwrap();
+        assert_eq!(code, 401);
+        assert!(took < Duration::from_secs(2), "{took:?}");
     }
 
     #[test]
