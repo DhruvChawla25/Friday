@@ -44,7 +44,12 @@ case "${1:-}" in
     cp "LaunchAgents/$LABEL.plist" "$PLIST"
     plutil -insert EnvironmentVariables -dictionary "$PLIST"
     plutil -insert EnvironmentVariables.FRIDAY_AI_DIR -string "$AI" "$PLIST"
-    plutil -replace ProgramArguments.0 -string "$BIN" "$PLIST"
+    # Not plutil -replace: on an array item it inserts and leaves the placeholder.
+    /usr/libexec/PlistBuddy -c "Set :ProgramArguments:0 $BIN" "$PLIST"
+    if grep -q "@FRIDAYD@" "$PLIST"; then
+      echo "✘ Could not write $PLIST" >&2
+      exit 1
+    fi
     launchctl bootstrap "$DOMAIN" "$PLIST"
     echo "✔ Friday Core is on. The Friday app must be installed with \"make install\" to reach it."
     ;;
