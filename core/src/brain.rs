@@ -122,7 +122,8 @@ impl Brain {
             "model": self.model,
             "stream": false,
             "think": false,
-            "options": { "temperature": 0 },
+            // The limits stop a reply that gets stuck repeating a word.
+            "options": { "temperature": 0, "repeat_penalty": 1.1, "num_predict": 600 },
             "messages": [
                 { "role": "system", "content": self.system_prompt },
                 { "role": "user", "content": message }
