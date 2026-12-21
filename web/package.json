@@ -1,0 +1,12 @@
+{
+  "name": "friday-web",
+  "private": true,
+  "description": "Friday dashboard source. Build output is committed in ../core/web.",
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test test/logic.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
