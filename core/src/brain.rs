@@ -65,11 +65,15 @@ impl std::error::Error for Error {}
 /// Friday's own fine-tuned model; the name before any `:tag`.
 pub const FINE_TUNED: &str = "friday-4b";
 
+fn is_fine_tuned(model: &str) -> bool {
+    model.split(':').next() == Some(FINE_TUNED)
+}
+
 /// The prompt for `model`, from `$FRIDAY_AI_DIR` or the source tree. The
 /// fine-tuned model learnt the skills in training, so it gets a short prompt;
 /// every other model needs the full `system.md`.
 pub fn prompt_path(model: &str) -> PathBuf {
-    let file = if model.split(':').next() == Some(FINE_TUNED) {
+    let file = if is_fine_tuned(model) {
         "prompts/friday-4b.md"
     } else {
         "prompts/system.md"
@@ -111,19 +115,23 @@ impl Brain {
 
     /// The `/api/chat` request body: JSON mode, temperature 0, no streaming,
     /// and no "thinking" (Qwen 3.5 would reason for seconds before the JSON).
+    /// The fine-tuned model writes JSON by itself and runs on Ollama's MLX
+    /// engine, which can answer 501 to JSON mode, so it is left out there.
     pub fn request_body(&self, message: &str) -> String {
-        serde_json::json!({
+        let mut body = serde_json::json!({
             "model": self.model,
             "stream": false,
-            "format": "json",
             "think": false,
             "options": { "temperature": 0 },
             "messages": [
                 { "role": "system", "content": self.system_prompt },
                 { "role": "user", "content": message }
             ]
-        })
-        .to_string()
+        });
+        if !is_fine_tuned(&self.model) {
+            body["format"] = "json".into();
+        }
+        body.to_string()
     }
 
     /// Asks the model what `message` means.
@@ -332,6 +340,12 @@ mod tests {
                 "{name}"
             );
         }
+        let format = |m: &str| {
+            let body = Brain::new(m, String::new()).request_body("hi");
+            serde_json::from_str::<serde_json::Value>(&body).unwrap()["format"].clone()
+        };
+        assert!(format("friday-4b").is_null());
+        assert_eq!(format("qwen3.5:4b"), "json");
         assert!(prompt_path("friday-4b-old").ends_with("prompts/system.md"));
         let text = std::fs::read_to_string(prompt_path(FINE_TUNED)).unwrap();
         for key in ["JSON", "intent", "skill", "args", "reply"] {

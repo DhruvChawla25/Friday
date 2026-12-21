@@ -13,8 +13,10 @@ SKILLS = json.loads((HERE.parent / "skills.json").read_text())["skills"]
 
 
 def ask(model, system, user):
-    body = {"model": model, "stream": False, "format": "json", "think": False, "options": {"temperature": 0, "num_predict": 600},
+    body = {"model": model, "stream": False, "think": False, "options": {"temperature": 0, "num_predict": 600},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    if model.split(":")[0] != "friday-4b":  # Ollama's MLX engine has no JSON mode, see brain.rs
+        body["format"] = "json"
     req = urllib.request.Request("http://127.0.0.1:11434/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     t = time.time()
     with urllib.request.urlopen(req, timeout=180) as r:

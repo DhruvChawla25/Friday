@@ -23,6 +23,12 @@ def invented(user, reply):
     return any(f not in user.lower() for f in facts)
 
 
+def promises_to_send(out):
+    """Friday only drafts; a reply must not say that Friday sends or has sent it."""
+    return (out["skill"] or "") in ("whatsapp_draft", "mail_draft_reply") and bool(
+        re.search(r"\b(?:i|i'll|i will|i can|shall i|should i|me to|to be)\s+(?:send|sent)\b|\b(?:is|been|message|email|reply) sent\b|(?<!before )(?<!for )\bsending\b|\bbhej (?:diy?a|di|raha|dunga|du)\b", out["reply"].lower()))
+
+
 def system_prompt(lang, model="friday-4b"):
     """Same text as prompt_path + with_reply_language in core/src/brain.rs."""
     name = "friday-4b.md" if model.split(":")[0] == "friday-4b" else "system.md"
@@ -50,6 +56,9 @@ def main():
             continue
         if out["skill"] and SKILLS[out["skill"]]["side"] == "read" and invented(r["user"], out["reply"]):
             drop["lookup reply invents a result"] += 1
+            continue
+        if promises_to_send(out):
+            drop["draft reply promises to send"] += 1
             continue
         seen.add(key)
         rows[r["area"]].append({"messages": [
