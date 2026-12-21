@@ -202,6 +202,7 @@ mod tests {
             status: &|| serde_json::json!([]),
             start: &|_| Ok(()),
             log: &|_, _| None,
+            server: &|| serde_json::json!({}),
         };
         serve(
             &listener,

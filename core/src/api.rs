@@ -66,6 +66,8 @@ pub struct Hooks<'a> {
     /// A task's output from byte `from` on, and where it ends now
     /// (`GET /tasks/<id>/log?from=N`). `None` when there is no log yet.
     pub log: &'a dyn Fn(i64, u64) -> Option<(String, u64)>,
+    /// Load, memory, disk, models and apps (`GET /server`).
+    pub server: &'a dyn Fn() -> Value,
 }
 
 /// One parsed request.
@@ -99,6 +101,7 @@ pub fn handle(
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
     let result = match (req.method.as_str(), parts.as_slice()) {
         ("GET", ["status"]) => Ok((200, (hooks.status)())),
+        ("GET", ["server"]) => Ok((200, (hooks.server)())),
         ("POST", ["tasks", id, "start"]) => with_id(id, |id| {
             let task = store.get(id)?;
             if task.state != crate::tasks::State::Queued {
@@ -401,6 +404,7 @@ mod tests {
             status: &|| json!([{"id": "ollama"}]),
             start: &|_| Ok(()),
             log: &|_, from| (from < 5).then(|| ("hello"[from as usize..].to_string(), 5)),
+            server: &|| json!({"models": ["m"]}),
         };
         handle(store, &r, TOKEN, &["100.101.102.103".into()], &hooks, 10)
     }
@@ -434,6 +438,7 @@ mod tests {
         assert_eq!(call(&store, req("GET", "/tasks/abc", "")).0, 400);
         assert_eq!(call(&store, req("POST", "/tasks", "{}")).0, 400);
         assert_eq!(call(&store, req("GET", "/status", "")).1[0]["id"], "ollama");
+        assert_eq!(call(&store, req("GET", "/server", "")).1["models"][0], "m");
         assert_eq!(call(&store, req("DELETE", "/tasks/1", "")).0, 404);
     }
 
@@ -557,6 +562,7 @@ mod tests {
             status: &|| json!([]),
             start: &|_| Ok(()),
             log: &|_, _| None,
+            server: &|| json!({}),
         };
         serve(&listener, &store, TOKEN, &[], &hooks, &|| 5, Some(2));
         let (code, took) = client.join().unwrap();
@@ -601,6 +607,7 @@ mod tests {
             status: &|| json!([]),
             start: &|_| Ok(()),
             log: &|_, _| None,
+            server: &|| json!({}),
         };
         serve(&listener, &store, TOKEN, &[], &hooks, &|| 5, Some(3));
         let (add, list, denied) = client.join().unwrap();

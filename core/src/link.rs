@@ -50,6 +50,7 @@ pub fn answer(store: &Store, message: &[u8], status: &dyn Fn() -> Value, now: i6
                 status,
                 start: &|_| Err("not available here".into()),
                 log: &|_, _| None,
+                server: &|| Value::Null,
             };
             let (code, value) = api::handle(store, &request, "", &[], &hooks, now);
             if code >= 400 {

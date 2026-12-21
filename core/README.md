@@ -39,3 +39,4 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 - `fridayd plan`, `fridayd briefing`, `fridayd budget`: study plan, morning briefing, monthly spending guard.
 - `fridayd review [repo] [--ask]`: quick checks on changes not on main; `--ask` has a free or local AI review them.
 - Server: `server/setup-arch.sh` sets up the Arch laptop (see `docs/SERVER_SETUP.md`).
+- `fridayd server status`, `fridayd run --on server "<request>"`, `fridayd app "<request>"`: use the Friday server and your apps.

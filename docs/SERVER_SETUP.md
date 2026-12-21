@@ -50,10 +50,10 @@ ollama list                            # downloaded models
 ```sh
 fridayd app start|stop|restart <name>   # runs the command from apps.txt (timeout, audit log), then checks the address
 fridayd app status [name]               # is it up? (HTTP check)
-fridayd server status                   # online, load, memory, disk, Ollama models, apps up (SSH to the server; --local for this machine)
+fridayd server status                   # online, load, memory, disk, Ollama models, apps up (--local for this machine)
 fridayd server caddy --write ~/Caddyfile   # one Tailscale-only site per app; then: caddy reload --config ~/Caddyfile
 ```
-`fridayd server status` reads `server.txt` for the address; set `FRIDAY_SERVER_SSH=user@host` if your SSH user differs. App commands run on the machine where `fridayd` runs, so run `fridayd app ...` on the server. Apps must listen on `127.0.0.1:<port>` only (compose: `"127.0.0.1:8081:80"`); Caddy serves the same port on the Tailscale address.
+`fridayd server status` asks the server's Friday API: the address comes from `server.txt`, the token from the vault (`fridayd secret set friday-server`). `fridayd app` also takes plain words: `fridayd app "open my tracker"`. App commands run on the machine where `fridayd` runs, so run `fridayd app ...` on the server. Apps must listen on `127.0.0.1:<port>` only (compose: `"127.0.0.1:8081:80"`); Caddy serves the same port on the Tailscale address.
 
 ## Deploying a project (T65)
 ```sh

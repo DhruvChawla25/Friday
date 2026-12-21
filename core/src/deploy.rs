@@ -77,7 +77,7 @@ impl Request {
         if port < 1024 {
             return Err("pick a port of 1024 or higher".into());
         }
-        if !crate::serverstatus::safe_ssh_target(target) {
+        if !crate::remote::safe_ssh_target(target) {
             return Err(format!(
                 "\"{}\" is not a safe SSH destination",
                 target.escape_debug()
@@ -296,7 +296,7 @@ pub struct Tools {
 impl Tools {
     pub fn system() -> Result<Tools, String> {
         let find = |n: &str| {
-            crate::serverstatus::find_tool(n)
+            crate::remote::find_tool(n)
                 .ok_or_else(|| format!("{n} is not installed on this machine"))
         };
         Ok(Tools {
@@ -517,7 +517,7 @@ pub fn cli(args: &[String]) -> i32 {
         eprintln!("{usage}");
         return 2;
     };
-    let Some(url) = crate::serverstatus::configured_url() else {
+    let Some(url) = crate::remote::configured_url() else {
         eprintln!(
             "No Friday server set up. Put its address in {}.",
             crate::remote::default_file().display()
@@ -527,7 +527,7 @@ pub fn cli(args: &[String]) -> i32 {
     let host = crate::remote::parse_url(&url)
         .map(|(h, _)| h)
         .unwrap_or_default();
-    let built = crate::serverstatus::ssh_target(&url).and_then(|t| {
+    let built = crate::remote::ssh_target(&url).and_then(|t| {
         Request::new(
             Path::new(folder),
             value("--name").map(String::as_str),

@@ -196,24 +196,34 @@ pub fn status_line(app: &App) -> String {
     }
 }
 
-/// `fridayd app start|stop|restart|status [name]`. Returns the exit code.
-pub fn cli(args: &[String]) -> i32 {
-    let usage =
-        "usage: fridayd app start|stop|restart|status <name>   (status alone lists every app)";
-    let Some(verb) = args.first().map(String::as_str) else {
-        eprintln!("{usage}");
-        return 2;
-    };
-    let action = match verb {
-        "start" => apps::Action::Start,
-        "stop" => apps::Action::Stop,
-        "restart" => apps::Action::Restart,
-        "status" => apps::Action::Status,
-        _ => {
-            eprintln!("{usage}");
-            return 2;
+/// The app and action you mean: `start expense-tracker` with the exact name,
+/// or plain words like "open my tracker".
+fn pick<'a>(list: &'a [App], args: &[String]) -> Option<(&'a App, apps::Action)> {
+    if let [verb, name] = args {
+        let action = match verb.as_str() {
+            "open" => Some(apps::Action::Open),
+            "start" => Some(apps::Action::Start),
+            "stop" => Some(apps::Action::Stop),
+            "restart" => Some(apps::Action::Restart),
+            "status" => Some(apps::Action::Status),
+            _ => None,
+        };
+        if let (Some(action), Some(app)) = (action, list.iter().find(|a| &a.name == name)) {
+            return Some((app, action));
         }
-    };
+    }
+    apps::parse_request(list, &args.join(" "))
+}
+
+/// `fridayd app start|stop|restart|status [name]`, or a plain request.
+/// Returns the exit code.
+pub fn cli(args: &[String]) -> i32 {
+    if args.is_empty() {
+        eprintln!(
+            "usage: fridayd app start|stop|restart|status <name>   (status alone lists every app)"
+        );
+        return 2;
+    }
     let file = apps::default_file();
     let Ok(text) = std::fs::read_to_string(&file) else {
         eprintln!(
@@ -226,32 +236,29 @@ pub fn cli(args: &[String]) -> i32 {
     for e in &errors {
         eprintln!("apps.txt: {e}");
     }
-    match args.get(1) {
-        None if action == apps::Action::Status => {
-            for app in &list {
-                println!("{}", status_line(app));
-            }
+    if args == ["status"] {
+        for app in &list {
+            println!("{}", status_line(app));
+        }
+        return 0;
+    }
+    let Some((app, action)) = pick(&list, args) else {
+        let names: Vec<&str> = list.iter().map(|a| a.name.as_str()).collect();
+        eprintln!(
+            "No app matches \"{}\". Your apps: {}",
+            args.join(" "),
+            names.join(", ")
+        );
+        return 1;
+    };
+    match run(&Ctl::standard(), app, action) {
+        Ok(line) => {
+            println!("{line}");
             0
         }
-        None => {
-            eprintln!("{usage}");
-            2
-        }
-        Some(name) => {
-            let Some(app) = list.iter().find(|a| &a.name == name) else {
-                eprintln!("No app called \"{name}\" in {}.", file.display());
-                return 1;
-            };
-            match run(&Ctl::standard(), app, action) {
-                Ok(line) => {
-                    println!("{line}");
-                    0
-                }
-                Err(e) => {
-                    eprintln!("{e}");
-                    1
-                }
-            }
+        Err(e) => {
+            eprintln!("{e}");
+            1
         }
     }
 }
@@ -416,6 +423,34 @@ mod tests {
         assert!(err.contains("was stopped"), "{err}");
         let log = AuditLog::new(dir.join("audit"), vec![]).read_all();
         assert_eq!(log.len(), 2);
+    }
+
+    #[test]
+    fn exact_names_and_plain_words_both_work() {
+        let named = |name: &str| App {
+            name: name.into(),
+            ..app(1, "", "")
+        };
+        let list = [
+            named("tracker"),
+            named("expense-tracker"),
+            named("coffee-site"),
+        ];
+        let got = |words: &[&str]| {
+            let args: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+            pick(&list, &args).map(|(a, act)| (a.name.clone(), act))
+        };
+        use apps::Action::*;
+        // Both trackers fit these words, so only the exact name decides.
+        assert_eq!(
+            got(&["stop", "expense-tracker"]),
+            Some(("expense-tracker".into(), Stop))
+        );
+        assert_eq!(
+            got(&["open my coffee site"]),
+            Some(("coffee-site".into(), Open))
+        );
+        assert_eq!(got(&["start", "nothing"]), None);
     }
 
     #[test]
