@@ -147,11 +147,14 @@ pub fn excluded(name: &str, is_dir: bool) -> bool {
                 | ".gnupg"
                 | ".aws"
                 | ".docker"
+                | ".kube"
+                | ".gcloud"
                 | ".terraform"
         );
     }
     let templates = [".example", ".sample", ".template", ".dist"];
-    if (lower == ".env" || lower.starts_with(".env."))
+    // `.env`, `.env.local`, `prod.env`, `.envrc`.
+    if (lower.ends_with(".env") || lower.starts_with(".env.") || lower == ".envrc")
         && !templates.iter().any(|t| lower.ends_with(t))
     {
         return true;
@@ -256,6 +259,31 @@ fn walk(root: &Path, dir: &Path, plan: &mut Plan, bytes: &mut u64) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// Port mappings in the compose file that Docker would open on every network,
+/// Wi-Fi included (it goes around the firewall). A line check, not a YAML
+/// parser: it knows the short `- "8081:80"` form and `0.0.0.0`.
+pub fn open_ports(root: &Path) -> Vec<String> {
+    let Some(text) = COMPOSE_FILES
+        .iter()
+        .find_map(|f| std::fs::read_to_string(root.join(f)).ok())
+    else {
+        return Vec::new();
+    };
+    text.lines()
+        .filter_map(|l| {
+            let v = l.trim().strip_prefix('-')?;
+            let v = v.split(" #").next()?.trim().trim_matches(['"', '\'']);
+            let v = v.strip_prefix("0.0.0.0:").unwrap_or(v);
+            let (host, container) = v.split_once(':')?;
+            let port = |p: &str| {
+                let p = p.split('/').next().unwrap_or("");
+                !p.is_empty() && p.chars().all(|c| c.is_ascii_digit() || c == '-')
+            };
+            (port(host) && port(container)).then(|| v.to_string())
+        })
+        .collect()
 }
 
 /// The programs used. Tests point them at fakes.
@@ -453,7 +481,7 @@ fn steps(req: &Request, tools: &Tools, ctl: &Ctl, apps_file: &Path) -> Result<St
     while !appctl::is_up(&app) {
         if start.elapsed() >= ctl.wait {
             return Err(format!(
-                "{name} was copied and started and added to apps.txt, but does not answer at {} after {} s",
+                "{name} was copied and started and added to apps.txt, but does not answer at {} after {} s. If it listens on 127.0.0.1 only (as it should), Caddy has to serve it: run `fridayd server caddy` and load the result on the server",
                 req.url(),
                 ctl.wait.as_secs()
             ));
@@ -541,6 +569,11 @@ pub fn cli(args: &[String]) -> i32 {
                         plan.skipped.join(", ")
                     }
                 );
+                for p in open_ports(&req.project) {
+                    println!(
+                        "Warning: \"{p}\" in the compose file opens the app to every network, Wi-Fi included. Write \"127.0.0.1:{p}\" to keep it on Tailscale through Caddy."
+                    );
+                }
                 println!("Approve with: fridayd approve {id}   then run again with: --task {id}");
                 0
             }
@@ -765,6 +798,25 @@ mod tests {
         let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         assert!(scan(&empty).unwrap_err().contains("no compose file"));
+    }
+
+    #[test]
+    fn env_files_of_any_name_stay_home() {
+        for f in [".env", ".env.local", "prod.env", ".envrc", "Secrets.ENV"] {
+            assert!(excluded(f, false), "{f}");
+        }
+        for f in [".env.example", "environment.ts", "env.py"] {
+            assert!(!excluded(f, false), "{f}");
+        }
+        assert!(excluded(".kube", true));
+    }
+
+    #[test]
+    fn warns_about_ports_open_to_every_network() {
+        let dir = temp("ports");
+        let compose = "services:\n  web:\n    image: x:80\n    ports:\n      - \"8081:80\"\n      - '0.0.0.0:9000:9000/tcp' # api\n      - \"127.0.0.1:8082:80\"\n    volumes:\n      - ./data:/data\n";
+        std::fs::write(dir.join("compose.yaml"), compose).unwrap();
+        assert_eq!(open_ports(&dir), vec!["8081:80", "9000:9000/tcp"]);
     }
 
     #[test]
