@@ -7,9 +7,9 @@
 
 use friday_core::{
     agents, antigravity, api, appctl, approvals, apps, autopilot, brain, briefing, caddy, deploy,
-    eval, forge, language, limits, memory, models, pipeline, placement, planner, remote, review,
-    router, runner, server_info, spending, status, study, summary, task_cli, tasks, training,
-    vault,
+    eval, forge, language, limits, mac_actions, memory, models, pipeline, placement, planner,
+    remote, review, router, runner, server_info, spending, status, study, summary, task_cli, tasks,
+    training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -30,6 +30,7 @@ USAGE:
   fridayd study on|off      Only approvals and failures notify you
   fridayd summary           Today's summary: done, failed, waiting, limits
   fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
+  fridayd do <action> [json]  Do one Mac action, e.g. fridayd do set_volume '{\"level\": 40}'
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
   fridayd link              Answer the Friday Mac app over local XPC (started by launchd)
@@ -455,6 +456,25 @@ fn main() {
                     });
                 }
             });
+        }
+        Some("do") => {
+            let given = args.get(2).map_or("{}", String::as_str);
+            let Ok(values) = serde_json::from_str(given) else {
+                eprintln!("The second part must be JSON, like '{{\"level\": 40}}'");
+                std::process::exit(2);
+            };
+            let skill = args.get(1).map_or("", String::as_str);
+            match mac_actions::perform(skill, &values) {
+                Some(Ok(text)) => println!("{text}"),
+                Some(Err(e)) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+                None => {
+                    eprintln!("No action called \"{skill}\".");
+                    std::process::exit(2);
+                }
+            }
         }
         Some("link") => friday_core::link::serve_or_exit(),
         Some("budget") => {

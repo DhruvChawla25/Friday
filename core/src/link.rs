@@ -87,6 +87,24 @@ pub fn answer_ask(message: &[u8], ask: &dyn Fn(&str) -> Result<Value, String>) -
     })
 }
 
+/// What an action said, or why not. `None`: there is no such action.
+type Outcome = Option<Result<String, String>>;
+
+/// `{"op": "act", "skill": "set_volume", "args": {"level": 40}}`: does one of
+/// the actions in [`crate::mac_actions`]. `None` for other operations.
+pub fn answer_act(message: &[u8], act: &dyn Fn(&str, &Value) -> Outcome) -> Option<Value> {
+    let message: Value = serde_json::from_slice(message).ok()?;
+    if message["op"] != "act" {
+        return None;
+    }
+    let skill = message["skill"].as_str().unwrap_or_default();
+    Some(match act(skill, &message["args"]) {
+        Some(Ok(text)) => json!({"ok": true, "result": text}),
+        Some(Err(error)) => json!({"ok": false, "error": error}),
+        None => json!({"ok": false, "error": "unknown action"}),
+    })
+}
+
 /// Turns `{"op": ...}` into the matching API call.
 fn route(message: &[u8]) -> Result<Route, String> {
     let message: Value = serde_json::from_slice(message).map_err(|_| "not a JSON message")?;
@@ -159,8 +177,8 @@ pub fn serve_or_exit() -> ! {
 
 #[cfg(target_os = "macos")]
 mod xpc {
-    use super::{answer, answer_ask};
-    use crate::{brain, language, limits, models, status, tasks};
+    use super::{answer, answer_act, answer_ask};
+    use crate::{audit, brain, language, limits, mac_actions, models, status, tasks};
     use serde_json::json;
     use std::ffi::{CStr, CString, c_char, c_void};
 
@@ -217,12 +235,28 @@ mod xpc {
             .map_err(|e| e.to_string())
     }
 
+    /// Does it and notes which action it was in the audit log, without the details.
+    fn act(skill: &str, args: &serde_json::Value) -> Option<Result<String, String>> {
+        let result = mac_actions::perform(skill, args)?;
+        let _ = audit::AuditLog::new(audit::default_dir(), Vec::new()).record(audit::Entry {
+            ts: limits::now(),
+            task_id: None,
+            actor: "you".into(),
+            action: format!("mac_{skill}"),
+            detail: if result.is_ok() { "ok" } else { "failed" }.into(),
+        });
+        Some(result)
+    }
+
     /// Called by the shim for checked callers only. Messages on one connection
     /// come one by one; different connections run side by side.
     extern "C" fn on_message(json: *const u8, len: usize, ctx: *mut c_void) {
         // SAFETY: the shim passes a valid buffer for the length of this call.
         let message = unsafe { std::slice::from_raw_parts(json, len) };
         if let Some(reply) = answer_ask(message, &ask_brain) {
+            return send(ctx, &reply);
+        }
+        if let Some(reply) = answer_act(message, &act) {
             return send(ctx, &reply);
         }
         let path = std::env::var_os("FRIDAY_DB")
@@ -312,6 +346,22 @@ mod tests {
             &|| json!([{"id": "ollama"}]),
             10,
         )
+    }
+
+    #[test]
+    fn actions_answer_or_say_why_not() {
+        let act = |skill: &str, args: &Value| match skill {
+            "set_volume" => Some(Ok(format!("Volume is at {}.", args["level"]))),
+            "open_website" => Some(Err("blocked".to_string())),
+            _ => None,
+        };
+        let ask = |m: &str| answer_act(m.as_bytes(), &act);
+        let done = ask(r#"{"op":"act","skill":"set_volume","args":{"level":40}}"#).unwrap();
+        assert_eq!(done, json!({"ok": true, "result": "Volume is at 40."}));
+        let no = ask(r#"{"op":"act","skill":"open_website","args":{}}"#).unwrap();
+        assert_eq!(no["error"], "blocked");
+        assert_eq!(ask(r#"{"op":"act","skill":"rm"}"#).unwrap()["ok"], false);
+        assert_eq!(ask(r#"{"op":"status"}"#), None);
     }
 
     #[test]
