@@ -161,7 +161,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → Online or not, load, free memory and disk, Ollama models, which apps are up. **Done when** the text is tested.
 - [x] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
   → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.
-- [ ] **T65** Deploy a project to the server · `area: core`, `size: M`
+- [x] **T65** Deploy a project to the server · `area: core`, `size: M`
   → Copy the task folder to the server over Tailscale SSH, `docker compose up -d`, add it to `apps.txt`, check it responds. Always asks you first (`deploy` gate). **Done when** tested with a local fake server folder.
 - [ ] **T66** Set up the Arch laptop for real · `size: S` · needs you
   → Run `server/setup-arch.sh` on the laptop, join Tailscale, then from the Mac: `fridayd server status`, `fridayd run --on server "what is 2+2?"`, open one app. ⏸ until you are at the laptop.
