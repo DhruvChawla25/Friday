@@ -62,12 +62,22 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// `ai/prompts/system.md` from `$FRIDAY_AI_DIR` or the source tree.
-pub fn default_prompt_path() -> PathBuf {
+/// Friday's own fine-tuned model; the name before any `:tag`.
+pub const FINE_TUNED: &str = "friday-4b";
+
+/// The prompt for `model`, from `$FRIDAY_AI_DIR` or the source tree. The
+/// fine-tuned model learnt the skills in training, so it gets a short prompt;
+/// every other model needs the full `system.md`.
+pub fn prompt_path(model: &str) -> PathBuf {
+    let file = if model.split(':').next() == Some(FINE_TUNED) {
+        "prompts/friday-4b.md"
+    } else {
+        "prompts/system.md"
+    };
     std::env::var_os("FRIDAY_AI_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai"))
-        .join("prompts/system.md")
+        .join(file)
 }
 
 pub struct Brain {
@@ -307,10 +317,25 @@ mod tests {
 
     #[test]
     fn system_prompt_is_in_the_repo() {
-        let text = std::fs::read_to_string(default_prompt_path()).unwrap();
+        let text = std::fs::read_to_string(prompt_path("qwen3.5:4b")).unwrap();
         assert!(text.contains("output JSON only"));
         for intent in INTENTS {
             assert!(text.contains(intent), "{intent}");
+        }
+    }
+
+    #[test]
+    fn fine_tuned_model_gets_the_short_prompt() {
+        for name in ["friday-4b", "friday-4b:latest"] {
+            assert!(
+                prompt_path(name).ends_with("prompts/friday-4b.md"),
+                "{name}"
+            );
+        }
+        assert!(prompt_path("friday-4b-old").ends_with("prompts/system.md"));
+        let text = std::fs::read_to_string(prompt_path(FINE_TUNED)).unwrap();
+        for key in ["JSON", "intent", "skill", "args", "reply"] {
+            assert!(text.contains(key), "{key}");
         }
     }
 }

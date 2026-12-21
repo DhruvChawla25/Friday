@@ -295,9 +295,9 @@ fn main() {
         }
         Some("ask") => {
             let message = args[1..].join(" ");
-            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
             let model = std::env::var("FRIDAY_MODEL")
                 .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            let prompt = std::fs::read_to_string(brain::prompt_path(&model)).unwrap_or_default();
             let b = brain::Brain::new(&model, prompt)
                 .with_reply_language(language::read(&language::default_file()));
             match b.understand(&message) {
@@ -323,10 +323,11 @@ fn main() {
                     std::process::exit(1);
                 }
             };
-            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
             let model = std::env::var("FRIDAY_MODEL")
                 .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
-            let b = brain::Brain::new(&model, prompt);
+            let prompt = std::fs::read_to_string(brain::prompt_path(&model)).unwrap_or_default();
+            let b = brain::Brain::new(&model, prompt)
+                .with_reply_language(language::read(&language::default_file()));
             // Skip cleanly when Ollama is not running.
             if let Err(brain::Error::Unreachable(e)) = b.understand("ping") {
                 println!("Skipped: Ollama is not running on 127.0.0.1:11434 ({e}).");
@@ -558,7 +559,8 @@ fn main() {
                     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai/training/data")
                 });
             let phrases = std::fs::read_to_string(eval::default_path()).unwrap_or_default();
-            let system = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let system =
+                std::fs::read_to_string(brain::prompt_path(brain::FINE_TUNED)).unwrap_or_default();
             let history: Option<Vec<String>> =
                 args.iter().any(|a| a == "--with-history").then(|| {
                     let path = std::env::var_os("FRIDAY_DB")

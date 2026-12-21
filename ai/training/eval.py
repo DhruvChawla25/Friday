@@ -40,10 +40,10 @@ def misses(want, got):
 
 def main():
     model = sys.argv[1]
-    sets = {"phrases": [(system_prompt("English"), p["text"], p) for p in map(json.loads, filter(str.strip, open(HERE.parent / "eval/phrases.jsonl", encoding="utf-8")))]}
+    sets = {"phrases": [(system_prompt("English", model), p["text"], p) for p in map(json.loads, filter(str.strip, open(HERE.parent / "eval/phrases.jsonl", encoding="utf-8")))]}
     test = HERE / "build/test.jsonl"
     if test.exists():
-        sets["test"] = [(m[0]["content"], m[1]["content"], json.loads(m[2]["content"])) for m in (json.loads(l)["messages"] for l in open(test, encoding="utf-8"))]
+        sets["test"] = [(system_prompt("Haryanvi" if "Reply language: Haryanvi" in m[0]["content"] else "English", model), m[1]["content"], json.loads(m[2]["content"])) for m in (json.loads(l)["messages"] for l in open(test, encoding="utf-8"))]
     result = {}
     for name, items in sets.items():
         ok, times, wrong, valid = 0, [], [], 0

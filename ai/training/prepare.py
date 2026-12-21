@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn checked examples into MLX chat data: ai/training/build/{train,valid,test}.jsonl.
 
-The system message is exactly what Core sends (system.md + the reply-language line).
+The system message is exactly what Core sends (friday-4b.md + the reply-language line).
 Eval phrases never enter training, and the test split is never trained on.
 """
 import collections, json, pathlib, random, re
@@ -23,13 +23,14 @@ def invented(user, reply):
     return any(f not in user.lower() for f in facts)
 
 
-def system_prompt(lang):
-    """Same text as Brain::with_reply_language in core/src/brain.rs."""
+def system_prompt(lang, model="friday-4b"):
+    """Same text as prompt_path + with_reply_language in core/src/brain.rs."""
+    name = "friday-4b.md" if model.split(":")[0] == "friday-4b" else "system.md"
     source = (AI.parent / "core/src/language.rs").read_text(encoding="utf-8")
     body = source[source.index("fn instruction"):]
     m = re.search(r"ReplyLanguage::" + lang + r' => \{\s*"((?:[^"\\]|\\.|\\\n)*)"', body)
     line = json.loads('"' + re.sub(r"\\\n\s*", "", m.group(1)) + '"')
-    return (AI / "prompts/system.md").read_text(encoding="utf-8").rstrip() + "\n\n" + line + "\n"
+    return (AI / "prompts" / name).read_text(encoding="utf-8").rstrip() + "\n\n" + line + "\n"
 
 
 def main():
