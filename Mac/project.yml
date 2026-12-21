@@ -57,6 +57,8 @@ targets:
         com.apple.security.files.downloads.read-only: true
         # Read today's events (read-only use).
         com.apple.security.personal-information.calendars: true
+        # Hear you, only while you talk with Friday. Turned into text on this Mac.
+        com.apple.security.device.audio-input: true
         # AI usage: read-only access to exactly the files AI tools already write
         # about their own usage. Nothing else in the home folder. See docs/PRIVACY.md.
         com.apple.security.temporary-exception.files.home-relative-path.read-only:
@@ -93,6 +95,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppleEventsUsageDescription: Friday asks Spotify, Chrome and Brave what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
         NSCalendarsFullAccessUsageDescription: Friday shows how many events you have left today and what is next.
+        NSMicrophoneUsageDescription: Friday listens only while you talk with it (double-tap Right Option). Your speech is turned into text on this Mac and never recorded or sent anywhere.
+        NSSpeechRecognitionUsageDescription: Friday turns what you say into commands on this Mac. Nothing is sent to Apple or anyone else.
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Dhruv Chawla. MIT License."
     settings:

@@ -82,6 +82,7 @@ struct SettingsView: View {
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                SpeechLanguagePicker()
                 Toggle("Speak replies to voice commands", isOn: $speakReplies)
                 Picker("Voice", selection: $speechVoice) {
                     Text("System voice").tag("")
@@ -94,9 +95,11 @@ struct SettingsView: View {
                     Text("Speed")
                 }
                 .disabled(!speakReplies)
-                Text("Spoken on this Mac only. Typed commands are never read aloud.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Heard and spoken on this Mac only; nothing you say is saved as audio. Typed commands are never read aloud."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             } header: {
                 Text("Voice")
             }

@@ -33,13 +33,3 @@ protocol ConversationSpeaking: AnyObject {
     func say(_ text: String) async
     func stopSpeaking()
 }
-
-/// Stands in until speech recognition (T36) exists.
-@MainActor
-final class NoListener: SpeechListening {
-    func listen() async throws -> AsyncThrowingStream<Heard, any Error> {
-        throw ListeningProblem(message: String(localized: "I cannot listen yet."))
-    }
-
-    func stop() {}
-}

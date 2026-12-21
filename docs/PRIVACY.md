@@ -62,6 +62,10 @@ When you type `screenshot` / `snip` (or press the camera / crop buttons), Friday
 ## Talking to Friday
 
 - **The talk key** (double-tap Right Option) needs no Accessibility or Input Monitoring permission. Friday asks macOS whether that one key, Command, Control or Shift is down, and how many keys have been pressed in total. The count is only a number, used to tell a tap from typing with Option; Friday never learns which other keys you press. Turn it off in *Settings → Voice*.
+- **The microphone** is open only while the orb in the centre says *Listening*, and macOS shows its orange dot. It closes while Friday works or speaks, when you end the conversation, and after two minutes of silence. macOS asks for your permission the first time. This needs one entitlement, `com.apple.security.device.audio-input`.
+- **Your voice stays on this Mac.** Speech becomes text with Apple's `SpeechTranscriber`, which works only on the device. Audio is held in memory and never saved. While the microphone is open Friday hears whatever the room hears, other people and music included, and treats it as you.
+- **The text** of what you said is handled like a typed command: it appears in the dashboard, in memory only, for up to 24 hours. Nothing is added to `memory.txt` unless you ask.
+- **Speech models come from Apple.** Friday cannot download anything. If a language is missing (Hindi usually is), the *Download* button in *Settings → Voice* asks **macOS** to fetch it from Apple. That is the one time a button in Friday causes a download, and none of your data is part of it.
 
 ## Friday Core and AI agents (optional, off until you turn it on)
 

@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var talkKey: TalkKeyWatcher?
     /// The spoken conversation opened by a double-tap on Right Option.
     private lazy var conversation = ConversationController(
-        listener: NoListener(), speaker: speaker, stage: MiniOrbPanel(),
+        listener: MicrophoneListener(), speaker: speaker, stage: MiniOrbPanel(),
         respond: { [assistant] in await assistant.submit($0, source: .conversation) })
 
     /// The dashboard shortcut (⌃⌥Space unless changed in Settings).

@@ -28,5 +28,9 @@
 	<string>Friday shows how many events you have left today and what is next.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Dhruv Chawla. MIT License.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Friday listens only while you talk with it (double-tap Right Option). Your speech is turned into text on this Mac and never recorded or sent anywhere.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Friday turns what you say into commands on this Mac. Nothing is sent to Apple or anyone else.</string>
 </dict>
 </plist>
