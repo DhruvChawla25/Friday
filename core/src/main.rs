@@ -85,10 +85,16 @@ fn main() {
                     serde_json::to_string_pretty(&list).expect("serialisable")
                 );
             } else if list.is_empty() {
-                println!(
-                    "No models found. Install Ollama and run: ollama pull {}",
-                    models::FRIDAY_BRAIN_DEFAULT
-                );
+                if cfg!(target_os = "macos") {
+                    println!(
+                        "No models found. Install Ollama, then build friday-4b (ai/training/README.md) or run: ollama pull qwen3.5:4b"
+                    );
+                } else {
+                    println!(
+                        "No models found. Install Ollama and run: ollama pull {}",
+                        models::FRIDAY_BRAIN_DEFAULT
+                    );
+                }
             } else {
                 for m in &list {
                     println!(

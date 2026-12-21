@@ -24,6 +24,13 @@ pub struct Model {
 pub const CLAUDE_CODE_ALIASES: &[&str] = &["opus", "sonnet", "haiku"];
 
 /// The model Friday's own brain uses first (see docs/FRIDAY_AI_DESIGN.md §7).
+/// On a Mac that is Friday's own fine-tuned model, built on the Mac with MLX
+/// (ai/training/README.md): 80/100 on ai/eval against 3/100 for qwen2.5 and
+/// 52/100 for untrained qwen3.5:4b. Elsewhere it cannot be built, so a
+/// pulled model is used. `FRIDAY_MODEL` overrides both.
+#[cfg(target_os = "macos")]
+pub const FRIDAY_BRAIN_DEFAULT: &str = "friday-4b";
+#[cfg(not(target_os = "macos"))]
 pub const FRIDAY_BRAIN_DEFAULT: &str = "qwen2.5:7b-instruct";
 
 /// Parses `ollama list`:
