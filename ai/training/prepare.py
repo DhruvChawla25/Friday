@@ -14,13 +14,16 @@ CAP = {}
 # English only for now. Two of these words mean the message is Hindi in Roman letters.
 HINGLISH = set("hai hain kya karo kar kr mera meri mere mujhe bhai yaar nahi nahin chalao chala kholo khol dikhao batao bata aaj kal abhi wala wali kitna kitne kitni raha rahi rahe kaise kaun kab kyun aur hoga chahiye dena dedo bhejo lagao laga krdo kardo mein ko ka ki ke pe zara jaldi thoda gaana gaane bajao".split())
 
+CLEAR = set("hai hain kya karo kar kardo krdo karna mujhe mera meri nahi nahin chalao kholo dikhao batao bhai yaar band chalu kitna kitne kaise lagao bajao gaana".split()) - {"band"}  # one of these is enough
+
 
 def is_english(user):
     if re.search(r"[^\x00-\x7F\u2010-\u2026\u20ac\u20b9\u00a3\u00b0]", user):
         return False
-    return len(HINGLISH & set(re.findall(r"[a-z]+", user.lower()))) < 2
+    words = set(re.findall(r"[a-z]+", user.lower()))
+    return not words & CLEAR and len(HINGLISH & words) < 2
 # Rare but important: knowing when not to act. Repeated in the training split only.
-REPEAT = {"refuse": 3, "ask_user": 3, "unknown": 3}
+REPEAT = {"refuse": 2, "ask_user": 2, "unknown": 2}
 
 
 def norm(text):
