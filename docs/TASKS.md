@@ -179,6 +179,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → Approve and reject over local XPC. Turn Core on with `Mac/Scripts/core-agent.sh on` (needs the "Friday Local Signing" identity). Differences from the design are in [CORE_LINK.md](CORE_LINK.md). The language picker (T50) is not in the app yet.
 - [x] **T39** MLX LoRA fine-tune of Qwen 3.5 4B → `friday-4b` ([how](../ai/training/README.md))
   → 3,747 checked examples, 10 rounds. On `ai/eval`: 80/100 (untrained qwen3.5:4b 52, qwen2.5:7b 3), 192/202 on the unseen test split, about 2 s per answer. Now the Mac's default brain; the Arch laptop keeps qwen2.5, since MLX models cannot be built there. Still weak: private work it should delegate (medical, bank) sometimes becomes a web search, "Spotify chalao" plays instead of opening, vague requests are delegated instead of asked about, and Haryanvi replies are often poor.
+  → Round 3 (English only, 57 skills, 5,559 examples): 56/61 English phrases (was 49), 54/63 on new commands (was 25), 232/271 unseen (was 208). Still weak: seconds in timers, "which program is eating my RAM", server status against app status, and research read as a web search.
 - [x] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
 - [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
 - [x] **T42** Antigravity driver (open the app and paste the prompt)

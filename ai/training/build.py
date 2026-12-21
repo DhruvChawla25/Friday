@@ -2,7 +2,7 @@
 """Build friday-4b on a 16 GB Mac: train, fuse, import into Ollama, score.
 
   build.py train     LoRA in short rounds; stop it any time, it carries on from the last finished round
-  build.py export    fuse the adapter and create `friday-4b` in Ollama (Ollama must be running)
+  build.py export    fuse the adapter and create `friday-4b` in Ollama (Ollama must be running; NAME=friday-4b:new keeps the old one)
   build.py all       prepare + train + export + eval
 
 One example at a time: larger batches run out of memory. Between rounds it lets
@@ -15,6 +15,7 @@ BUILD, HOME = HERE / "build", pathlib.Path.home() / ".friday-train"
 BASE = pathlib.Path(os.environ.get("FRIDAY_BASE", HOME / "qwen3.5-4b-4bit"))
 PY = HOME / "venv/bin/python"
 RUN = pathlib.Path(os.environ.get("RUN", HOME / "run"))
+NAME = os.environ.get("NAME", "friday-4b")  # e.g. friday-4b:round3, to compare before replacing
 ROUND = 400               # examples per round, about 17 minutes
 REST = int(os.environ.get("REST", "90"))
 EPOCHS = float(os.environ.get("EPOCHS", "1"))
@@ -74,7 +75,7 @@ def export():
     shutil.rmtree(fused, ignore_errors=True)
     sh(PY, "-m", "mlx_lm", "fuse", "--model", BASE, "--adapter-path", RUN / f"adapter-{done - 1}", "--save-path", fused, "--dequantize")
     (RUN / "Modelfile").write_text(f"FROM {fused}\n")
-    sh("ollama", "create", "friday-4b", "--quantize", "int4", "-f", RUN / "Modelfile")
+    sh("ollama", "create", NAME, "--quantize", "int4", "-f", RUN / "Modelfile")
     shutil.rmtree(fused)  # 8 GB; Ollama has its own copy
 
 
@@ -89,7 +90,7 @@ def main():
     if step in ("export", "all"):
         export()
     if step == "all":
-        sh(sys.executable, "-B", HERE / "eval.py", "friday-4b")
+        sh(sys.executable, "-B", HERE / "eval.py", NAME)
 
 
 if __name__ == "__main__":

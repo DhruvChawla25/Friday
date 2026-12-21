@@ -17,6 +17,17 @@ Friday's own model: Qwen 3.5 4B (4-bit) with a LoRA, trained on a 16 GB MacBook 
 
 **Languages:** English only for now. `prepare.py` drops Hindi and Hinglish messages; `english.jsonl` tests the commands added in round 3 and the mistakes of round 2.
 
+## Scores
+English phrases and the round 3 test split, both rounds scored the same way on the same day. The round 2 model never saw the commands added in round 3, so `phrases` is the fairest row.
+
+| Set | Round 2 | Round 3 |
+|---|---|---|
+| `phrases.jsonl`, English | 49/61 | **56/61** |
+| `english.jsonl`, new commands | 25/63 | **54/63** |
+| Unseen test split | 208/271 | **232/271** |
+
+Round 3: 5,559 examples, 14 rounds, about 2 s per answer. To compare before replacing, use `NAME=friday-4b:new build.py export`, then `eval.py friday-4b:new`.
+
 ## Good to know
 - **One example at a time.** Batches of 2 or more run out of memory on 16 GB.
 - **Short prompt.** The trained model gets `ai/prompts/friday-4b.md`; every other model gets the full `system.md`. Core picks by model name, and training uses the same text as Core.
