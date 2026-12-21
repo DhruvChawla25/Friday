@@ -9,6 +9,10 @@
 //!
 //! `apps.txt`, one app per line, fields separated by `|`:
 //! `expense-tracker | http://arch-laptop:8081 | docker compose -f ~/apps/expenses/compose.yaml up -d | docker compose -f ~/apps/expenses/compose.yaml down`
+//!
+//! An optional fifth field is where the app really listens on the server,
+//! e.g. `127.0.0.1:3001`; Caddy then serves it at the address in field two,
+//! on Tailscale only (T64).
 
 use std::path::PathBuf;
 
@@ -18,6 +22,8 @@ pub struct App {
     pub url: String,
     pub start: String,
     pub stop: String,
+    /// Where the app listens on the server (loopback), if Caddy fronts it.
+    pub upstream: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,9 +56,17 @@ pub fn parse(text: &str) -> (Vec<App>, Vec<String>) {
                 && n.chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
         });
-        if parts.len() != 4 || !ok_name || !parts[1].starts_with("http") {
+        let upstream_ok = parts.get(4).is_none_or(|u| is_loopback_upstream(u));
+        if !(4..=5).contains(&parts.len()) || !ok_name || !parts[1].starts_with("http") {
             errors.push(format!(
-                "line {}: expected \"name | http://address | start command | stop command\"",
+                "line {}: expected \"name | http://address | start command | stop command [| 127.0.0.1:port]\"",
+                i + 1
+            ));
+            continue;
+        }
+        if !upstream_ok {
+            errors.push(format!(
+                "line {}: the fifth field must be 127.0.0.1:<port> or localhost:<port>",
                 i + 1
             ));
             continue;
@@ -66,9 +80,17 @@ pub fn parse(text: &str) -> (Vec<App>, Vec<String>) {
             url: parts[1].into(),
             start: parts[2].into(),
             stop: parts[3].into(),
+            upstream: parts.get(4).map(|u| u.to_string()),
         });
     }
     (apps, errors)
+}
+
+/// Caddy only forwards to apps on this machine's loopback address.
+pub fn is_loopback_upstream(u: &str) -> bool {
+    u.rsplit_once(':').is_some_and(|(h, p)| {
+        matches!(h, "127.0.0.1" | "localhost") && p.parse::<u16>().is_ok_and(|p| p > 0)
+    })
 }
 
 fn action_of(text: &str) -> Option<Action> {
