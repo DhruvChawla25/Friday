@@ -55,6 +55,14 @@ fridayd server caddy --write ~/Caddyfile   # one Tailscale-only site per app; th
 ```
 `fridayd server status` reads `server.txt` for the address; set `FRIDAY_SERVER_SSH=user@host` if your SSH user differs. App commands run on the machine where `fridayd` runs, so run `fridayd app ...` on the server. Apps must listen on `127.0.0.1:<port>` only (compose: `"127.0.0.1:8081:80"`); Caddy serves the same port on the Tailscale address.
 
+## Deploying a project (T65)
+```sh
+fridayd server deploy ~/Projects/coffee --port 8080 [--name coffee-site]   # asks first: files a deploy approval
+fridayd approve <task>                                                     # you say yes
+fridayd server deploy ~/Projects/coffee --port 8080 --task <task>          # copies over SSH, docker compose up -d, adds it to apps.txt, checks it answers
+```
+The folder needs a compose file. `.env` files, keys, `.git`, `node_modules`, credentials and symlinks are never copied: create any `.env` on the server yourself. The app lands in `~/apps/<name>` on the server. The `apps.txt` line starts and stops it over SSH, so `fridayd app start <name>` works from the Mac too. Needs `ssh` and `rsync` on the Mac, and `FRIDAY_SERVER_SSH=user@host` if your SSH user differs.
+
 ## Next
 - T60–T65 add the server API on Tailscale, sending tasks from the Mac, running your apps, status, Caddy and deploys.
 - T66 is the real setup on the laptop, when you are at it.

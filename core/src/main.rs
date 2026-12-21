@@ -40,6 +40,7 @@ USAGE:
   fridayd app start|stop|restart|status [name]  Run your apps from apps.txt
   fridayd server status [--local]  Is the server online, load, memory, disk, Ollama, your apps
   fridayd server caddy [--ip <addr>] [--write <file>]  Caddyfile for your apps, Tailscale address only
+  fridayd server deploy <folder> --port <port> [--name <n>] [--task <id>]  Copy a project to the server (asks first)
   fridayd version
 ";
 

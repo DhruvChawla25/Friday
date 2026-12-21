@@ -272,11 +272,12 @@ fn local_probe(script: &str) -> Option<String> {
 /// `fridayd server status|caddy|deploy`. Returns the exit code.
 pub fn cli(args: &[String]) -> i32 {
     match args.first().map(String::as_str) {
+        Some("deploy") => crate::deploy::cli(&args[1..]),
         Some("caddy") => crate::caddy::cli(&args[1..]),
         Some("status") => status_cli(args.iter().any(|a| a == "--local")),
         _ => {
             eprintln!(
-                "usage: fridayd server status [--local] | caddy [--ip <addr>] [--write <file>]"
+                "usage: fridayd server status [--local] | caddy [--ip <addr>] [--write <file>] | deploy <folder> --port <p>"
             );
             2
         }
