@@ -17,6 +17,7 @@
 //! | POST | /tasks/<id>/cancel | cancel |
 //! | GET  | /approvals | what waits for you |
 //! | POST | /tasks/<id>/approve, /reject | answer an approval |
+//! | GET  | /, /app.js, /logic.js, /style.css | the web dashboard (no data, no token; see `web`) |
 
 use crate::approvals::Gates;
 use crate::tasks::{Error as TaskError, Store};
@@ -88,12 +89,7 @@ pub fn handle(
     hooks: &Hooks,
     now: i64,
 ) -> (u16, Value) {
-    let host = req
-        .host
-        .rsplit_once(':')
-        .map_or(req.host.as_str(), |(h, _)| h)
-        .to_ascii_lowercase();
-    if !matches!(host.as_str(), "127.0.0.1" | "localhost") && !extra_hosts.contains(&host) {
+    if !host_allowed(&req.host, extra_hosts) {
         return (403, json!({"error": "this host name is not allowed"}));
     }
     if !req.token.as_deref().is_some_and(|t| constant_eq(t, token)) {
@@ -170,6 +166,15 @@ pub fn handle(
         }
         other => (500, json!({"error": other.to_string()})),
     })
+}
+
+/// The `Host` rule: 127.0.0.1, localhost, or one of `extra_hosts`.
+pub fn host_allowed(host_header: &str, extra_hosts: &[String]) -> bool {
+    let host = host_header
+        .rsplit_once(':')
+        .map_or(host_header, |(h, _)| h)
+        .to_ascii_lowercase();
+    matches!(host.as_str(), "127.0.0.1" | "localhost") || extra_hosts.contains(&host)
 }
 
 fn with_id(
@@ -306,6 +311,16 @@ pub fn bind_tailnet(ip: std::net::Ipv4Addr, port: u16) -> std::io::Result<TcpLis
     TcpListener::bind((ip, port))
 }
 
+fn json_response(code: u16, body: &str) -> Vec<u8> {
+    format!(
+        "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\n{}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        reason(code),
+        crate::web::COMMON_HEADERS,
+        body.len()
+    )
+    .into_bytes()
+}
+
 /// Serves requests one at a time, forever (or `limit` requests in tests).
 pub fn serve(
     listener: &TcpListener,
@@ -321,19 +336,14 @@ pub fn serve(
             break;
         }
         let Ok(mut stream) = conn else { continue };
-        let (code, body) = match read_request(&mut stream) {
-            Ok(req) => handle(store, &req, token, extra_hosts, hooks, now()),
-            Err(e) => (400, json!({"error": e.to_string()})),
+        let bytes = match read_request(&mut stream) {
+            Ok(req) => crate::web::respond(&req, extra_hosts).unwrap_or_else(|| {
+                let (code, body) = handle(store, &req, token, extra_hosts, hooks, now());
+                json_response(code, &body.to_string())
+            }),
+            Err(e) => json_response(400, &json!({"error": e.to_string()}).to_string()),
         };
-        let body = body.to_string();
-        let _ = stream.write_all(
-            format!(
-                "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                reason(code),
-                body.len()
-            )
-            .as_bytes(),
-        );
+        let _ = stream.write_all(&bytes);
         if limit.is_some_and(|l| served + 1 >= l) {
             break;
         }

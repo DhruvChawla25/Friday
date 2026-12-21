@@ -45,3 +45,4 @@ pub mod tasks;
 pub mod training;
 pub mod vault;
 pub mod watch;
+pub mod web;

@@ -180,7 +180,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T42** Antigravity driver (open the app and paste the prompt)
 - [ ] **T43** Knowledge notes from `ai/knowledge/complete-engineer-roadmap.md` (one section at a time)
 - [ ] **T44** Android app skeleton (Kotlin): notifications + approve/reject
-- [ ] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale
+- [x] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale
 - [ ] Extra ideas: daily briefing, usage-aware autopilot, watch folders, review-before-push, second opinion, screen-aware help, habits, spending guard, study planner ([design §11](FRIDAY_AI_DESIGN.md#11-more-features-to-add-later))
 
 Already on `main`: AI status in the dashboard (#13), "did you mean" (#16), the routing eval (#17), spoken replies (#30). Still open and covered by this plan: #12, #14, #15 (Friday brain, T30), #28 (T35), #29 (T36).
