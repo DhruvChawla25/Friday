@@ -44,6 +44,17 @@ tailscale ip -4                        # the laptop's Tailscale address
 ollama list                            # downloaded models
 ```
 
+## Your apps (T62–T64)
+`apps.txt` (next to the task database) lists them: `name | http://address:port | start command | stop command`.
+
+```sh
+fridayd app start|stop|restart <name>   # runs the command from apps.txt (timeout, audit log), then checks the address
+fridayd app status [name]               # is it up? (HTTP check)
+fridayd server status                   # online, load, memory, disk, Ollama models, apps up (SSH to the server; --local for this machine)
+fridayd server caddy --write ~/Caddyfile   # one Tailscale-only site per app; then: caddy reload --config ~/Caddyfile
+```
+`fridayd server status` reads `server.txt` for the address; set `FRIDAY_SERVER_SSH=user@host` if your SSH user differs. App commands run on the machine where `fridayd` runs, so run `fridayd app ...` on the server. Apps must listen on `127.0.0.1:<port>` only (compose: `"127.0.0.1:8081:80"`); Caddy serves the same port on the Tailscale address.
+
 ## Next
 - T60–T65 add the server API on Tailscale, sending tasks from the Mac, running your apps, status, Caddy and deploys.
 - T66 is the real setup on the laptop, when you are at it.

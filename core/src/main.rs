@@ -39,6 +39,7 @@ USAGE:
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd app start|stop|restart|status [name]  Run your apps from apps.txt
   fridayd server status [--local]  Is the server online, load, memory, disk, Ollama, your apps
+  fridayd server caddy [--ip <addr>] [--write <file>]  Caddyfile for your apps, Tailscale address only
   fridayd version
 ";
 

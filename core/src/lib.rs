@@ -15,6 +15,7 @@ pub mod audit;
 pub mod autopilot;
 pub mod brain;
 pub mod briefing;
+pub mod caddy;
 pub mod devices;
 pub mod eval;
 pub mod fallback;
