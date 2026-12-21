@@ -40,7 +40,7 @@ Later Friday gets **its own model** (start with Qwen 2.5 7B, then fine-tune, the
                                ▼               ▼              ▼             ▼
                          Claude Code       OpenCode        Qwen Code     Ollama (local, free)
                          (claude -p)      (opencode run)   (qwen -p)     Gemini CLI · Codex · Qoder
-                                                                         Antigravity (app, via UI)
+                                                                         Antigravity (app, you paste)
 ```
 
 ### Why split the Mac app and Core?
@@ -75,7 +75,7 @@ Core keeps a live list of every AI it can use. **Detection runs locally, with no
 | **Codex CLI** | `codex exec "<prompt>"` | Coding | Local | Your plan |
 | **Qoder** | `qodercli -p "<prompt>"` when installed; otherwise the app | Coding | Local project files (already read) | Your plan |
 | **Ollama** | HTTP on `127.0.0.1:11434`, or `ollama run <model>` | Friday's own brain, private tasks, unlimited, offline | None: local | Free |
-| **Antigravity** | No CLI yet → open the app and paste the prompt (UI automation, last choice) | Agentic IDE tasks | Its local files (already read) | Your plan |
+| **Antigravity** | No CLI found → `fridayd antigravity`: brief on the clipboard, app opened on the project, you paste (no keystrokes, no Accessibility) | Agentic IDE tasks | Its local files (already read) | Your plan |
 
 Each agent is described by a small **card** (`core/agents/*.toml` later): name, binary, how to send a prompt, how to read streamed output, strengths, context size, whether it can edit files, and where its limits come from. Adding a new AI means adding one card.
 

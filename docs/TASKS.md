@@ -177,7 +177,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
 - [x] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
 - [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
-- [ ] **T42** Antigravity driver (open the app and paste the prompt)
+- [x] **T42** Antigravity driver (open the app and paste the prompt)
 - [ ] **T43** Knowledge notes from `ai/knowledge/complete-engineer-roadmap.md` (one section at a time)
 - [ ] **T44** Android app skeleton (Kotlin): notifications + approve/reject
 - [ ] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale

@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, memory,
-    models, pipeline, placement, planner, remote, review, router, runner, spending, status, study,
-    summary, task_cli, tasks, training, vault,
+    agents, antigravity, api, approvals, autopilot, brain, briefing, eval, forge, language, limits,
+    memory, models, pipeline, placement, planner, remote, review, router, runner, spending, status,
+    study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -21,6 +21,7 @@ USAGE:
   fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
   fridayd memory show|add|import|wipe [project]  Per-project facts (opt-in; import CLAUDE.md, AGENTS.md, QWEN.md, GEMINI.md)
+  fridayd antigravity \"<request>\" [project]  Copy the brief, open Antigravity on the project; you paste
   fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd approvals         What is waiting for you
   fridayd approve <task>    Let a waiting task continue
@@ -245,6 +246,13 @@ fn main() {
             }
         }
         Some("memory") => match memory::cli_from_system(&args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
+        Some("antigravity") => match antigravity::cli_from_system(&args[1..]) {
             Ok(text) => print!("{text}"),
             Err(e) => {
                 eprintln!("{e}");
