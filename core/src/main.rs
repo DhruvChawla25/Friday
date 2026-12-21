@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, antigravity, api, approvals, autopilot, brain, briefing, eval, forge, language, limits,
-    memory, models, pipeline, placement, planner, remote, review, router, runner, spending, status,
-    study, summary, task_cli, tasks, training, vault,
+    agents, antigravity, api, appctl, approvals, autopilot, brain, briefing, eval, forge, language,
+    limits, memory, models, pipeline, placement, planner, remote, review, router, runner, spending,
+    status, study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -37,6 +37,7 @@ USAGE:
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
+  fridayd app start|stop|restart|status [name]  Run your apps from apps.txt
   fridayd version
 ";
 
@@ -621,6 +622,7 @@ fn main() {
                 }
             }
         }
+        Some("app") => std::process::exit(appctl::cli(&args[1..])),
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
