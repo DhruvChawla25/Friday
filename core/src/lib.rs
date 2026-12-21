@@ -21,6 +21,7 @@ pub mod habits;
 pub mod http;
 pub mod language;
 pub mod limits;
+pub mod memory;
 pub mod models;
 pub mod notify;
 pub mod output;

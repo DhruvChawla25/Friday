@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, models,
-    pipeline, placement, planner, remote, review, router, runner, spending, status, study, summary,
-    task_cli, tasks, training, vault,
+    agents, api, approvals, autopilot, brain, briefing, eval, forge, language, limits, memory,
+    models, pipeline, placement, planner, remote, review, router, runner, spending, status, study,
+    summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -20,6 +20,7 @@ USAGE:
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
+  fridayd memory show|add|import|wipe [project]  Per-project facts (opt-in; import CLAUDE.md, AGENTS.md, QWEN.md, GEMINI.md)
   fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd approvals         What is waiting for you
   fridayd approve <task>    Let a waiting task continue
@@ -230,10 +231,26 @@ fn main() {
                 eprintln!("skipped playbook {e}");
             }
             match forge::find(&books, &request) {
-                Some(book) => print!("{}", forge::render(&forge::forge(book, &request))),
+                Some(book) => {
+                    let mut brief = forge::forge(book, &request);
+                    if let Ok(cwd) = std::env::current_dir() {
+                        forge::attach_memory(
+                            &mut brief,
+                            &memory::section_for(&memory::default_dir(), &cwd),
+                        );
+                    }
+                    print!("{}", forge::render(&brief));
+                }
                 None => println!("No playbook matches; the request goes to the agent as it is."),
             }
         }
+        Some("memory") => match memory::cli_from_system(&args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("secret") => {
             let v = vault::Vault::new(vault::KeychainStore, vault::default_names_file());
             let mut ask = || vault::read_hidden("Value (hidden): ");

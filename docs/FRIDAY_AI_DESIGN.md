@@ -146,7 +146,7 @@ Friday's model **does not try to be Claude**. It understands and decides, and it
 ## 8. Memory
 
 - **You**: preferences and facts (the existing opt-in `memory.txt` grows into this).
-- **Projects**: one memory file per project (stack, deploy target, decisions, what was done).
+- **Projects**: one memory file per project (stack, deploy target, decisions, what was done).  Opt-in: `fridayd memory add|import` creates it; nothing is saved otherwise.
 - **Imported**: Friday reads other AIs' memory files (`CLAUDE.md`, `AGENTS.md`, `.opencode/`, `QWEN.md`, `GEMINI.md`) so that all agents share what they know about a project, and writes back a short summary after each task.
 - All memory is plain text you can read and delete.
 
