@@ -211,6 +211,9 @@ fn main() {
                             )
                             .values(),
                             audit_dir: Some(friday_core::audit::default_dir()),
+                            notes: std::env::current_dir()
+                                .map(|cwd| memory::section_for(&memory::default_dir(), &cwd))
+                                .unwrap_or_default(),
                         },
                         limits::now,
                         &mut |line| println!("{line}"),
@@ -564,6 +567,7 @@ fn main() {
                                 )
                                 .values(),
                                 audit_dir: Some(friday_core::audit::default_dir()),
+                                notes: String::new(),
                             },
                             limits::now,
                             &mut |line| println!("{line}"),
@@ -673,6 +677,7 @@ fn start_on_this_machine(db: std::path::PathBuf, id: i64) -> Result<(), String> 
                         )
                         .values(),
                         audit_dir: Some(friday_core::audit::default_dir()),
+                        notes: String::new(),
                     },
                     limits::now,
                     &mut |_| {},

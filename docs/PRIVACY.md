@@ -70,6 +70,7 @@ Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger 
 **What is new and honest to know**
 - **Core is not sandboxed.** It runs as you, as a login item you can switch off in *System Settings → General → Login Items*. It has to be outside the sandbox to start other programs and use git.
 - **Your request goes to the AI you (or the router) pick.** When a task runs on Claude Code, Gemini CLI, Qwen Code or a cloud model in OpenCode, the task text and the files that agent reads are sent to that company (Anthropic, Google, Alibaba, or OpenCode's provider), under **their** privacy terms, exactly as if you had run the tool yourself. Friday adds nothing about you.
+- **Project memory is opt-in, and travels with your tasks.** Friday keeps notes about a project only after you run `fridayd memory add` or `fridayd memory import` in its folder. From then on, tasks you start from that folder with `fridayd run` include those notes (at most 2,000 characters, secrets masked), so a cloud AI sees them too. `fridayd memory show` lists them and `fridayd memory wipe` deletes them.
 - **Private tasks stay on this Mac.** Requests about personal data (messages, passwords, health, money, diaries) are sent only to local models (Ollama, LM Studio). If none is installed, the task fails instead of falling back to the cloud.
 - **Secrets** you save with `fridayd secret set` live in the macOS Keychain. Prompts refer to them only by name (`vault:<name>`). An agent gets a value only as an environment variable when it starts, and values are masked as `[secret]` in all output, results, notifications and logs.
 - **Big actions wait for you:** deploying, spending money, deleting outside the task folder, installing software, pushing to `main`, a key's first use, and a new network host.
@@ -79,6 +80,7 @@ Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger 
 
 | File | What | Kept |
 |---|---|---|
+| `memory/*.txt` | Project notes you added or imported, plain text you can edit | Until you wipe them |
 | `core.db` | Tasks: your request, state, which AI, the redacted result, and approvals | Until you delete them |
 | `~/Friday/tasks/<id>/` | Each task's work folder and `task.log` (the agent's output) | Until you delete them |
 | `audit/YYYY-MM-DD.jsonl` | One line per action (who, what, when), redacted | 30 days |

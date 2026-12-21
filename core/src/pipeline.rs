@@ -94,6 +94,9 @@ pub struct RunConfig {
     pub secrets: Vec<String>,
     /// Where the audit log goes; `None` turns it off (tests).
     pub audit_dir: Option<PathBuf>,
+    /// Project memory sent along with the request (see `memory`); usually empty.
+    /// The task, its routing and the audit log keep only the request itself.
+    pub notes: String,
 }
 
 /// Runs a request end to end. `print` receives every line to show the user,
@@ -147,6 +150,11 @@ pub fn run_existing(
         ));
     }
     let request_text = task.request.as_str();
+    let prompt = if config.notes.is_empty() {
+        request_text.to_string()
+    } else {
+        format!("{request_text}\n\n{}", config.notes.trim_end())
+    };
     // Everything shown or stored goes through redaction first.
     let secrets = &config.secrets;
     let mut print = |line: &str| print(&crate::redact::redact(line, secrets));
@@ -176,7 +184,7 @@ pub fn run_existing(
         .iter()
         .filter_map(|choice| {
             let c = candidates.iter().find(|c| c.agent.id == choice.agent_id)?;
-            let spec = RunSpec::for_agent(&c.agent, request_text, None, PathBuf::new())?;
+            let spec = RunSpec::for_agent(&c.agent, &prompt, None, PathBuf::new())?;
             Some(Attempt {
                 agent_id: choice.agent_id.to_string(),
                 spec,
@@ -407,6 +415,7 @@ mod tests {
                     timeout: Duration::from_secs(20),
                     secrets: vec!["hunter2-secret".to_string()],
                     audit_dir: Some(root.join("audit")),
+                    notes: String::new(),
                 },
                 || 100,
                 &mut |l| lines.push(l.to_string()),
@@ -443,6 +452,30 @@ mod tests {
             let audit = crate::audit::AuditLog::new(root.join("audit"), vec![]).read_all();
             let actions: Vec<&str> = audit.iter().map(|e| e.action.as_str()).collect();
             assert_eq!(actions, vec!["task_added", "routed", "agent_ran", "done"]);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn project_notes_reach_the_agent_but_not_the_task() {
+            let root = temp("notes");
+            let store = Store::in_memory().unwrap();
+            let a = fake(&root, "opencode", r#"echo "got: $2""#, Limit::Unknown);
+            let config = RunConfig {
+                tasks_root: root.join("home"),
+                timeout: Duration::from_secs(20),
+                secrets: vec![],
+                audit_dir: None,
+                notes: "## Project notes\n- my bank app uses Swift\n".into(),
+            };
+            let mut lines = Vec::new();
+            let report = run(&store, "fix my code", &[a], &config, || 100, &mut |l| {
+                lines.push(l.to_string())
+            })
+            .unwrap();
+            assert_eq!(report.state, State::Done);
+            assert!(!report.request.private, "notes must not change the routing");
+            assert!(lines.iter().any(|l| l.contains("bank app uses Swift")));
+            assert_eq!(store.get(1).unwrap().request, "fix my code");
             let _ = std::fs::remove_dir_all(&root);
         }
 
