@@ -19,6 +19,8 @@ protocol Skill: Sendable {
 /// Routes a command to the first skill that can handle it.
 struct SkillRegistry: Sendable {
     let skills: [any Skill]
+    /// Asked only when no skill knows the command.
+    var brain: Brain?
 
     /// The skill that will handle `command`: the first one that accepts it.
     func skill(for command: Command) -> (any Skill)? {
@@ -34,8 +36,23 @@ struct SkillRegistry: Sendable {
         if let skill = skill(for: command) {
             return await skill.handle(command)
         }
+        if let brain, let route = await brain.route(command.raw), let reply = await follow(route, command, brain) {
+            return reply
+        }
         let examples = skills.map(\.example)
         let suggestion = CommandSuggester.suggest(for: text, examples: examples)
         return Persona.unrecognised(examples: examples, suggestion: suggestion)
+    }
+
+    /// Nil when it led nowhere, so the usual "not recognised" reply follows.
+    private func follow(_ route: BrainRoute, _ command: Command, _ brain: Brain) async -> String? {
+        switch route {
+        case .command(let text):
+            let known = Command(text)
+            return await skill(for: known)?.handle(known)
+        case .say(let reply): return reply
+        case .notYet(let what): return Persona.notYet(what)
+        case .queue: return await brain.queue(command.raw).map(Persona.queued)
+        }
     }
 }

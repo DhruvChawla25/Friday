@@ -75,3 +75,14 @@ Talking to `127.0.0.1` from the app would need the **network client entitlement*
 2. XPC listener in Core (a small Swift shim or the `xpc` C API from Rust), with the code-signature check.
 3. App side: `CoreConnector.swift`, built like `FridayOnlineConnector.swift`.
 4. Show the task queue, agents and limits from Core in the dashboard (T38).
+
+## Asking the brain
+
+When none of Friday's own skills know a command, the app sends `{"op": "ask", "request": "..."}`. Core asks the local model (Ollama on this Mac) and returns what it thinks you meant. **The model only picks; the app acts:**
+
+- An action becomes one of the commands the app already has ("open Spotify"), and runs through that skill and its rules.
+- Something Friday understands but cannot do yet gets a plain "I cannot do that yet".
+- Work for an AI agent goes into Core's queue. It does not start by itself.
+- Erasing memory is never done on a guess: you have to say "wipe memory".
+
+If Core or the model is off, Friday answers exactly as before.

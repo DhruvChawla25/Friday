@@ -19,6 +19,7 @@ KC="$HOME/Library/Keychains/friday-signing.keychain-db"
 PASSFILE="$HOME/.config/friday/signing-keychain-password"
 BIN="$HOME/Library/Application Support/Friday/bin/fridayd"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+AI="$HOME/Library/Application Support/Friday/ai"
 DOMAIN="gui/$(id -u)"
 
 case "${1:-}" in
@@ -37,7 +38,12 @@ case "${1:-}" in
     codesign --force --sign "$NAME" --keychain "$KC" --identifier "$LABEL" \
       --options runtime --timestamp=none "$BIN"
     codesign --verify --strict "$BIN"
+    # The brain's prompts, so Core does not need this folder afterwards.
+    mkdir -p "$AI/prompts"
+    cp ../ai/prompts/*.md "$AI/prompts/"
     cp "LaunchAgents/$LABEL.plist" "$PLIST"
+    plutil -insert EnvironmentVariables -dictionary "$PLIST"
+    plutil -insert EnvironmentVariables.FRIDAY_AI_DIR -string "$AI" "$PLIST"
     plutil -replace ProgramArguments.0 -string "$BIN" "$PLIST"
     launchctl bootstrap "$DOMAIN" "$PLIST"
     echo "✔ Friday Core is on. The Friday app must be installed with \"make install\" to reach it."

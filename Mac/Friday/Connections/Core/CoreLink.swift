@@ -28,12 +28,16 @@ enum CoreLink {
     struct Request: Encodable, Equatable, Sendable {
         var op: String
         var id: Int?
+        var request: String?
 
         static let status = Request(op: "status")
         static let tasks = Request(op: "tasks.list")
         static let approvals = Request(op: "approvals.list")
         static func approve(_ id: Int) -> Request { Request(op: "approve", id: id) }
         static func reject(_ id: Int) -> Request { Request(op: "reject", id: id) }
+        /// What does this message mean? Answered by the local model.
+        static func ask(_ text: String) -> Request { Request(op: "ask", request: text) }
+        static func add(_ text: String) -> Request { Request(op: "tasks.add", request: text) }
     }
 
     private struct Reply<Result: Decodable>: Decodable {

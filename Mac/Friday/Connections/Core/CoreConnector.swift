@@ -25,8 +25,8 @@ final class CoreConnector: CoreConnecting, @unchecked Sendable {
     private let timeout: TimeInterval
 
     /// Connects to the installed Core, which must be signed by whoever signed this app.
-    convenience init() {
-        self.init(timeout: 10) { () throws(CoreLink.Failure) in
+    convenience init(timeout: TimeInterval = 10) {
+        self.init(timeout: timeout) { () throws(CoreLink.Failure) in
             guard let signer = CodeSigner.current else { throw .unsignedApp }
             let connection = xpc_connection_create_mach_service(CoreLink.machServiceName, nil, 0)
             let rule = signer.requirement(identifier: CoreLink.coreIdentifier)

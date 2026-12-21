@@ -66,7 +66,10 @@ static xpc_connection_t start_listener(xpc_connection_t listener, const char *re
 
 // Listens on a Mach service that launchd declared for this process. Never returns.
 void friday_link_serve(const char *service, const char *requirement, friday_link_handler handler) {
-    dispatch_queue_t queue = dispatch_queue_create("com.dhruvchawla.friday.core.link", NULL);
+    // Concurrent, so a slow question to the brain does not hold up the task list.
+    // Each connection still gets its own messages in order.
+    dispatch_queue_t queue =
+        dispatch_queue_create("com.dhruvchawla.friday.core.link", DISPATCH_QUEUE_CONCURRENT);
     xpc_connection_t listener =
         xpc_connection_create_mach_service(service, queue, XPC_CONNECTION_MACH_SERVICE_LISTENER);
     start_listener(listener, requirement, handler, queue);

@@ -99,7 +99,8 @@ final class Assistant {
                 lister: WorkspaceRunningAppLister(),
                 sampler: WorkspaceAppUsageSampler(),
                 quitter: WorkspaceAppQuitter(),
-                memory: memory))
+                memory: memory),
+            brain: .live)
         return Assistant(memory: memory, registry: registry, speaker: speaker)
     }
 

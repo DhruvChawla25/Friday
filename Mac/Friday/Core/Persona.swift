@@ -24,6 +24,14 @@ enum Persona {
         return String(localized: "Command not recognised.") + " " + help(examples: examples)
     }
 
+    static func notYet(_ what: String) -> String {
+        String(localized: "I understood, but I cannot do that yet: \(what).", comment: "A skill name, e.g. set volume")
+    }
+
+    static func queued(_ task: Int) -> String {
+        String(localized: "That needs an AI agent. It is in the queue as task \(task), not started yet.")
+    }
+
     static let memoryDisabled = String(localized: "Memory is off. Enable it in Settings to store facts.")
     static let memorySaved = String(localized: "Saved to memory.")
     static let memoryEmpty = String(localized: "Memory is empty.")

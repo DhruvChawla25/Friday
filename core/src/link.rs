@@ -22,6 +22,8 @@ pub const APP_IDENTIFIER: &str = "com.dhruvchawla.friday";
 
 /// `tasks.list` sends every unfinished task and this many finished ones.
 const FINISHED_TASKS: usize = 30;
+/// Longest message the brain is asked about, in characters.
+const ASK_CHARS: usize = 2000;
 /// Longest task result sent in a list, in characters (`tasks.get` sends it all).
 const LIST_RESULT_CHARS: usize = 300;
 
@@ -66,6 +68,23 @@ pub fn answer(store: &Store, message: &[u8], status: &dyn Fn() -> Value, now: i6
 }
 
 type Route = (String, &'static str, String, String);
+
+/// `{"op": "ask", "request": "..."}`: what the local brain thinks the message
+/// means. It only answers; the app decides what to run. `None` for other operations.
+pub fn answer_ask(message: &[u8], ask: &dyn Fn(&str) -> Result<Value, String>) -> Option<Value> {
+    let message: Value = serde_json::from_slice(message).ok()?;
+    if message["op"] != "ask" {
+        return None;
+    }
+    let text = message["request"].as_str().unwrap_or_default().trim();
+    if text.is_empty() || text.chars().count() > ASK_CHARS {
+        return Some(json!({"ok": false, "error": "nothing to ask, or too long"}));
+    }
+    Some(match ask(text) {
+        Ok(intent) => json!({"ok": true, "result": intent}),
+        Err(error) => json!({"ok": false, "error": error}),
+    })
+}
 
 /// Turns `{"op": ...}` into the matching API call.
 fn route(message: &[u8]) -> Result<Route, String> {
@@ -139,8 +158,8 @@ pub fn serve_or_exit() -> ! {
 
 #[cfg(target_os = "macos")]
 mod xpc {
-    use super::answer;
-    use crate::{limits, status, tasks};
+    use super::{answer, answer_ask};
+    use crate::{brain, language, limits, models, status, tasks};
     use serde_json::json;
     use std::ffi::{CStr, CString, c_char, c_void};
 
@@ -182,10 +201,29 @@ mod xpc {
         unsafe { friday_link_serve(service.as_ptr(), requirement.as_ptr(), on_message) }
     }
 
-    /// Called by the shim on one serial queue, for checked callers only.
+    /// Asks the local model (Ollama on this Mac). Shorter than the app's own wait.
+    fn ask_brain(text: &str) -> Result<serde_json::Value, String> {
+        let model = std::env::var("FRIDAY_MODEL")
+            .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+        let prompt =
+            std::fs::read_to_string(brain::prompt_path(&model)).map_err(|e| e.to_string())?;
+        let mut brain = brain::Brain::new(&model, prompt)
+            .with_reply_language(language::read(&language::default_file()));
+        brain.timeout = std::time::Duration::from_secs(25);
+        brain
+            .understand(text)
+            .map(|intent| json!(intent))
+            .map_err(|e| e.to_string())
+    }
+
+    /// Called by the shim for checked callers only. Messages on one connection
+    /// come one by one; different connections run side by side.
     extern "C" fn on_message(json: *const u8, len: usize, ctx: *mut c_void) {
         // SAFETY: the shim passes a valid buffer for the length of this call.
         let message = unsafe { std::slice::from_raw_parts(json, len) };
+        if let Some(reply) = answer_ask(message, &ask_brain) {
+            return send(ctx, &reply);
+        }
         let path = std::env::var_os("FRIDAY_DB")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(tasks::default_db_path);
@@ -273,6 +311,25 @@ mod tests {
             &|| json!([{"id": "ollama"}]),
             10,
         )
+    }
+
+    #[test]
+    fn ask_goes_to_the_brain_and_nothing_else_does() {
+        let brain = |text: &str| match text {
+            "spotify khol" => Ok(json!({"intent": "system_action", "skill": "open_app"})),
+            _ => Err("Ollama is not reachable".to_string()),
+        };
+        let call = |m: Value| answer_ask(m.to_string().as_bytes(), &brain);
+        let ok = call(json!({"op": "ask", "request": " spotify khol "})).unwrap();
+        assert_eq!(ok["result"]["skill"], "open_app");
+        let down = call(json!({"op": "ask", "request": "hi"})).unwrap();
+        assert_eq!(down["ok"], false);
+        for bad in [json!(""), json!(7), json!("x".repeat(2001))] {
+            let reply = call(json!({"op": "ask", "request": bad})).unwrap();
+            assert_eq!(reply["ok"], false);
+        }
+        assert!(call(json!({"op": "tasks.list"})).is_none());
+        assert!(answer_ask(b"not json", &brain).is_none());
     }
 
     #[test]
