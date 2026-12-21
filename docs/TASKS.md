@@ -157,7 +157,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → `fridayd run --on server "<request>"` and automatic placement (T58): the Mac posts the task to the server's API, follows its live output, and gets the result. **Done when** tested against a local mock server.
 - [x] **T62** Run your apps on the server · `area: core`, `size: S`
   → Start/stop/restart from `apps.txt` through the runner (with timeout and audit), and "is it up?" by an HTTP check of its address. **Done when** tested with fake commands and a mock HTTP app.
-- [ ] **T63** `fridayd server status` · `area: core`, `size: S`
+- [x] **T63** `fridayd server status` · `area: core`, `size: S`
   → Online or not, load, free memory and disk, Ollama models, which apps are up. **Done when** the text is tested.
 - [ ] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
   → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.

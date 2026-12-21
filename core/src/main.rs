@@ -7,8 +7,8 @@
 
 use friday_core::{
     agents, antigravity, api, appctl, approvals, autopilot, brain, briefing, eval, forge, language,
-    limits, memory, models, pipeline, placement, planner, remote, review, router, runner, spending,
-    status, study, summary, task_cli, tasks, training, vault,
+    limits, memory, models, pipeline, placement, planner, remote, review, router, runner,
+    serverstatus, spending, status, study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -38,6 +38,7 @@ USAGE:
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd app start|stop|restart|status [name]  Run your apps from apps.txt
+  fridayd server status [--local]  Is the server online, load, memory, disk, Ollama, your apps
   fridayd version
 ";
 
@@ -623,6 +624,7 @@ fn main() {
             }
         }
         Some("app") => std::process::exit(appctl::cli(&args[1..])),
+        Some("server") => std::process::exit(serverstatus::cli(&args[1..])),
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
