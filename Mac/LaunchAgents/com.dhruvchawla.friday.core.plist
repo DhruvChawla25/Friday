@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: Scripts/core-agent.sh fills in the path to fridayd and installs it. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.dhruvchawla.friday.core</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@FRIDAYD@</string>
+		<string>link</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.dhruvchawla.friday.core</key>
+		<true/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

@@ -8,6 +8,7 @@ struct DashboardView: View {
     let assistant: Assistant
     let connections: Connections
     let aiUsage: AIUsageMonitor
+    let core: CoreMonitor
     let media: MediaCenter
     let shortcut: DashboardShortcut
     var onMinimize: () -> Void = {}
@@ -26,6 +27,7 @@ struct DashboardView: View {
                     ConnectedSection(connections: connections)
                     MediaSection(media: media)
                     AIUsageSection(monitor: aiUsage)
+                    CoreSection(monitor: core)
                     if !assistant.history.isEmpty {
                         HistoryLog(exchanges: assistant.history)
                     }

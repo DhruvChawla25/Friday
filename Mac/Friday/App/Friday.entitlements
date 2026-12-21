@@ -35,6 +35,7 @@
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>com.dhruvchawla.friday.online</string>
+		<string>com.dhruvchawla.friday.core</string>
 	</array>
 </dict>
 </plist>

@@ -206,13 +206,13 @@ final class FridayOnlineConnector: FridayOnlineConnecting, @unchecked Sendable {
 }
 
 /// Resumes a continuation exactly once, whichever XPC callback fires first.
-private final class ResumeOnce: @unchecked Sendable {
+final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<Data?, Never>?
+    private var continuation: CheckedContinuation<Value, Never>?
 
-    init(_ continuation: CheckedContinuation<Data?, Never>) { self.continuation = continuation }
+    init(_ continuation: CheckedContinuation<Value, Never>) { self.continuation = continuation }
 
-    func resume(_ value: Data?) {
+    func resume(_ value: Value) {
         let pending = lock.withLock {
             defer { continuation = nil }
             return continuation

@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let connections: Connections
     let assistant: Assistant
     let aiUsage = AIUsageMonitor()
+    let core = CoreMonitor()
     let media: MediaCenter
 
     override init() {
@@ -27,9 +28,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
     let shortcut = DashboardShortcut()
 
+    private var isHostingTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // No Dock icon and no way to take focus while hosting unit tests.
+        if isHostingTests { NSApp.setActivationPolicy(.prohibited) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When hosting unit tests, do nothing visible.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        guard !isHostingTests else { return }
 
         // Restarted by the memory guard: let the old copy finish leaving first.
         MemoryGuard.waitForPreviousCopy()
@@ -42,8 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let dashboard = DashboardController(
             rootView: DashboardView(
-                assistant: assistant, connections: connections, aiUsage: aiUsage, media: media,
-                shortcut: shortcut,
+                assistant: assistant, connections: connections, aiUsage: aiUsage, core: core,
+                media: media, shortcut: shortcut,
                 onMinimize: { [weak self] in self?.dashboard?.hide() }
             )
             .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height),
@@ -59,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         connections.start()
         aiUsage.start { [weak dashboard] in dashboard?.isVisible ?? false }
+        core.start { [weak dashboard] in dashboard?.isVisible ?? false }
         media.start { [weak dashboard] in dashboard?.isVisible ?? false }
         assistant.startPruning()
         memoryGuard.start()
@@ -87,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connections.refresh()
         if dashboard?.isVisible == false {
             aiUsage.refresh()
+            core.refresh()
             media.refresh()
         }
         dashboard?.toggle(from: orb?.frame)
@@ -95,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showDashboard() {
         connections.refresh()
         aiUsage.refresh()
+        core.refresh()
         media.refresh()
         dashboard?.show(from: orb?.frame)
     }

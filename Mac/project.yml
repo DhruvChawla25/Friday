@@ -75,6 +75,8 @@ targets:
         # networked component and answers only usage-limit questions. Not a network entitlement.
         com.apple.security.temporary-exception.mach-lookup.global-name:
           - com.dhruvchawla.friday.online
+          # Friday Core on this Mac: its tasks, agents and limits. Local XPC, not the network.
+          - com.dhruvchawla.friday.core
         # Apple Events, all local: Chrome (WhatsApp Web's unread number when the Mac app is
         # missing; what YouTube tabs are playing), Brave (YouTube tabs) and Spotify (what is
         # playing, play/pause/skip).

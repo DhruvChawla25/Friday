@@ -173,7 +173,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [ ] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
 - [ ] **T36** On-device speech-to-text with WhisperKit, English + Hindi (updates Voice-2)
 - [x] **T37** Calm spoken replies (already done on `main` in #89: Voice-3)
-- [ ] **T38** Mac app shows the task queue, agents and limits from Core
+- [x] **T38** Mac app shows the task queue, agents and limits from Core
+  → Approve and reject over local XPC. Turn Core on with `Mac/Scripts/core-agent.sh on` (needs the "Friday Local Signing" identity). Differences from the design are in [CORE_LINK.md](CORE_LINK.md). The language picker (T50) is not in the app yet.
 - [ ] **T39** MLX LoRA fine-tune of Qwen 3.5 4B → `friday-4b` ([how](../ai/training/README.md))
 - [x] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
 - [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)

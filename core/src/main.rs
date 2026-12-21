@@ -31,6 +31,7 @@ USAGE:
   fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
+  fridayd link              Answer the Friday Mac app over local XPC (started by launchd)
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
@@ -446,6 +447,7 @@ fn main() {
                 }
             });
         }
+        Some("link") => friday_core::link::serve_or_exit(),
         Some("budget") => {
             let path = std::env::var_os("FRIDAY_DB")
                 .map(std::path::PathBuf::from)

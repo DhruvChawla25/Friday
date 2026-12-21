@@ -43,7 +43,7 @@ The optional `Mac/Scripts/friday-statusline.sh` runs inside Claude Code, not Fri
 
 Live Claude limits can also come from **Friday Online**, a separate app with its own repository, signature and permissions. **Friday itself still has no network access.** Friday Online is the only networked component, and it answers only one question: "what are the usage limits for tool X?" It replies with percentages, reset times and a status, nothing else.
 
-To reach it, Friday has a second entitlement, `com.apple.security.temporary-exception.mach-lookup.global-name`, with exactly one name: `com.dhruvchawla.friday.online`. It lets Friday look up that one local XPC service, which is kernel IPC on this Mac. It is not a network entitlement. Friday accepts replies only from a process signed as `com.dhruvchawla.friday.online`.
+To reach it, Friday has a second entitlement, `com.apple.security.temporary-exception.mach-lookup.global-name`, with the name `com.dhruvchawla.friday.online`. It lets Friday look up that one local XPC service, which is kernel IPC on this Mac. It is not a network entitlement. Friday accepts replies only from a process signed as `com.dhruvchawla.friday.online`.
 
 - Friday contains only a thin connector (`Mac/Friday/Connections/AIUsage/FridayOnlineConnector.swift`). None of Friday Online's server, network or credential code is in Friday.
 - Friday asks only while the dashboard is open, at most once a minute per tool.
@@ -59,16 +59,18 @@ When you type `screenshot` / `snip` (or press the camera / crop buttons), Friday
 - **Permission:** macOS asks you to allow Friday under *System Settings → Privacy & Security → Screen & System Audio Recording*. Until you do, Friday replies with that path and shows an **Allow** button that opens the pane. You can turn it off there at any time.
 - **Entitlement:** `com.apple.security.temporary-exception.files.home-relative-path.read-write` with exactly one path, `/Desktop/`. It lets the sandboxed app create files in `~/Desktop` and nowhere else in your home folder. Friday only ever creates new files there; it never overwrites one (a clash becomes `… (2).png`) and never reads or deletes other files.
 
-## Friday Core and AI agents (in development, not in the app yet)
+## Friday Core and AI agents (optional, off until you turn it on)
 
 Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger jobs to AI tools you already use (Claude Code, OpenCode, Qwen Code, Gemini CLI, Ollama). This changes what "Friday" sends and stores, so here it is plainly. Design: [CORE_LINK.md](CORE_LINK.md) and [GATEKEEPER.md](GATEKEEPER.md).
+
+**How the app uses it:** while the dashboard is open, Friday asks Core every 5 seconds for its tasks, what waits for you, and each AI's limit, and sends your Approve or Reject. Nothing from Core is saved by the app. Core runs only after you run `Mac/Scripts/core-agent.sh on`; until then Friday shows "Core is not running". The mach-lookup entitlement described under Friday Online has a second name for this, `com.dhruvchawla.friday.core`. Each side checks that the other is signed by the same person before it reads anything.
 
 **What stays the same**
 - The **Friday app** keeps its guarantees above: App Sandbox, no network entitlement, checked in CI. It talks to Core only over local XPC (one more Mach service name, not a network entitlement).
 - No accounts, no analytics, no telemetry, in the app or in Core.
 
 **What is new and honest to know**
-- **Core is not sandboxed.** It runs as you, as a login item you can switch off in *System Settings → General → Login Items*. It has to be outside the sandbox to start other programs and use git.
+- **Core is not sandboxed.** It runs as you, as a background item you can switch off with `Mac/Scripts/core-agent.sh off` or in *System Settings → General → Login Items*. It has to be outside the sandbox to start other programs and use git.
 - **Your request goes to the AI you (or the router) pick.** When a task runs on Claude Code, Gemini CLI, Qwen Code or a cloud model in OpenCode, the task text and the files that agent reads are sent to that company (Anthropic, Google, Alibaba, or OpenCode's provider), under **their** privacy terms, exactly as if you had run the tool yourself. Friday adds nothing about you.
 - **Project memory is opt-in, and travels with your tasks.** Friday keeps notes about a project only after you run `fridayd memory add` or `fridayd memory import` in its folder. From then on, tasks you start from that folder with `fridayd run` include those notes (at most 2,000 characters, secrets masked), so a cloud AI sees them too. `fridayd memory show` lists them and `fridayd memory wipe` deletes them.
 - **Private tasks stay on this Mac.** Requests about personal data (messages, passwords, health, money, diaries) are sent only to local models (Ollama, LM Studio). If none is installed, the task fails instead of falling back to the cloud.
