@@ -174,7 +174,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [ ] **T36** On-device speech-to-text with WhisperKit, English + Hindi (updates Voice-2)
 - [x] **T37** Calm spoken replies (already done on `main` in #89: Voice-3)
 - [ ] **T38** Mac app shows the task queue, agents and limits from Core
-- [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
+- [ ] **T39** MLX LoRA fine-tune of Qwen 3.5 4B → `friday-4b` ([how](../ai/training/README.md))
 - [x] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
 - [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
 - [x] **T42** Antigravity driver (open the app and paste the prompt)
