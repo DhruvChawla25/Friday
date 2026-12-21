@@ -156,8 +156,44 @@ impl Brain {
         let content = chat["message"]["content"]
             .as_str()
             .ok_or_else(|| Error::BadAnswer("no message.content".into()))?;
-        parse_intent(content)
+        parse_intent(content).map(|intent| tidy(intent, message))
     }
+}
+
+/// Puts right two slips the fine-tuned model makes, from the user's own words:
+/// "mute" heard as volume down, and "stop the music" as quitting Music.
+fn tidy(mut intent: Intent, message: &str) -> Intent {
+    let message = message.to_lowercase();
+    let said = |word: &str| {
+        message
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == word)
+    };
+    match intent.skill.as_deref() {
+        Some("set_volume") if intent.args.get("level").is_some_and(|l| l == "down") => {
+            for word in ["unmute", "mute"] {
+                if said(word) {
+                    intent.args.insert("level".into(), word.into());
+                    break;
+                }
+            }
+        }
+        Some("quit_app")
+            if said("stop")
+                && !said("app")
+                && intent
+                    .args
+                    .get("app")
+                    .and_then(|app| app.as_str())
+                    .is_some_and(|app| app.eq_ignore_ascii_case("music")) =>
+        {
+            intent.skill = Some("media_pause".into());
+            intent.args.clear();
+            intent.reply = "Pausing.".into();
+        }
+        _ => {}
+    }
+    intent
 }
 
 /// Whether `ai/skills.json` lists this skill. Built in, so it always matches Core.
@@ -271,6 +307,35 @@ mod tests {
             timeout: Duration::from_secs(5),
             ..Brain::new("qwen2.5:7b-instruct", "You are Friday.".into())
         }
+    }
+
+    #[test]
+    fn known_slips_are_put_right() {
+        let answer = |skill: &str, args: &str, message: &str| {
+            let text = format!(
+                r#"{{"intent":"system_action","skill":"{skill}","args":{args},"reply":""}}"#
+            );
+            let intent = tidy(parse_intent(&text).unwrap(), message);
+            (intent.skill.unwrap(), intent.args)
+        };
+        let down = r#"{"level":"down"}"#;
+        for (message, level) in [
+            ("Hey, mute the sound entirely.", "mute"),
+            ("unmute it", "unmute"),
+            ("turn it down", "down"),
+        ] {
+            assert_eq!(answer("set_volume", down, message).1["level"], level);
+        }
+        let music = r#"{"app":"music"}"#;
+        let skill = |message: &str| answer("quit_app", music, message).0;
+        assert_eq!(
+            skill("That's enough, stop the music please."),
+            "media_pause"
+        );
+        assert_eq!(skill("quit music"), "quit_app");
+        assert_eq!(skill("stop the music app"), "quit_app");
+        // Missing arguments must not crash it.
+        assert_eq!(answer("set_volume", "{}", "mute").0, "set_volume");
     }
 
     #[test]
