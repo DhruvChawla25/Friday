@@ -44,10 +44,35 @@ struct BrainTests {
         #expect(
             BrainRoute(try answer("system_action", "capture", #"{"area":"selection"}"#)) == .command("snip"))
         #expect(
-            BrainRoute(try answer("system_action", "set_volume", #"{"level":40}"#)) == .notYet("set volume"))
-        #expect(BrainRoute(try answer("system_action", "date", #"{"day_offset":1}"#)) == .notYet("date"))
+            BrainRoute(try answer("system_action", "set_volume", #"{"level":40}"#))
+                == .core("set_volume", ["level": .number(40)]))
+        #expect(
+            BrainRoute(try answer("system_action", "set_dark_mode", #"{"on":true}"#))
+                == .core("set_dark_mode", ["on": .flag(true)]))
+        #expect(BrainRoute(try answer("system_action", "steam_library")) == .notYet("steam library"))
+        // Emptying the Trash cannot be undone, so it is not done on the model's word.
+        #expect(BrainRoute(try answer("system_action", "empty_trash")) == .notYet("empty trash"))
         // An action without its argument is not guessed at.
         #expect(BrainRoute(try answer("system_action", "quit_app")) == .notYet("quit app"))
+    }
+
+    @Test func otherDaysAreWorkedOutHere() throws {
+        let monday = try Date("2026-12-21T12:00:00Z", strategy: .iso8601)
+        #expect(BrainRoute.day(offset: 1, from: monday)?.contains("22") == true)
+        #expect(BrainRoute.day(offset: -1, from: monday)?.hasPrefix("Yesterday was") == true)
+        #expect(BrainRoute.day(offset: 1_000_000) == nil)
+        #expect(BrainRoute(try answer("system_action", "date", #"{"day_offset":0}"#)) == .command("what day is it"))
+    }
+
+    @Test func coreActionsReplyInCoresWords() async throws {
+        let ask =
+            #"{"ok":true,"result":{"intent":"system_action","skill":"set_volume","args":{"level":40},"reply":""}}"#
+        let done = #"{"ok":true,"result":"Volume is at 40."}"#
+        #expect(await registry(["ask": ask, "act": done]).respond(to: "make it 40 loud") == "Volume is at 40.")
+        let no = #"{"ok":false,"error":"Volume goes from 0 to 100."}"#
+        #expect(await registry(["ask": ask, "act": no]).respond(to: "x y") == "Volume goes from 0 to 100.")
+        let sent = try JSONEncoder().encode(CoreLink.Request.act("set_wifi", ["on": .flag(false)]))
+        #expect(String(decoding: sent, as: UTF8.self).contains(#""on":false"#))
     }
 
     @Test func wipingMemoryIsNeverAGuess() throws {

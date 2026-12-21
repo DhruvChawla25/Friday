@@ -29,6 +29,8 @@ enum CoreLink {
         var op: String
         var id: Int?
         var request: String?
+        var skill: String?
+        var args: [String: BrainAnswer.Argument]?
 
         static let status = Request(op: "status")
         static let tasks = Request(op: "tasks.list")
@@ -37,6 +39,10 @@ enum CoreLink {
         static func reject(_ id: Int) -> Request { Request(op: "reject", id: id) }
         /// What does this message mean? Answered by the local model.
         static func ask(_ text: String) -> Request { Request(op: "ask", request: text) }
+        /// Something on this Mac the sandbox keeps from the app, e.g. the volume.
+        static func act(_ skill: String, _ args: [String: BrainAnswer.Argument]) -> Request {
+            Request(op: "act", skill: skill, args: args)
+        }
         static func add(_ text: String) -> Request { Request(op: "tasks.add", request: text) }
     }
 

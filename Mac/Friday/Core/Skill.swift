@@ -50,6 +50,7 @@ struct SkillRegistry: Sendable {
         case .command(let text):
             let known = Command(text)
             return await skill(for: known)?.handle(known)
+        case .core(let skill, let args): return await brain.act(skill, args)
         case .say(let reply): return reply
         case .notYet(let what): return Persona.notYet(what)
         case .queue: return await brain.queue(command.raw).map(Persona.queued)

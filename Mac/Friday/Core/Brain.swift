@@ -6,14 +6,33 @@ import Foundation
 
 /// What the local model thinks a message means. Mirrors `Intent` in core/src/brain.rs.
 struct BrainAnswer: Decodable, Equatable, Sendable {
-    /// Arguments are text, numbers or booleans; only text ones are used so far.
-    enum Argument: Decodable, Equatable, Sendable {
+    enum Argument: Codable, Equatable, Sendable {
         case text(String)
+        case number(Double)
+        case flag(Bool)
         case other
 
         init(from decoder: any Decoder) throws {
-            let text = try? decoder.singleValueContainer().decode(String.self)
-            self = text.map(Argument.text) ?? .other
+            let value = try decoder.singleValueContainer()
+            if let flag = try? value.decode(Bool.self) {
+                self = .flag(flag)
+            } else if let number = try? value.decode(Double.self) {
+                self = .number(number)
+            } else if let text = try? value.decode(String.self) {
+                self = .text(text)
+            } else {
+                self = .other
+            }
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var value = encoder.singleValueContainer()
+            switch self {
+            case .text(let text): try value.encode(text)
+            case .number(let number): try value.encode(number)
+            case .flag(let flag): try value.encode(flag)
+            case .other: try value.encodeNil()
+            }
         }
     }
 
@@ -35,6 +54,8 @@ struct BrainAnswer: Decodable, Equatable, Sendable {
 enum BrainRoute: Equatable, Sendable {
     /// Run this command, in words Friday's skills know.
     case command(String)
+    /// Something Core does, because the app's sandbox cannot.
+    case core(String, [String: BrainAnswer.Argument])
     case say(String)
     /// Work for an AI agent: put it in Core's queue.
     case queue
@@ -56,18 +77,43 @@ enum BrainRoute: Equatable, Sendable {
         }
     }
 
+    /// The actions in core/src/mac_actions.rs. Core checks every argument.
+    static let coreSkills: Set<String> = [
+        "set_volume", "set_dark_mode", "set_wifi", "system_status", "lock_screen", "open_settings", "open_website",
+        "open_folder", "find_file", "calculate", "convert",
+    ]
+
+    /// "Tomorrow is Tuesday, 22 December 2026."
+    static func day(offset: Int, from now: Date = .now) -> String? {
+        guard abs(offset) <= 3660, let date = Calendar.current.date(byAdding: .day, value: offset, to: now) else {
+            return nil
+        }
+        let day = date.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+        switch offset {
+        case 1: return String(localized: "Tomorrow is \(day).")
+        case -1: return String(localized: "Yesterday was \(day).")
+        default: return offset < 0 ? String(localized: "That was \(day).") : String(localized: "That is \(day).")
+        }
+    }
+
     private static func action(_ skill: String, _ answer: BrainAnswer) -> BrainRoute {
         let notYet = BrainRoute.notYet(skill.replacing("_", with: " "))
         func with(_ verb: String, _ argument: String) -> BrainRoute {
             answer.text(argument).map { .command("\(verb) \($0)") } ?? notYet
         }
+        if coreSkills.contains(skill) { return .core(skill, answer.args) }
         switch skill {
         case "time": return .command("what time is it")
-        case "date": return answer.args["day_offset"] == nil ? .command("what day is it") : notYet
+        case "date":
+            guard case .number(let offset)? = answer.args["day_offset"], offset != 0 else {
+                return .command("what day is it")
+            }
+            return Int(exactly: offset).flatMap { day(offset: $0) }.map(BrainRoute.say) ?? notYet
+        case "app_usage": return .command("what's using my mac")
         case "running_apps": return .command("what apps are running")
         case "open_app": return with("open", "app")
         case "quit_app": return with("quit", "app")
-        case "media_play": return answer.args["query"] == nil ? .command("play music") : notYet
+        case "media_play": return answer.text("query") == nil ? .command("play music") : .core(skill, answer.args)
         case "media_pause": return .command("pause music")
         case "media_next": return .command("next song")
         case "media_previous": return .command("previous song")
@@ -97,6 +143,16 @@ struct Brain: Sendable {
             let answer = try? CoreLink.decode(BrainAnswer.self, from: data)
         else { return nil }
         return BrainRoute(answer)
+    }
+
+    /// Core's words for what it did, or for why it did not. Nil when Core is off.
+    func act(_ skill: String, _ args: [String: BrainAnswer.Argument]) async -> String? {
+        do throws(CoreLink.Failure) {
+            return try CoreLink.decode(String.self, from: try await connector.send(.act(skill, args)))
+        } catch {
+            guard case .refused(let why) = error else { return nil }
+            return why
+        }
     }
 
     /// Queues work for an AI agent. Returns the task's number.
