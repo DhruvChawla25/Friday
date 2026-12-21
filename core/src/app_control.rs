@@ -115,6 +115,7 @@ mod tests {
             url: "http://127.0.0.1:1/".into(),
             start: format!("echo up > {}", state.display()),
             stop: format!("echo down > {}", state.display()),
+            upstream: None,
         }
     }
 

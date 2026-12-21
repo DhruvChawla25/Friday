@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, app_control, approvals, apps, autopilot, brain, briefing, eval, forge, language,
-    limits, models, pipeline, placement, planner, remote, review, router, runner, server_info,
-    spending, status, study, summary, task_cli, tasks, training, vault,
+    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, eval, forge,
+    language, limits, models, pipeline, placement, planner, remote, review, router, runner,
+    server_info, spending, status, study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -37,6 +37,7 @@ USAGE:
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
   fridayd server status     Is the Friday server online: load, memory, disk, models, apps
+  fridayd caddy [ip]        Caddyfile for your apps, bound to the Tailscale address
   fridayd version
 ";
 
@@ -649,6 +650,36 @@ fn main() {
             print!("{}", server_info::render(&address, info.as_ref()));
             if info.is_none() {
                 std::process::exit(1);
+            }
+        }
+        Some("caddy") => {
+            let ip = args
+                .get(1)
+                .and_then(|a| a.parse().ok())
+                .or_else(api::tailscale_ipv4);
+            let Some(ip) = ip else {
+                eprintln!("Tailscale is not connected; pass the address: fridayd caddy 100.x.y.z");
+                std::process::exit(1);
+            };
+            let text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
+            let (list, errors) = apps::parse(&text);
+            for e in &errors {
+                eprintln!("apps.txt {e}");
+            }
+            match caddy::generate(&list, ip) {
+                Ok((file, skipped)) => {
+                    print!("{file}");
+                    if !skipped.is_empty() {
+                        eprintln!(
+                            "Not behind Caddy (no upstream in apps.txt): {}",
+                            skipped.join(", ")
+                        );
+                    }
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),

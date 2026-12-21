@@ -159,7 +159,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → Start/stop/restart from `apps.txt` through the runner (with timeout and audit), and "is it up?" by an HTTP check of its address. **Done when** tested with fake commands and a mock HTTP app.
 - [x] **T63** `fridayd server status` · `area: core`, `size: S`
   → Online or not, load, free memory and disk, Ollama models, which apps are up. **Done when** the text is tested.
-- [ ] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
+- [x] **T64** Caddy config from `apps.txt` · `area: core`, `size: S`
   → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.
 - [ ] **T65** Deploy a project to the server · `area: core`, `size: M`
   → Copy the task folder to the server over Tailscale SSH, `docker compose up -d`, add it to `apps.txt`, check it responds. Always asks you first (`deploy` gate). **Done when** tested with a local fake server folder.
