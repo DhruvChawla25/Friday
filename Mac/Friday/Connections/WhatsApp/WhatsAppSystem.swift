@@ -16,6 +16,9 @@ struct WhatsAppSystem {
     var isChromeInstalled: () -> Bool
     var openWhatsApp: () -> Void
     var openWhatsAppWeb: () -> Void
+    /// Asks macOS once for permission to read Chrome's tab titles.
+    var askForChrome: () async -> ChromeTabs.Access
+    var openSettings: (PrivacySettings) -> Void
     var showsNames: () -> Bool
     var now: () -> Date
 
@@ -41,6 +44,8 @@ struct WhatsAppSystem {
                 NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
             },
             openWhatsAppWeb: { ChromeTabs.openWhatsAppWeb() },
+            askForChrome: { await Task.detached { ChromeTabs.access(askIfNeeded: true) }.value },
+            openSettings: { $0.open() },
             showsNames: { UserDefaults.standard.object(forKey: Connections.showNamesKey) as? Bool ?? true },
             now: { .now })
     }

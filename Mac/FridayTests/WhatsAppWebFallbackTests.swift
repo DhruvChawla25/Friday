@@ -38,9 +38,9 @@ struct WhatsAppWebFallbackTests {
 
     /// WhatsApp's own database wins; WhatsApp Web's title is the fallback.
     @Test func databaseWinsElseWeb() {
-        #expect(Connections.combinedUnread(database: 95, web: 70) == 95)
-        #expect(Connections.combinedUnread(database: 0, web: 70) == 0)
-        #expect(Connections.combinedUnread(database: nil, web: 70) == 70)
-        #expect(Connections.combinedUnread(database: nil, web: nil) == nil)
+        #expect(WhatsAppConnector.combinedUnread(database: 95, web: 70) == 95)
+        #expect(WhatsAppConnector.combinedUnread(database: 0, web: 70) == 0)
+        #expect(WhatsAppConnector.combinedUnread(database: nil, web: 70) == 70)
+        #expect(WhatsAppConnector.combinedUnread(database: nil, web: nil) == nil)
     }
 }

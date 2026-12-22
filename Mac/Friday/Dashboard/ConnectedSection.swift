@@ -12,95 +12,26 @@ struct ConnectedSection: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             SectionLabel(text: "Connected")
             HStack(alignment: .top, spacing: Theme.Space.m) {
-                ConnectorTile(
-                    name: "WhatsApp",
-                    icon: AppIcon(
-                        bundleID: connections.isWhatsAppInstalled ? Connections.whatsappBundleID : ChromeTabs.bundleID,
-                        fallback: "message.fill"),
-                    value: whatsappValue,
-                    caption: whatsappCaption,
-                    action: whatsappAction,
-                    onOpen: { WhatsAppUnreadPopup.shared.show(connections: connections) },
-                    openHint: "Show every unread chat"
-                )
-                ConnectorTile(
-                    name: "Calendar",
-                    icon: AppIcon(bundleID: "com.apple.iCal", fallback: "calendar"),
-                    value: connections.calendar.map { String($0.remainingToday) },
-                    caption: calendarCaption,
-                    action: calendarAction
-                )
+                ForEach(connections.connectors, id: \.id) { tile(for: $0) }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    var whatsappValue: String? {
-        connections.whatsappUnread.map(String.init)
-    }
-
-    var whatsappAction: ConnectorTile.Action? {
-        if connections.isWhatsAppInstalled {
-            switch connections.whatsappStatus {
-            case .denied: return .init(title: "Allow access") { connections.openPrivacySettings() }
-            case .unavailable: return .init(title: "Open WhatsApp") { connections.openWhatsApp() }
-            case .connected, .notConnected: return nil
-            }
-        }
-        switch connections.whatsappWeb {
-        case .needsPermission: return .init(title: "Connect Chrome") { Task { await connections.connectChrome() } }
-        case .denied: return .init(title: "Allow in Settings") { connections.openAutomationSettings() }
-        case .chromeClosed, .noTab: return .init(title: "Open WhatsApp Web") { ChromeTabs.openWhatsAppWeb() }
-        case .noChrome, .unread, nil: return nil
-        }
-    }
-
-    var whatsappCaption: String {
-        if let report = connections.whatsappReport {
-            return Self.caption(for: report, names: connections.showsNames)
-        }
-        if let web = connections.whatsappWebUnread {
-            return web == 1 ? "unread chat (WhatsApp Web)" : "unread chats (WhatsApp Web)"
-        }
-        switch connections.whatsappStatus {
-        case .denied: return "macOS blocked Friday from WhatsApp's data. Allow it, then reopen Friday"
-        case .unavailable(let reason): return reason
-        case .notConnected:
-            return connections.isWhatsAppInstalled
-                ? "Reading WhatsApp…" : "Connect Chrome to count unread chats from WhatsApp Web"
-        case .connected: return "No unread chats"
-        }
-    }
-
-    static func caption(for report: WhatsAppDatabase.Report, names: Bool) -> String {
-        guard report.unreadChats > 0 else { return "No unread chats" }
-        let label = report.unreadChats == 1 ? "unread chat" : "unread chats"
-        let muted = report.mutedChats > 0 ? " · \(report.mutedChats) muted" : ""
-        guard names else { return "\(label) · \(report.unreadMessages) messages" + muted }
-        let latest = report.chats.prefix(2).map { $0.name ?? "Unknown" }
-        let more = report.unreadChats > 2 ? " +\(report.unreadChats - 2)" : ""
-        return "\(label): " + latest.joined(separator: ", ") + more
-    }
-
-    var calendarAction: ConnectorTile.Action? {
-        switch connections.calendarStatus {
-        case .connected: nil
-        case .denied: .init(title: "Allow in Settings") { openCalendarSettings() }
-        case .notConnected, .unavailable: .init(title: "Connect") { Task { await connections.connectCalendar() } }
-        }
-    }
-
-    var calendarCaption: String {
-        guard let summary = connections.calendar else {
-            return connections.calendarStatus == .denied ? "Calendar access denied" : "Today's events"
-        }
-        guard let start = summary.nextStart, let title = summary.nextTitle else { return "nothing else today" }
-        return "next \(start.formatted(date: .omitted, time: .shortened)) · \(title)"
-    }
-
-    private func openCalendarSettings() {
-        NSWorkspace.shared.open(
-            URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+    private func tile(for connector: any Connector) -> ConnectorTile {
+        let state = connections.state(of: connector)
+        let detail = connector.detail
+        return ConnectorTile(
+            name: connector.name,
+            icon: AppIcon(bundleID: connector.bundleID, fallback: connector.fallbackSymbol),
+            value: state.count.map(String.init),
+            caption: state.caption,
+            action: state.action.map { action in
+                .init(title: action.title) { Task { await action.perform(connections) } }
+            },
+            onOpen: detail.map { detail in { detail.show(connections) } },
+            openHint: detail?.hint
+        )
     }
 }
 

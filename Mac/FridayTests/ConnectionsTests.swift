@@ -26,13 +26,23 @@ final class ConnectionsHarness {
     var reading: Result<WhatsAppDatabase.Report, WhatsAppDatabase.Failure> = .failure(.notFound)
     var web = WhatsAppWebFallback.State.noTab
     var names = true
+    var chromeAnswer = ChromeTabs.Access.granted
     var clock = Date(timeIntervalSinceReferenceDate: 0)
     var access = CalendarSource.Access.granted
     var summary: CalendarSource.Summary?
     var log: [String] = []
 
+    var others: [any Connector] = []
+    lazy var scheduler = RefreshScheduler(now: { [unowned self] in clock }) { [unowned self] in
+        log.append("heavy \($0.rawValue)")
+    }
     lazy var connections = Connections(
-        whatsapp: WhatsAppSystem(
+        whatsapp: WhatsAppConnector(system: whatsappSystem), others: [calendarConnector] + others,
+        scheduler: watchesUnread ? scheduler : nil)
+    var watchesUnread = false
+
+    private var whatsappSystem: WhatsAppSystem {
+        WhatsAppSystem(
             isInstalled: { [unowned self] in installed },
             read: { [unowned self] names in await read(names) },
             readWeb: { [unowned self] in
@@ -42,35 +52,50 @@ final class ConnectionsHarness {
             isChromeInstalled: { [unowned self] in web != .noChrome },
             openWhatsApp: { [unowned self] in log.append("open") },
             openWhatsAppWeb: { [unowned self] in log.append("open web") },
+            askForChrome: { [unowned self] in
+                log.append("ask chrome")
+                return chromeAnswer
+            },
+            openSettings: { [unowned self] in log.append("settings \($0)") },
             showsNames: { [unowned self] in names },
-            now: { [unowned self] in clock }),
-        calendar: CalendarSystem(
+            now: { [unowned self] in clock })
+    }
+
+    lazy var calendarConnector = CalendarConnector(
+        system: CalendarSystem(
             access: { [unowned self] in access },
             summary: { [unowned self] in summary },
             requestAccess: { [unowned self] in
                 log.append("ask calendar")
                 access = .granted
-            }))
+            },
+            openSettings: { [unowned self] in log.append("settings calendars") }))
 
     private func read(_ names: Bool) -> Result<WhatsAppDatabase.Report, WhatsAppDatabase.Failure> {
         log.append(names ? "read names" : "read")
         return reading
     }
 
-    var section: ConnectedSection { ConnectedSection(connections: connections) }
-
     func whatsapp() async -> Tile {
-        await connections.refreshWhatsApp()
+        await connections.refresh(connections.whatsapp)
         return whatsappNow
     }
 
-    var whatsappNow: Tile { Tile(section.whatsappValue, section.whatsappCaption, section.whatsappAction?.title) }
+    var whatsappNow: Tile { tile(connections.whatsapp) }
 
     func calendar() async -> Tile {
-        connections.refreshCalendar()
-        return Tile(
-            connections.calendar.map { String($0.remainingToday) }, section.calendarCaption,
-            section.calendarAction?.title)
+        await connections.refresh(calendarConnector)
+        return tile(calendarConnector)
+    }
+
+    func tile(_ connector: any Connector) -> Tile {
+        let state = connections.state(of: connector)
+        return Tile(state.count.map(String.init), state.caption, state.action?.title)
+    }
+
+    /// Clicks the button on a tile.
+    func click(_ connector: any Connector) async {
+        await connections.state(of: connector).action?.perform(connections)
     }
 
     static func report(_ names: [String?], muted: Int = 0) -> WhatsAppDatabase.Report {
@@ -227,10 +252,128 @@ struct ConnectionsTests {
         h.summary = .init(remainingToday: 3, nextTitle: nil, nextStart: nil)
         _ = await h.calendar()
         #expect(h.log.isEmpty)
-        await h.connections.connectCalendar()
+        await h.click(h.calendarConnector)
         #expect(h.log == ["ask calendar"])
-        #expect(h.connections.calendar?.remainingToday == 3)
+        #expect(h.tile(h.calendarConnector) == Tile("3", "nothing else today"))
         // Events are not messages: they never reach the badge.
         #expect(h.connections.totalUnread == 0)
+    }
+
+    @Test func buttonsDoWhatTheySay() async {
+        _ = await h.whatsapp()
+        await h.click(h.connections.whatsapp)
+        h.reading = .failure(.blocked)
+        _ = await h.whatsapp()
+        await h.click(h.connections.whatsapp)
+        h.access = .denied
+        _ = await h.calendar()
+        await h.click(h.calendarConnector)
+        #expect(
+            h.log == [
+                "read names", "open", "read names", "read names", "settings overview", "settings calendars",
+            ])
+    }
+
+    @Test func chromeButtons() async {
+        h.installed = false
+        h.web = .needsPermission
+        h.chromeAnswer = .denied
+        _ = await h.whatsapp()
+        await h.click(h.connections.whatsapp)
+        #expect(h.log == ["web", "ask chrome", "settings automation"])
+        h.web = .denied
+        h.clock.addTimeInterval(15)
+        _ = await h.whatsapp()
+        await h.click(h.connections.whatsapp)
+        h.web = .noTab
+        h.clock.addTimeInterval(15)
+        _ = await h.whatsapp()
+        await h.click(h.connections.whatsapp)
+        #expect(h.log.suffix(4) == ["web", "settings automation", "web", "open web"])
+    }
+
+    @Test func onlyAChangedUnreadCountRunsTheHeavierChecks() async {
+        h.watchesUnread = true
+        h.reading = .success(ConnectionsHarness.report(["Mum"]))
+        _ = await h.whatsapp()
+        h.clock.addTimeInterval(120)
+        h.reading = .success(ConnectionsHarness.report(["Rahul"]))
+        _ = await h.whatsapp()
+        h.summary = .init(remainingToday: 3, nextTitle: nil, nextStart: nil)
+        _ = await h.calendar()
+        #expect(h.log == ["read names", "heavy badgeChange", "read names"])
+    }
+
+    @Test func tilesKeepTheirOrderIconsAndSchedule() {
+        let whatsapp = h.connections.whatsapp
+        #expect(h.connections.connectors.map(\.name) == ["WhatsApp", "Calendar"])
+        #expect(whatsapp.bundleID == "net.whatsapp.WhatsApp")
+        h.installed = false
+        #expect(whatsapp.bundleID == "com.google.Chrome")
+        #expect(h.calendarConnector.bundleID == "com.apple.iCal")
+        #expect(whatsapp.cadence == .live)
+        #expect(h.calendarConnector.cadence == .scheduled)
+        #expect(whatsapp.detail?.hint == "Show every unread chat")
+        #expect(h.calendarConnector.detail == nil)
+    }
+}
+
+/// All it takes to connect an app with an unread badge.
+private struct FakeBadgeConnector: Connector {
+    let id = "fake"
+    let name = "Fake Mail"
+    let bundleID = "com.example.mail"
+    let readBadge: @MainActor () async -> Int?
+
+    func refresh() async -> ConnectorState { .unread(await readBadge()) }
+}
+
+@MainActor
+struct BadgeConnectorTests {
+    typealias Tile = ConnectionsHarness.Tile
+
+    @Test func aBadgeAppGetsATileAndJoinsTheTotal() async {
+        var badge: Int? = 4
+        let mail = FakeBadgeConnector { badge }
+        let h = ConnectionsHarness()
+        h.others = [mail]
+        h.reading = .success(ConnectionsHarness.report(["Mum"]))
+        #expect(h.connections.connectors.map(\.name) == ["WhatsApp", "Calendar", "Fake Mail"])
+        #expect(h.tile(mail) == Tile(nil, "Reading Fake Mail…"))
+
+        await h.connections.refresh(mail)
+        _ = await h.whatsapp()
+        #expect(h.tile(mail) == Tile("4", "unread messages"))
+        #expect(h.connections.totalUnread == 5)
+
+        badge = 1
+        await h.connections.refresh(mail)
+        #expect(h.tile(mail) == Tile("1", "unread message"))
+        badge = 0
+        await h.connections.refresh(mail)
+        #expect(h.tile(mail) == Tile("0", "No unread messages"))
+        badge = nil
+        await h.connections.refresh(mail)
+        #expect(h.tile(mail) == Tile(nil, "No number to read"))
+        #expect(h.connections.totalUnread == 1)
+    }
+
+    @Test func aSlowReadIsNotStartedTwice() async {
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        var reads = 0
+        let mail = FakeBadgeConnector {
+            reads += 1
+            for await _ in gate { break }
+            return 2
+        }
+        let h = ConnectionsHarness()
+        h.others = [mail]
+        let first = Task { await h.connections.refresh(mail) }
+        while reads == 0 { await Task.yield() }
+        await h.connections.refresh(mail)
+        open.yield()
+        await first.value
+        #expect(reads == 1)
+        #expect(h.tile(mail).value == "2")
     }
 }

@@ -46,6 +46,7 @@
 		3ECB8A1A2E9139EC083636E8 /* CalendarSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66D832B06EE1C352AE2B128 /* CalendarSystem.swift */; };
 		41B023CE90F8340FFB21E91C /* RefreshScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F51F9A721AEC09C239AC1A /* RefreshScheduler.swift */; };
 		45367CAE60BC6F8FAC66E673 /* MemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB996C209DE2B8912FD5E211 /* MemoryTests.swift */; };
+		4929D8403D5893753E72D062 /* CalendarConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4493456044D3C0E1FC373A95 /* CalendarConnector.swift */; };
 		49393E7F7133E6447A9A67AC /* MemorySkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98286E4BBCFEA9B59EF34CE4 /* MemorySkill.swift */; };
 		4E8E507B9014E8C5696E9E48 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA742BE446C9FDEAB9FF2352 /* Speaker.swift */; };
 		527230652E8E55BE158637FC /* OrbEnergyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB930C11904A47D85718F65 /* OrbEnergyTests.swift */; };
@@ -60,6 +61,7 @@
 		6B834B3DF069F77F64382730 /* AssistantLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96F33E6251A72C5B6F526DF /* AssistantLogTests.swift */; };
 		6C6243FFFF0223BC4E8EDA0B /* AppleScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5404F92A612ED68C12AAFB7E /* AppleScriptRunner.swift */; };
 		6F6784FDE2162DC28CE58170 /* MediaSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486782BAB8D19B308FA38AA6 /* MediaSection.swift */; };
+		6F7CBFB793C4E73134E33463 /* Connector.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2707C17B89AB92B8C233F64 /* Connector.swift */; };
 		712B844795F5A1453FB54618 /* RefreshSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2E1C23188CE93CBA74B59BA /* RefreshSchedulerTests.swift */; };
 		7289EA207C3A6353CA9DBD56 /* TalkKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63891C797BF4A4DDAC892E46 /* TalkKey.swift */; };
 		74900CC21BD6F44FE6AA3D35 /* TranscriptUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE01FFF663C32512E9630BC1 /* TranscriptUsage.swift */; };
@@ -93,6 +95,7 @@
 		98A4BD58A7C8D53B9FF28C7E /* WhatsAppSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */; };
 		9B0D060CDD6812725E585348 /* Persona.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3374CF421836A4DBFFF715AA /* Persona.swift */; };
 		9D686FAE2AD202543E43B96B /* Connections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A79DD420EF8012D1EC36D9 /* Connections.swift */; };
+		A1763777CAD8640E7180D900 /* WhatsAppConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D00D11EECA902B0AD9E0B2 /* WhatsAppConnector.swift */; };
 		A6768B7D08C5B4FD67FC6D4B /* RibbonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9A06BBEE6F26F2A79A0D02 /* RibbonView.swift */; };
 		A67A74E86DD5B3DE07A382A6 /* GlobalHotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EDCF5601AC742BAC6480425 /* GlobalHotKey.swift */; };
 		AC962BE8856C6CEAEC75DB3B /* UsageFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F139B9C95E542FCFF18D8B8D /* UsageFormat.swift */; };
@@ -194,6 +197,7 @@
 		3FE40EAC919855E181A47C53 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 		4277845D17F95101B4E307F0 /* TabTitleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabTitleParser.swift; sourceTree = "<group>"; };
 		437F1BCE078854466EFD3CCB /* AIStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStatus.swift; sourceTree = "<group>"; };
+		4493456044D3C0E1FC373A95 /* CalendarConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarConnector.swift; sourceTree = "<group>"; };
 		45A453C3B03699998406DCC9 /* OrbPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbPanel.swift; sourceTree = "<group>"; };
 		45A79DD420EF8012D1EC36D9 /* Connections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connections.swift; sourceTree = "<group>"; };
 		47FF83ED1F4FB77902924860 /* FridayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayApp.swift; sourceTree = "<group>"; };
@@ -258,6 +262,7 @@
 		B00F4AABFBF52F3E1F9ED396 /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
 		B0492698DD4E4C100A147DEF /* OpenAppSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAppSkillTests.swift; sourceTree = "<group>"; };
 		B29EA19B87E54AAF1C92A1ED /* AIUsageSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageSection.swift; sourceTree = "<group>"; };
+		B3D00D11EECA902B0AD9E0B2 /* WhatsAppConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppConnector.swift; sourceTree = "<group>"; };
 		BB178DCD8C216A70C06A9732 /* DashboardShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardShortcutTests.swift; sourceTree = "<group>"; };
 		BF0E1EDF38458A0002E0DF88 /* OrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbView.swift; sourceTree = "<group>"; };
 		C56AC21A2E5A972026019440 /* RunningAppsSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningAppsSkill.swift; sourceTree = "<group>"; };
@@ -277,6 +282,7 @@
 		DE01FFF663C32512E9630BC1 /* TranscriptUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptUsage.swift; sourceTree = "<group>"; };
 		DE0D4D855623B5429B29D465 /* CalendarSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSource.swift; sourceTree = "<group>"; };
 		DE507B14B7BA848978C8A332 /* CoreLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreLink.swift; sourceTree = "<group>"; };
+		E2707C17B89AB92B8C233F64 /* Connector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connector.swift; sourceTree = "<group>"; };
 		E5D410E814C4AA2186B24A0F /* ScreenEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenEnvironment.swift; sourceTree = "<group>"; };
 		E777675127CE32774E70C230 /* CoreConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreConnector.swift; sourceTree = "<group>"; };
 		E7C50DF9EE98BD780F8A0B98 /* Transcription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcription.swift; sourceTree = "<group>"; };
@@ -496,6 +502,7 @@
 		95C5ACF4BCCF16C507FCE95C /* WhatsApp */ = {
 			isa = PBXGroup;
 			children = (
+				B3D00D11EECA902B0AD9E0B2 /* WhatsAppConnector.swift */,
 				3D39E2EC105AEE3EFB9187AA /* WhatsAppDatabase.swift */,
 				A165B094817DBB2F0398280C /* WhatsAppSystem.swift */,
 			);
@@ -515,10 +522,12 @@
 		BCCC87523661DE6C3FB3BD62 /* Connections */ = {
 			isa = PBXGroup;
 			children = (
+				4493456044D3C0E1FC373A95 /* CalendarConnector.swift */,
 				DE0D4D855623B5429B29D465 /* CalendarSource.swift */,
 				F66D832B06EE1C352AE2B128 /* CalendarSystem.swift */,
 				8E8F730BEE32E040FB212306 /* ChromeTabs.swift */,
 				45A79DD420EF8012D1EC36D9 /* Connections.swift */,
+				E2707C17B89AB92B8C233F64 /* Connector.swift */,
 				53F51F9A721AEC09C239AC1A /* RefreshScheduler.swift */,
 				4277845D17F95101B4E307F0 /* TabTitleParser.swift */,
 				DD29A0E9194A022BAC446703 /* WhatsAppWebFallback.swift */,
@@ -817,6 +826,7 @@
 				92434C6D559FD755C6061EAC /* AppleTranscriber.swift in Sources */,
 				5AAC586D378448AD4E642ED8 /* Assistant.swift in Sources */,
 				F96BE6782DD371A77C9A3A19 /* Brain.swift in Sources */,
+				4929D8403D5893753E72D062 /* CalendarConnector.swift in Sources */,
 				0184D7D786BE18661D85B484 /* CalendarSource.swift in Sources */,
 				3ECB8A1A2E9139EC083636E8 /* CalendarSystem.swift in Sources */,
 				7C8D0811BDB91BED1C9A47B2 /* CaptureButtons.swift in Sources */,
@@ -829,6 +839,7 @@
 				D25B31EEADB93773819CC608 /* CommandSuggester.swift in Sources */,
 				1E3FE3DDE664232839F8CB3F /* ConnectedSection.swift in Sources */,
 				9D686FAE2AD202543E43B96B /* Connections.swift in Sources */,
+				6F7CBFB793C4E73134E33463 /* Connector.swift in Sources */,
 				0EC3F21E6D5AD484622DFE62 /* Conversation.swift in Sources */,
 				D8638AE9DDEAC95669E07C8B /* ConversationController.swift in Sources */,
 				CD09216F2C1EE4156864EA41 /* CoreConnector.swift in Sources */,
@@ -890,6 +901,7 @@
 				898F6E7FC5ADDDDA098EF77A /* UsageBar.swift in Sources */,
 				AC962BE8856C6CEAEC75DB3B /* UsageFormat.swift in Sources */,
 				27AF72630AC35A76DE356E76 /* UsageModel.swift in Sources */,
+				A1763777CAD8640E7180D900 /* WhatsAppConnector.swift in Sources */,
 				2E533C5F2809AE694E665CA4 /* WhatsAppDatabase.swift in Sources */,
 				0E58162293652CD78082ECDD /* WhatsAppSkill.swift in Sources */,
 				C075F58FECCA2156E9B6A306 /* WhatsAppSystem.swift in Sources */,
