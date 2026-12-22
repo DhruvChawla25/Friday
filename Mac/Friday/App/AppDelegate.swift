@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let core = CoreMonitor()
     private let speaker = Speaker()
     let media: MediaCenter
+    private let timers = TimerStore()
 
     override init() {
         let connections = Connections()
@@ -23,7 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
             if UITestHook.isActive() { memory = UITestHook.throwawayMemory() }
         #endif
-        assistant = Assistant.makeDefault(connections: connections, media: media, speaker: speaker, memory: memory)
+        assistant = Assistant.makeDefault(
+            connections: connections, media: media, speaker: speaker, timers: timers, memory: memory)
         super.init()
     }
     private var orb: OrbController?
@@ -86,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         core.start { [weak dashboard] in dashboard?.isVisible ?? false }
         media.start { [weak dashboard] in dashboard?.isVisible ?? false }
         assistant.startPruning()
+        startTimers()
         memoryGuard.start()
         observeUnreadCount()
 
@@ -99,6 +102,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             action: { [weak self] in self?.conversation.toggle() })
         talkKey.start()
         self.talkKey = talkKey
+    }
+
+    private func startTimers() {
+        let bell = TimerBell(announce: { [weak self] line in
+            guard let self else { return }
+            // An open conversation is listening or talking: the sound and the log must do.
+            assistant.announce(line, about: String(localized: "Timer"), aloud: !conversation.isOpen)
+        })
+        timers.onEnd = { ended in Task { await bell.ring(ended) } }
+        timers.restore()
     }
 
     /// Clicking the Dock icon (or opening Friday again) opens the dashboard.

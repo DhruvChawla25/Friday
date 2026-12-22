@@ -87,6 +87,27 @@ struct BrainTests {
         #expect(BrainRoute(try answer("system_action", "quit_app")) == .notYet("quit app"))
     }
 
+    @Test func timersGoToTheTimerSkill() async throws {
+        #expect(
+            BrainRoute(try answer("system_action", "timer_set", #"{"minutes":1.5,"label":"the tea"}"#))
+                == .timer(.set(seconds: 90, label: "tea")))
+        #expect(BrainRoute(try answer("system_action", "timer_set")) == .timer(.set(seconds: nil, label: nil)))
+        #expect(BrainRoute(try answer("system_action", "timer_list")) == .timer(.list(.any)))
+        #expect(
+            BrainRoute(try answer("system_action", "timer_cancel", #"{"label":"tea"}"#))
+                == .timer(.cancel(.label("tea"))))
+
+        // The model said 90 minutes; the user said 90 seconds.
+        let ask =
+            #"{"ok":true,"result":{"intent":"system_action","skill":"timer_set","args":{"minutes":90},"reply":""}}"#
+        let store = await TimerStore(defaults: ForgetfulDefaults())
+        let registry = SkillRegistry(
+            skills: [TimerSkill(store: store)], brain: Brain(connector: FakeBrainCore(answers: ["ask": ask])))
+        _ = await registry.respond(to: "count ninety seconds down for me")
+        #expect(await store.timers.map(\.duration) == [90])
+        await store.cancel(store.timers)
+    }
+
     @Test func otherDaysAreWorkedOutHere() throws {
         let monday = try Date("2026-12-21T12:00:00Z", strategy: .iso8601)
         #expect(BrainRoute.day(offset: 1, from: monday)?.contains("22") == true)

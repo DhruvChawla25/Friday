@@ -53,6 +53,9 @@ struct SkillRegistry: Sendable {
             guard let skill = skill(for: known), !(skill is TrashSkill) else { return nil }
             return await skill.handle(known)
         case .core(let skill, let args): return await brain.act(skill, args)
+        case .timer(let request):
+            let timers = skills.lazy.compactMap { $0 as? TimerSkill }.first
+            return await timers?.run(request.corrected(by: command.raw))
         case .say(let reply): return reply
         case .notYet(let what): return Persona.notYet(what)
         case .queue(let isPrivate):

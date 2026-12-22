@@ -60,6 +60,8 @@ enum BrainRoute: Equatable, Sendable {
     case say(String)
     /// Work for an AI agent: put it in Core's queue. Private work stays on local models.
     case queue(isPrivate: Bool)
+    /// Handled by TimerSkill, which checks it against the message itself.
+    case timer(TimerRequest)
     /// Understood, but Friday has no skill for it yet.
     case notYet(String)
 
@@ -131,6 +133,8 @@ enum BrainRoute: Equatable, Sendable {
         // Never on a guess: you have to say it yourself.
         case "memory_wipe": return .say(String(localized: "To erase everything I remember, say \"wipe memory\"."))
         case "capture": return .command(answer.text("area") == "selection" ? "snip" : "screenshot")
+        case "timer_set", "timer_list", "timer_cancel":
+            return TimerRequest(skill, answer).map(BrainRoute.timer) ?? notYet
         default: return notYet
         }
     }

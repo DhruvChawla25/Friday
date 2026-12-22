@@ -68,4 +68,20 @@ struct SpeakerTests {
         #expect(speaker.spoken.map(\.0) == ["Hi.", "Hi."])
         #expect(speaker.spoken.map(\.1) == [.typed, .voice])
     }
+
+    @Test func announcementsAreLoggedAndSpokenUnlessSilent() {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let memory = MemoryStore(
+            fileURL: dir.appending(path: "memory.txt"), defaultsSuite: "friday.tests.\(UUID().uuidString)")
+        let speaker = RecordingSpeaker()
+        let assistant = Assistant(memory: memory, registry: SkillRegistry(skills: []), speaker: speaker)
+
+        assistant.announce("The tea timer is done.", about: "Timer")
+        assistant.announce("The egg timer is done.", about: "Timer", aloud: false)
+
+        #expect(assistant.exchanges.map(\.reply) == ["The tea timer is done.", "The egg timer is done."])
+        #expect(assistant.latest?.request == "Timer")
+        #expect(speaker.spoken.map(\.0) == ["The tea timer is done."])
+        #expect(speaker.spoken.map(\.1) == [.voice])
+    }
 }

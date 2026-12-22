@@ -62,6 +62,14 @@ final class Assistant {
         return reply
     }
 
+    /// Logs something Friday says by itself, such as a timer that ended.
+    /// Read out like a spoken reply unless `aloud` is false.
+    func announce(_ line: String, about subject: String, aloud: Bool = true) {
+        exchanges.append(Exchange(request: subject, reply: line, date: now()))
+        if aloud { speaker?.speak(line, source: .voice) }
+        pruneExpired()
+    }
+
     /// Deletes exchanges older than 24 hours.
     func pruneExpired() {
         let cutoff = now().addingTimeInterval(-Self.historyLifetime)
@@ -82,7 +90,8 @@ final class Assistant {
     }
 
     static func makeDefault(
-        connections: Connections, media: MediaCenter, speaker: Speaker, memory: MemoryStore = .standard
+        connections: Connections, media: MediaCenter, speaker: Speaker, timers: TimerStore,
+        memory: MemoryStore = .standard
     ) -> Assistant {
         let registry = SkillRegistry(
             skills: standardSkills(
@@ -100,7 +109,8 @@ final class Assistant {
                 lister: WorkspaceRunningAppLister(),
                 sampler: WorkspaceAppUsageSampler(),
                 quitter: WorkspaceAppQuitter(),
-                memory: memory),
+                memory: memory,
+                timers: timers),
             brain: .live)
         return Assistant(memory: memory, registry: registry, speaker: speaker)
     }
@@ -115,13 +125,16 @@ final class Assistant {
         lister: any RunningAppListing,
         sampler: any AppUsageSampling,
         quitter: any AppQuitting,
-        memory: MemoryStore
+        memory: MemoryStore,
+        timers: TimerStore
     ) -> [any Skill] {
         [
             // Before all others: the prompt may hold any of their words. It has to name the AI.
             AgentPromptSkill(),
             // Before opening apps, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
             CaptureSkill(capturer: capturer),
+            // Before Time, which takes every sentence with "time" in it.
+            TimerSkill(store: timers),
             WhatsAppSkill(check: whatsapp),
             MediaSkill(perform: media),
             TimeSkill(),
