@@ -1,6 +1,6 @@
 # Mac app ↔ Friday Core: how they talk
 
-Status: **design** (task T33). Nothing here ships in the Mac app yet.
+Status: **built** (task T38), except where "As built" below says otherwise.
 Related: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md), [GATEKEEPER.md](GATEKEEPER.md), [PRIVACY.md](PRIVACY.md).
 
 ## The problem
@@ -8,6 +8,19 @@ Related: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md), [GATEKEEPER.md](GATEKEEPER.
 - **Friday Core** (`fridayd`) has to start other programs (Claude Code, OpenCode, Ollama, …), use git, read their limit files, and keep the task database. None of that is possible inside the app's sandbox.
 
 So Core runs as a **separate helper outside the sandbox**, and the app talks to it over **XPC**: local, kernel-mediated IPC with no network involved.
+
+## As built (T38): where it differs from the design
+
+| Design | What was built, and why |
+|---|---|
+| The app registers Core with `SMAppService` and ships it in the bundle | **Not possible as designed.** Since macOS 14.2, helpers that a *sandboxed* app registers must be sandboxed too (reported on Apple's developer forums; not tried here), and Core cannot be. Instead you run `Mac/Scripts/core-agent.sh on`, which builds and signs `fridayd`, puts it in `~/Library/Application Support/Friday/bin/` and registers a LaunchAgent for your user. `off` undoes it. |
+| `NSXPCConnection` in the app | The plain `libxpc` C API on both sides. `NSXPCConnection` uses a private Foundation message format that a Rust program cannot speak. |
+| Both sides signed by "your Team ID" | The same Team ID when there is one. Until there is a Developer ID (#37): the **exact same certificate** ("Friday Local Signing"). Ad-hoc and unsigned builds refuse to link, on both sides, because anyone could make one with the same name. |
+| `subscribe` stream | Not built. The dashboard asks again every 5 seconds while it is open. |
+| "Friday Core is off" with a button for Login Items | The dashboard says "Core is not running". There is no button, because the app cannot register Core. |
+| Agents are denied the Mach lookup | Waits for the gatekeeper sandbox. Until then the signature check is what stops an agent from using this link. |
+
+Code: `core/src/link.rs`, `core/src/link_shim.c`, `Mac/Friday/Connections/Core/`, `Mac/Friday/Dashboard/CoreSection.swift`.
 
 ## Design
 
@@ -62,3 +75,14 @@ Talking to `127.0.0.1` from the app would need the **network client entitlement*
 2. XPC listener in Core (a small Swift shim or the `xpc` C API from Rust), with the code-signature check.
 3. App side: `CoreConnector.swift`, built like `FridayOnlineConnector.swift`.
 4. Show the task queue, agents and limits from Core in the dashboard (T38).
+
+## Asking the brain
+
+When none of Friday's own skills know a command, the app sends `{"op": "ask", "request": "..."}`. Core asks the local model (Ollama on this Mac) and returns what it thinks you meant. **The model only picks; the app acts:**
+
+- An action becomes one of the commands the app already has ("open Spotify"), and runs through that skill and its rules.
+- Something Friday understands but cannot do yet gets a plain "I cannot do that yet".
+- Work for an AI agent goes into Core's queue. It does not start by itself.
+- Erasing memory is never done on a guess: you have to say "wipe memory".
+
+If Core or the model is off, Friday answers exactly as before.

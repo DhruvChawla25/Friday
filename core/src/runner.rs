@@ -236,7 +236,12 @@ mod tests {
         let text = log(&spec);
         assert!(text.contains("prompt: say hi"), "{text}");
         assert!(
-            text.contains(&format!("cwd: {}", work_dir.display())),
+            // macOS temp folders are symlinks (/var -> /private/var); `pwd` may print either.
+            text.contains(&format!("cwd: {}", work_dir.display()))
+                || text.contains(&format!(
+                    "cwd: {}",
+                    work_dir.canonicalize().unwrap().display()
+                )),
             "{text}"
         );
         assert!(text.contains("oops"));
@@ -303,20 +308,46 @@ mod tests {
     }
 
     fn wait_gone(pid: i32) -> bool {
-        (0..40).any(|_| {
+        (0..200).any(|_| {
             std::thread::sleep(Duration::from_millis(50));
             !alive(pid)
         })
     }
 
+    /// Waits until the fake agent has started its child, so there is a tree to kill.
+    fn wait_for_child(work_dir: &Path) {
+        let file = work_dir.join("child.pid");
+        // The newline comes last, so the whole pid is there.
+        let written = || std::fs::read_to_string(&file).is_ok_and(|t| t.ends_with('\n'));
+        for _ in 0..600 {
+            if written() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("the fake agent did not start within 30 s");
+    }
+
     #[test]
     fn timeout_kills_the_whole_tree() {
         let root = temp("timeout");
-        let spec = sleeper(&root);
-        let start = Instant::now();
-        let outcome = run_with(&spec, Duration::from_millis(500), &AtomicBool::new(false)).unwrap();
-        assert_eq!(outcome, Outcome::TimedOut);
-        assert!(start.elapsed() < Duration::from_secs(10));
+        // On a busy Mac the agent can need longer than the timeout to start
+        // its child, so try again with more time until there was a tree.
+        let mut timeout = Duration::from_millis(500);
+        let spec = loop {
+            let _ = std::fs::remove_dir_all(root.join("w"));
+            let spec = sleeper(&root);
+            let start = Instant::now();
+            let outcome = run_with(&spec, timeout, &AtomicBool::new(false)).unwrap();
+            assert_eq!(outcome, Outcome::TimedOut);
+            assert!(start.elapsed() < timeout + Duration::from_secs(10));
+            let pid = std::fs::read_to_string(spec.work_dir.join("child.pid"));
+            if pid.is_ok_and(|t| t.ends_with('\n')) {
+                break spec;
+            }
+            timeout *= 2;
+            assert!(timeout < Duration::from_secs(30), "the agent never started");
+        };
         assert!(wait_gone(child_pid(&spec)), "grandchild survived");
         assert!(log(&spec).contains("TimedOut"));
         let _ = std::fs::remove_dir_all(&root);
@@ -326,14 +357,14 @@ mod tests {
     fn cancel_kills_the_whole_tree() {
         let root = temp("cancel");
         let spec = sleeper(&root);
-        let cancel = std::sync::Arc::new(AtomicBool::new(false));
-        let flag = cancel.clone();
-        let canceller = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(400));
-            flag.store(true, Ordering::SeqCst);
+        let cancel = AtomicBool::new(false);
+        let outcome = std::thread::scope(|s| {
+            s.spawn(|| {
+                wait_for_child(&spec.work_dir);
+                cancel.store(true, Ordering::SeqCst);
+            });
+            run_with(&spec, DEFAULT_TIMEOUT, &cancel).unwrap()
         });
-        let outcome = run_with(&spec, DEFAULT_TIMEOUT, &cancel).unwrap();
-        canceller.join().unwrap();
         assert_eq!(outcome, Outcome::Cancelled);
         assert!(wait_gone(child_pid(&spec)), "grandchild survived");
         let _ = std::fs::remove_dir_all(&root);

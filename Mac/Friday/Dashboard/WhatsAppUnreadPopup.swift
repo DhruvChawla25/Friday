@@ -107,7 +107,7 @@ struct WhatsAppUnreadView: View {
     let connections: Connections
     let onClose: () -> Void
 
-    private var report: WhatsAppDatabase.Report? { connections.whatsappReport }
+    private var report: WhatsAppDatabase.Report? { connections.whatsapp.report }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -142,12 +142,12 @@ struct WhatsAppUnreadView: View {
             }
             Spacer()
             Button {
-                connections.openWhatsApp()
+                Task { _ = await connections.checkWhatsApp(staysInFront: true) }
             } label: {
                 Text("Open WhatsApp")
             }
             .buttonStyle(ConnectButtonStyle())
-            .disabled(!connections.isWhatsAppInstalled)
+            .disabled(!connections.whatsapp.isInstalled)
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 16))
             }
@@ -164,7 +164,7 @@ struct WhatsAppUnreadView: View {
         if let report {
             return report.unreadChats == 1 ? "1 unread chat" : "\(report.unreadChats) unread chats"
         }
-        if let web = connections.whatsappWebUnread { return "\(web) unread chats" }
+        if let web = connections.whatsapp.webUnread { return "\(web) unread chats" }
         return "Unread chats"
     }
 
@@ -173,7 +173,7 @@ struct WhatsAppUnreadView: View {
         var parts = ["\(report.unreadMessages) messages"]
         if report.mutedChats > 0 { parts.append("\(report.mutedChats) muted") }
         if report.archivedUnreadChats > 0 { parts.append("+\(report.archivedUnreadChats) in Archived") }
-        if !connections.showsNames { parts.append("Names hidden in Settings") }
+        if !connections.whatsapp.showsNames { parts.append("Names hidden in Settings") }
         return parts.joined(separator: " · ")
     }
 
@@ -202,10 +202,10 @@ struct WhatsAppUnreadView: View {
 
     private var emptyText: String {
         if report != nil { return "All caught up." }
-        if connections.whatsappWebUnread != nil {
+        if connections.whatsapp.webUnread != nil {
             return "WhatsApp Web's tab title gives only the total.\nInstall WhatsApp for Mac to see each chat."
         }
-        if connections.whatsappStatus == .denied {
+        if connections.whatsapp.status == .denied {
             return "macOS blocked Friday from WhatsApp's data.\nAllow it in Privacy & Security, then reopen Friday."
         }
         return "Nothing to show yet."

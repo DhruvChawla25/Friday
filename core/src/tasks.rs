@@ -96,8 +96,14 @@ pub struct Task {
 #[derive(Debug)]
 pub enum Error {
     NotFound(i64),
-    IllegalMove { id: i64, from: State, to: State },
+    IllegalMove {
+        id: i64,
+        from: State,
+        to: State,
+    },
     EmptyRequest,
+    /// Installing an app is approved in the Friday app and nowhere else.
+    OnlyInApp(i64),
     Db(rusqlite::Error),
     Io(std::io::Error),
 }
@@ -113,6 +119,10 @@ impl std::fmt::Display for Error {
                 to.as_str()
             ),
             Error::EmptyRequest => write!(f, "the request is empty"),
+            Error::OnlyInApp(id) => write!(
+                f,
+                "task {id} installs an app, so approve it in the Friday app's dashboard"
+            ),
             Error::Db(e) => write!(f, "database: {e}"),
             Error::Io(e) => write!(f, "{e}"),
         }

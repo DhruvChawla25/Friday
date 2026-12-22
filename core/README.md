@@ -29,6 +29,7 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 - `fridayd run "<request>"`: picks the best AI, runs it with fallback, prints its output live.
 - `fridayd secret set|list|delete`: secrets in the system keychain; prompts refer to them as `vault:<name>`.
 - `fridayd forge "<request>"`: the full brief Prompt Forge builds from `ai/playbooks/`.
+- `fridayd knowledge ["<request>"]`: the engineering notes from `ai/knowledge/notes/` that fit a request (at most two); without a request, all of them.
 - `fridayd approvals`, `fridayd approve <task>`, `fridayd reject <task>`: answer approval gates.
 - `fridayd study on|off|status`: study mode (only approvals and failures notify).
 - `fridayd summary`: today's done, failed and waiting tasks, and limits left.

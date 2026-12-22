@@ -40,7 +40,7 @@ Later Friday gets **its own model** (start with Qwen 2.5 7B, then fine-tune, the
                                ▼               ▼              ▼             ▼
                          Claude Code       OpenCode        Qwen Code     Ollama (local, free)
                          (claude -p)      (opencode run)   (qwen -p)     Gemini CLI · Codex · Qoder
-                                                                         Antigravity (app, via UI)
+                                                                         Antigravity (app, you paste)
 ```
 
 ### Why split the Mac app and Core?
@@ -75,7 +75,7 @@ Core keeps a live list of every AI it can use. **Detection runs locally, with no
 | **Codex CLI** | `codex exec "<prompt>"` | Coding | Local | Your plan |
 | **Qoder** | `qodercli -p "<prompt>"` when installed; otherwise the app | Coding | Local project files (already read) | Your plan |
 | **Ollama** | HTTP on `127.0.0.1:11434`, or `ollama run <model>` | Friday's own brain, private tasks, unlimited, offline | None: local | Free |
-| **Antigravity** | No CLI yet → open the app and paste the prompt (UI automation, last choice) | Agentic IDE tasks | Its local files (already read) | Your plan |
+| **Antigravity** | No CLI found → `fridayd antigravity`: brief on the clipboard, app opened on the project, you paste (no keystrokes, no Accessibility) | Agentic IDE tasks | Its local files (already read) | Your plan |
 
 Each agent is described by a small **card** (`core/agents/*.toml` later): name, binary, how to send a prompt, how to read streamed output, strengths, context size, whether it can edit files, and where its limits come from. Adding a new AI means adding one card.
 
@@ -146,16 +146,18 @@ Friday's model **does not try to be Claude**. It understands and decides, and it
 ## 8. Memory
 
 - **You**: preferences and facts (the existing opt-in `memory.txt` grows into this).
-- **Projects**: one memory file per project (stack, deploy target, decisions, what was done).
+- **Projects**: one memory file per project (stack, deploy target, decisions, what was done).  Opt-in: `fridayd memory add|import` creates it; nothing is saved otherwise.
 - **Imported**: Friday reads other AIs' memory files (`CLAUDE.md`, `AGENTS.md`, `.opencode/`, `QWEN.md`, `GEMINI.md`) so that all agents share what they know about a project, and writes back a short summary after each task.
 - All memory is plain text you can read and delete.
 
 ---
 
-## 9. Voice (works like Wispr Flow)
+## 9. Voice (a spoken conversation)
 
-- **Double-tap Right Option** → a **small orb/log appears in the centre** (the main dashboard does *not* open) → you talk → **press Option again** → the orb shrinks back and the command runs.
-- Speech-to-text on the device: **Whisper (WhisperKit)**, English + Hindi.
+- **Double-tap Right Option** → a **small orb appears in the centre** (the main dashboard does *not* open) → Friday says "Go ahead." and listens → you talk and pause → Friday runs it, answers aloud, and listens again → **press Right Option once** (or say "goodbye", or click the orb) to end. It closes by itself after two minutes of silence. Ending drops a sentence you had not finished.
+- Friday never listens while it speaks, so it cannot hear itself. The cost: you cannot interrupt it by voice, only with the key.
+- **No Accessibility permission.** Watching a lone modifier key with events needs Accessibility, which would let Friday see all typing. Instead it reads the state of that one key 25 times a second, plus a count of key presses to rule out typing with Option. You can switch it off in Settings.
+- Speech-to-text on the device: Apple's **`SpeechAnalyzer` / `SpeechTranscriber`**, English or Hindi, chosen in Settings. WhisperKit was the first plan, but it must download its models and the app has no network; `SpeechTranscribing` keeps the door open for it.
 - Replies: a calm, neutral voice (Apple voices first, a local neural voice like Piper later). Friday speaks only when you used your voice.
 - Tracked by the existing issues for Voice-1/2/3, updated to this flow.
 

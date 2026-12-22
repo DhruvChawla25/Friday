@@ -27,7 +27,7 @@ struct RunningAppsSkill: Skill {
     ]
 
     func canHandle(_ command: Command) -> Bool {
-        Self.phrases.contains(command.normalized.replacingOccurrences(of: "\u{2019}", with: "'"))
+        Self.phrases.contains(command.normalized)
     }
 
     func handle(_ command: Command) async -> String {

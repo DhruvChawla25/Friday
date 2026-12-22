@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Friday</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<section id="login" hidden>
+  <form id="login-form" class="card login">
+    <h1>FRIDAY</h1>
+    <p class="muted">Enter the API token once. It lives in this browser only. Find it on the Friday machine in the <code>api-token</code> file.</p>
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <button class="primary" type="submit">Connect</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</section>
+
+<div id="main" hidden>
+  <header>
+    <h1>FRIDAY</h1>
+    <span id="updated" class="muted"></span>
+    <button id="logout" type="button" class="ghost">Forget token</button>
+  </header>
+  <div id="banner" role="alert" hidden></div>
+  <main>
+    <section class="card" aria-labelledby="h-tasks">
+      <h2 id="h-tasks">Tasks</h2>
+      <form id="add-form">
+        <label for="new-task" class="sr">New task</label>
+        <textarea id="new-task" rows="2" placeholder="Ask Friday to do something (press / to focus, Enter to add)" maxlength="4000"></textarea>
+        <button class="primary" type="submit">Add task</button>
+      </form>
+      <ul id="task-list" class="plain"></ul>
+      <p id="task-empty" class="muted" hidden>No tasks yet. Add the first one above.</p>
+    </section>
+
+    <section class="card" aria-labelledby="log-title">
+      <h2 id="log-title">Live log</h2>
+      <div class="row">
+        <button id="start" type="button" class="primary" hidden>Start</button>
+        <button id="cancel" type="button" class="danger" hidden>Cancel task</button>
+      </div>
+      <pre id="log" tabindex="0" aria-live="off"></pre>
+      <p id="result" class="result" hidden></p>
+    </section>
+
+    <aside>
+      <section class="card" aria-labelledby="h-approvals">
+        <h2 id="h-approvals">Approvals <span id="approval-count" class="badge"></span></h2>
+        <ul id="approval-list" class="plain"></ul>
+        <p id="approval-empty" class="muted">Nothing is waiting for you.</p>
+      </section>
+      <section class="card" aria-labelledby="h-agents">
+        <h2 id="h-agents">AI agents</h2>
+        <ul id="agent-list" class="plain"></ul>
+      </section>
+    </aside>
+  </main>
+</div>
+</body>
+</html>

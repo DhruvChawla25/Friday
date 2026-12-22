@@ -13,7 +13,8 @@ struct FridayApp: App {
             SettingsView(
                 memory: appDelegate.assistant.memory,
                 shortcut: appDelegate.shortcut,
-                onResetOrb: appDelegate.resetAllOrbPositions
+                onResetOrb: appDelegate.resetAllOrbPositions,
+                onShowWelcome: appDelegate.showWelcome
             )
         }
         .commands {

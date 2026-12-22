@@ -52,6 +52,25 @@ tailscale ip -4                        # the laptop's Tailscale address
 ollama list                            # downloaded models
 ```
 
+## Your apps (T62–T64)
+`apps.txt` (next to the task database) lists them: `name | http://address:port | start command | stop command`. An optional fifth field, like `127.0.0.1:3001`, says where the app really listens if that is not the port in its address.
+
+```sh
+fridayd app start|stop|restart <name>   # runs the command from apps.txt (timeout, audit log), then checks the address
+fridayd app status [name]               # is it up? (HTTP check)
+fridayd server status                   # online, load, memory, disk, Ollama models, apps up (--local for this machine)
+fridayd server caddy --write ~/Caddyfile   # one Tailscale-only site per app; then: caddy reload --config ~/Caddyfile
+```
+`fridayd server status` asks the server's Friday API: the address comes from `server.txt`, the token from the vault (`fridayd secret set friday-server`). `fridayd app` also takes plain words: `fridayd app "open my tracker"`. App commands run on the machine where `fridayd` runs, so run `fridayd app ...` on the server. Apps must listen on `127.0.0.1:<port>` only (compose: `"127.0.0.1:8081:80"`); Caddy serves the same port on the Tailscale address.
+
+## Deploying a project (T65)
+```sh
+fridayd server deploy ~/Projects/coffee --port 8080 [--name coffee-site]   # asks first: files a deploy approval
+fridayd approve <task>                                                     # you say yes
+fridayd server deploy ~/Projects/coffee --port 8080 --task <task>          # copies over SSH, docker compose up -d, adds it to apps.txt, checks it answers
+```
+The folder needs a compose file. `.env` files, keys, `.git`, `node_modules`, credentials and symlinks are never copied: create any `.env` on the server yourself. A file with something that looks like a key or token inside stops the deploy. The app lands in `~/apps/<name>` on the server. The `apps.txt` line starts and stops it over SSH, so `fridayd app start <name>` works from the Mac too. Needs `ssh` and `rsync` on the Mac, and `FRIDAY_SERVER_SSH=user@host` if your SSH user differs.
+
 ## Next
 - T60–T65 add the server API on Tailscale, sending tasks from the Mac, running your apps, status, Caddy and deploys.
 - T66 is the real setup on the laptop, when you are at it.

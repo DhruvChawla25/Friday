@@ -19,9 +19,7 @@ use std::time::Duration;
 pub fn classify(request: &str) -> Request {
     let text = format!(" {} ", request.to_lowercase());
     let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
-    let private = has(&[
-        " private", "password", "personal", "my files", "secret", "bank", "medical", " diary",
-    ]);
+    let private = crate::privacy::is_private(request);
     let task = if has(&[
         "website",
         " site ",
@@ -94,6 +92,9 @@ pub struct RunConfig {
     pub secrets: Vec<String>,
     /// Where the audit log goes; `None` turns it off (tests).
     pub audit_dir: Option<PathBuf>,
+    /// Project memory sent along with the request (see `memory`); usually empty.
+    /// The task, its routing and the audit log keep only the request itself.
+    pub notes: String,
 }
 
 /// Runs a request end to end. `print` receives every line to show the user,
@@ -147,6 +148,11 @@ pub fn run_existing(
         ));
     }
     let request_text = task.request.as_str();
+    let prompt = if config.notes.is_empty() {
+        request_text.to_string()
+    } else {
+        format!("{request_text}\n\n{}", config.notes.trim_end())
+    };
     // Everything shown or stored goes through redaction first.
     let secrets = &config.secrets;
     let mut print = |line: &str| print(&crate::redact::redact(line, secrets));
@@ -171,12 +177,16 @@ pub fn run_existing(
     store
         .transition(task.id, State::Planning, None, now())
         .map_err(|e| e.to_string())?;
-    let ranked = router::route(request, candidates);
+    let mut ranked = router::route(request, candidates);
+    // You named the AI when you queued it ("ask Claude ... in the background").
+    if let Some(wanted) = &task.agent {
+        ranked.retain(|choice| choice.agent_id == wanted);
+    }
     let attempts: Vec<Attempt> = ranked
         .iter()
         .filter_map(|choice| {
             let c = candidates.iter().find(|c| c.agent.id == choice.agent_id)?;
-            let spec = RunSpec::for_agent(&c.agent, request_text, None, PathBuf::new())?;
+            let spec = RunSpec::for_agent(&c.agent, &prompt, None, PathBuf::new())?;
             Some(Attempt {
                 agent_id: choice.agent_id.to_string(),
                 spec,
@@ -186,6 +196,8 @@ pub fn run_existing(
     let Some(first) = ranked.first() else {
         let why = if request.private {
             "No local AI is installed, and this task is private. Install Ollama to run it."
+        } else if task.agent.is_some() {
+            "The AI you asked for cannot take this now. Run `fridayd status` to see why."
         } else {
             "No AI that Friday can run is installed. Run `fridayd status` to see why."
         };
@@ -351,6 +363,10 @@ mod tests {
                 Coding,
                 true,
             ),
+            ("best bank in India to work for", QuickQuestion, false),
+            ("summarise my blood test report", Research, true),
+            // How the app queues work the model called private.
+            ("Private: sort the pictures from Goa", QuickQuestion, true),
         ];
         for (text, task, private) in cases {
             assert_eq!(classify(text), Request { task, private }, "{text}");
@@ -407,6 +423,7 @@ mod tests {
                     timeout: Duration::from_secs(20),
                     secrets: vec!["hunter2-secret".to_string()],
                     audit_dir: Some(root.join("audit")),
+                    notes: String::new(),
                 },
                 || 100,
                 &mut |l| lines.push(l.to_string()),
@@ -443,6 +460,30 @@ mod tests {
             let audit = crate::audit::AuditLog::new(root.join("audit"), vec![]).read_all();
             let actions: Vec<&str> = audit.iter().map(|e| e.action.as_str()).collect();
             assert_eq!(actions, vec!["task_added", "routed", "agent_ran", "done"]);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn project_notes_reach_the_agent_but_not_the_task() {
+            let root = temp("notes");
+            let store = Store::in_memory().unwrap();
+            let a = fake(&root, "opencode", r#"echo "got: $2""#, Limit::Unknown);
+            let config = RunConfig {
+                tasks_root: root.join("home"),
+                timeout: Duration::from_secs(20),
+                secrets: vec![],
+                audit_dir: None,
+                notes: "## Project notes\n- my bank app uses Swift\n".into(),
+            };
+            let mut lines = Vec::new();
+            let report = run(&store, "fix my code", &[a], &config, || 100, &mut |l| {
+                lines.push(l.to_string())
+            })
+            .unwrap();
+            assert_eq!(report.state, State::Done);
+            assert!(!report.request.private, "notes must not change the routing");
+            assert!(lines.iter().any(|l| l.contains("bank app uses Swift")));
+            assert_eq!(store.get(1).unwrap().request, "fix my code");
             let _ = std::fs::remove_dir_all(&root);
         }
 
@@ -521,6 +562,33 @@ mod tests {
             assert_eq!(report.state, State::Failed);
             assert!(lines[0].contains("Install Ollama"));
             assert_eq!(store.get(1).unwrap().state, State::Failed);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn a_task_for_a_named_ai_goes_to_no_other() {
+            let root = temp("named");
+            let store = Store::in_memory().unwrap();
+            let config = RunConfig {
+                tasks_root: root.join("home"),
+                timeout: Duration::from_secs(20),
+                secrets: vec![],
+                audit_dir: None,
+                notes: String::new(),
+            };
+            // OpenCode fits websites as well and costs nothing, but was not asked for.
+            let opencode = fake(&root, "opencode", "echo from-opencode", Limit::Unknown);
+            let claude = fake(&root, "claude-code", "echo from-claude", Limit::Unknown);
+            let go = |cands: &[Candidate]| {
+                let task = store.add("build a website", 1).unwrap();
+                let task = store.set_agent(task.id, "claude-code", 1).unwrap();
+                run_existing(&store, task, cands, &config, || 100, &mut |_| {}).unwrap()
+            };
+            let report = go(&[opencode.clone(), claude]);
+            assert!(report.plan.contains("Claude Code"), "{}", report.plan);
+            let report = go(&[opencode]);
+            assert_eq!(report.state, State::Failed);
+            assert!(report.plan.contains("you asked for"), "{}", report.plan);
             let _ = std::fs::remove_dir_all(&root);
         }
 

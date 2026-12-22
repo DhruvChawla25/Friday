@@ -69,3 +69,5 @@ build/
 
 # Generated training data (may hold your own requests)
 ai/training/data/
+ai/training/build/
+__pycache__/

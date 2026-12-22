@@ -32,11 +32,29 @@ struct TimeSkill: Skill {
     }
 
     private func asksTime(_ command: Command) -> Bool {
-        command.contains(word: "time")
+        questions(in: command).contains { $0.contains("time") }
     }
 
     private func asksDate(_ command: Command) -> Bool {
-        command.contains(word: "date") || command.contains(word: "today")
-            || command.normalized.contains("what day")
+        questions(in: command).contains { !$0.isDisjoint(with: ["date", "day", "today", "todays"]) }
+    }
+
+    /// The sentences that ask for the time or the date and nothing else, as words.
+    /// "What time is my exam" and "I had a great time" are not for this skill.
+    private func questions(in command: Command) -> [Set<String>] {
+        let known: Set = [
+            "what", "whats", "which", "s", "is", "it", "the", "time", "date", "day", "today", "todays", "now", "right",
+            "current", "currently", "exact", "exactly", "and", "of", "week",
+        ]
+        // "Remember my exam. What day? Today." is a fact.
+        guard command.words.first != "remember" else { return [] }
+        return command.normalized.split { ".?!".contains($0) }.compactMap { sentence in
+            let asked = Command(String(sentence)).core.normalized
+                .replacing("^(?:(?:do you know|tell me|give me|show me|say|check)\\s+)+", "")
+            let words = Command(asked).words
+            // "It is time" is no question.
+            guard let first = words.first, !["is", "it", "day", "of"].contains(first) else { return nil }
+            return known.isSuperset(of: words) ? Set(words) : nil
+        }
     }
 }

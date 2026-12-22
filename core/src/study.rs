@@ -8,13 +8,27 @@
 use crate::notify::{Kind, Message};
 use std::path::{Path, PathBuf};
 
-/// The flag file next to the task database: present = study mode on.
+/// The flag file next to the task database: present = study mode on, until the
+/// time written in it, if any.
 pub fn default_flag() -> PathBuf {
     crate::tasks::default_db_path().with_file_name("study-mode")
 }
 
 pub fn is_on(flag: &Path) -> bool {
-    flag.exists()
+    is_on_at(flag, crate::limits::now())
+}
+
+fn is_on_at(flag: &Path, now: i64) -> bool {
+    let until = std::fs::read_to_string(flag)
+        .ok()
+        .and_then(|text| text.trim().strip_prefix("until ")?.parse::<i64>().ok());
+    flag.exists() && until.is_none_or(|until| now < until)
+}
+
+/// Turns it on until `until` (Unix seconds); then it counts as off.
+pub fn set_until(flag: &Path, until: i64) -> std::io::Result<()> {
+    set(flag, true)?;
+    std::fs::write(flag, format!("until {until}\n"))
 }
 
 pub fn set(flag: &Path, on: bool) -> std::io::Result<()> {
@@ -107,6 +121,20 @@ mod tests {
         );
         assert_eq!(later.len(), 2);
         assert_eq!(sort(all, false).0.len(), 4);
+    }
+
+    #[test]
+    fn study_mode_can_end_by_itself() {
+        let flag = std::env::temp_dir()
+            .join(format!("friday-study-until-{}", std::process::id()))
+            .join("study-mode");
+        set_until(&flag, 1_000).unwrap();
+        assert!(is_on_at(&flag, 999));
+        assert!(!is_on_at(&flag, 1_000));
+        // Turning it on again without a time clears the old one.
+        set(&flag, true).unwrap();
+        assert!(is_on_at(&flag, 1_000));
+        let _ = std::fs::remove_dir_all(flag.parent().unwrap());
     }
 
     #[test]

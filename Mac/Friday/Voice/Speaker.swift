@@ -8,6 +8,8 @@ import AVFoundation
 enum CommandSource: Sendable, Equatable {
     case typed
     case voice
+    /// Spoken in a conversation, which says the reply itself so it knows when to listen again.
+    case conversation
 }
 
 /// Something that can say a reply out loud.
@@ -20,7 +22,7 @@ protocol ReplySpeaking: AnyObject {
 ///
 /// Replies are spoken only when the command came by voice, never for typed ones.
 @MainActor
-final class Speaker: ReplySpeaking {
+final class Speaker: ReplySpeaking, ConversationSpeaking {
     static let enabledKey = "speakReplies"
     static let voiceKey = "speechVoice"
     static let rateKey = "speechRate"
@@ -31,9 +33,14 @@ final class Speaker: ReplySpeaking {
 
     private let defaults: UserDefaults
     private let synthesizer = AVSpeechSynthesizer()
+    private let endings = SpeechEndings()
+    /// The line `say` is waiting for.
+    private var waiting: (id: ObjectIdentifier, continuation: CheckedContinuation<Void, Never>)?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        endings.onEnd = { [weak self] id in self?.ended(id) }
+        synthesizer.delegate = endings
     }
 
     /// On by default: voice users expect an answer they can hear.
@@ -58,7 +65,44 @@ final class Speaker: ReplySpeaking {
 
     func speak(_ reply: String, source: CommandSource) {
         guard Self.shouldSpeak(reply, source: source, enabled: isEnabled) else { return }
+        start(reply)
+    }
+
+    /// Says `text` and returns when it is over or was stopped.
+    /// With spoken replies switched off it stays silent, but leaves time to read.
+    func say(_ text: String) async {
+        guard Self.shouldSpeak(text, source: .voice, enabled: isEnabled) else {
+            try? await Task.sleep(for: .seconds(1.5))
+            return
+        }
+        let id = ObjectIdentifier(start(text))
+        await withCheckedContinuation { continuation in
+            waiting = (id, continuation)
+            // Never leave a conversation hanging if macOS does not report the end.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.longestDuration(of: text)))
+                self?.ended(id)
+            }
+        }
+    }
+
+    func stopSpeaking() {
         synthesizer.stopSpeaking(at: .immediate)
+        if let waiting { ended(waiting.id) }
+    }
+
+    /// Generous: slow speech is about ten characters a second.
+    nonisolated static func longestDuration(of text: String) -> Double { 5 + Double(text.count) * 0.2 }
+
+    private func ended(_ id: ObjectIdentifier) {
+        guard let waiting, waiting.id == id else { return }
+        self.waiting = nil
+        waiting.continuation.resume()
+    }
+
+    @discardableResult
+    private func start(_ reply: String) -> AVSpeechUtterance {
+        stopSpeaking()
         let utterance = AVSpeechUtterance(string: reply)
         utterance.rate = Float(rate)
         // Flat delivery: neutral pitch, no emphasis.
@@ -66,7 +110,9 @@ final class Speaker: ReplySpeaking {
         utterance.voice =
             voiceIdentifier.flatMap(AVSpeechSynthesisVoice.init(identifier:))
             ?? AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+        endings.current = utterance
         synthesizer.speak(utterance)
+        return utterance
     }
 
     /// Installed voices for the Settings picker, sorted by name.
@@ -75,5 +121,25 @@ final class Speaker: ReplySpeaking {
             .filter { $0.voiceTraits.isDisjoint(with: .isNoveltyVoice) }
             .map { (id: $0.identifier, name: "\($0.name) (\($0.language))") }
             .sorted { $0.name < $1.name }
+    }
+}
+
+/// Tells the speaker when a line is over. AVFoundation may call from any thread.
+private final class SpeechEndings: NSObject, AVSpeechSynthesizerDelegate {
+    @MainActor var onEnd: ((ObjectIdentifier) -> Void)?
+    /// Kept alive so its identity cannot be reused by a later line.
+    @MainActor var current: AVSpeechUtterance?
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        report(utterance)
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        report(utterance)
+    }
+
+    private nonisolated func report(_ utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor in self.onEnd?(id) }
     }
 }

@@ -23,7 +23,7 @@ Design: [FRIDAY_AI_DESIGN.md](FRIDAY_AI_DESIGN.md).
   → `.github/workflows/core.yml`: fmt, clippy `-D warnings`, test; runs only when `core/**` changes. **Done when** the workflow is green.
 - [ ] **T05** Verify headless flags for Qoder, Cursor Agent, Copilot CLI, LM Studio · `area: core`, `size: S`
   → Check each tool's official docs; fix `headless` args; set `flags_verified`. **Done when** every catalog entry is verified or marked "app only".
-  ⏸ 6 Dec: their docs sites are not reachable from the cloud session. Needs your Mac (after 19 Dec): run `qodercli --help`, `cursor-agent --help`, `copilot --help`, `lms --help` and paste the output. Until then these four stay `flags_verified: false` and the router will not pick them.
+  → Qoder, Copilot CLI and LM Studio are checked against their own docs. Left: Cursor Agent, whose docs now lead to another tool. Run `cursor-agent --help` on a Mac that has it; until then the router does not pick it.
 - [x] **T06** Limits: Claude Code · `area: core`, `size: S`
   → `core/src/limits.rs`: read `~/.claude/friday/rate-limits.json` (written by `Mac/Scripts/friday-statusline.sh`), return 5 h % / 7 d % / reset time; "unknown" when older than 5 min. **Done when** parsing tests pass.
 
@@ -176,17 +176,28 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 
 ## After 19 Dec (needs your Mac, or you)
 - [ ] **T34** Install Ollama + `qwen2.5:7b-instruct` on the MacBook, run the eval for real
-- [ ] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
-- [ ] **T36** On-device speech-to-text with WhisperKit, English + Hindi (updates Voice-2)
+- [x] **T35** Mini orb in the centre + Right Option double-tap / press-again flow (updates existing Voice-1)
+  → A hands-free spoken conversation, not dictation: Friday greets, listens, answers aloud, and listens again until you press Right Option once or say "goodbye".
+- [x] **T36** On-device speech-to-text, English + Hindi (updates Voice-2)
+  → Uses Apple's on-device `SpeechTranscriber`, not WhisperKit, because Friday has no network to download Whisper models. `SpeechTranscribing` is the seam where WhisperKit could go. Hindi needs a one-time model download by macOS (Settings → Voice). Friday turns Hindi speech into text, but its commands are still English, so most Hindi requests are not understood yet.
 - [x] **T37** Calm spoken replies (already done on `main` in #89: Voice-3)
-- [ ] **T38** Mac app shows the task queue, agents and limits from Core
-- [ ] **T39** MLX LoRA fine-tune → `friday-7b-v0`
-- [ ] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
+- [x] **T38** Mac app shows the task queue, agents and limits from Core
+  → Approve and reject over local XPC. Turn Core on with `Mac/Scripts/core-agent.sh on` (needs the "Friday Local Signing" identity). Differences from the design are in [CORE_LINK.md](CORE_LINK.md). The language picker (T50) is not in the app yet.
+- [x] **T39** MLX LoRA fine-tune of Qwen 3.5 4B → `friday-4b` ([how](../ai/training/README.md))
+  → 3,747 checked examples, 10 rounds. On `ai/eval`: 80/100 (untrained qwen3.5:4b 52, qwen2.5:7b 3), 192/202 on the unseen test split, about 2 s per answer. Now the Mac's default brain; the Arch laptop keeps qwen2.5, since MLX models cannot be built there. Still weak: private work it should delegate (medical, bank) sometimes becomes a web search, "Spotify chalao" plays instead of opening, vague requests are delegated instead of asked about, and Haryanvi replies are often poor.
+  → Round 3 (English only, 57 skills, 5,559 examples): 56/61 English phrases (was 49), 54/63 on new commands (was 25), 232/271 unseen (was 208). Still weak: seconds in timers, "which program is eating my RAM", server status against app status, and research read as a web search. Core and the app now correct these four, and private requests read as a web search, with fixed rules. The eval does not measure those rules yet.
+- [x] **T40** Project memory + import from CLAUDE.md / AGENTS.md / QWEN.md / GEMINI.md
 - [ ] **T41** Arch laptop: Core node + Docker/Caddy deploy target over Tailscale (split into T59–T66 above)
-- [ ] **T42** Antigravity driver (open the app and paste the prompt)
+- [x] **T42** Antigravity driver (open the app and paste the prompt)
 - [ ] **T43** Knowledge notes from `ai/knowledge/complete-engineer-roadmap.md` (one section at a time)
+  → 16 notes so far, matched into Prompt Forge briefs (`fridayd knowledge`). Next section: Part 7, AI inside a website.
 - [ ] **T44** Android app skeleton (Kotlin): notifications + approve/reject
-- [ ] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale
+  → Built in `Android/`, with its own CI. Left: try it on the phone.
+- [x] **T45** Web dashboard for iPad/Windows (TypeScript), served by Core over Tailscale
+- [ ] **T69** Connect the approval gates and the budget to agent runs · `area: core`, `area: privacy`
+  → Today only `fridayd server deploy` and app installs wait for you. What an AI agent installs, deletes, spends or pushes does not, and the budget never stops a run. **Done when** a fake agent that tries each one is stopped until you approve.
+- [ ] **T70** Skills in the app · `area: ai`
+  → Built: timers, calendar and reminders, notes, Trash, brightness, Bluetooth and Focus (through your own shortcuts), briefing, tasks, limits, server, your apps, study mode, priorities, app installs, and prompts for Claude, Antigravity and Stitch. Left: pause and extend a timer; Steam, web search, mail and WhatsApp drafts; trying them on screen in the signed app.
 - [ ] Extra ideas: daily briefing, usage-aware autopilot, watch folders, review-before-push, second opinion, screen-aware help, habits, spending guard, study planner ([design §11](FRIDAY_AI_DESIGN.md#11-more-features-to-add-later))
 
 Already on `main`: AI status in the dashboard (#13), "did you mean" (#16), the routing eval (#17), spoken replies (#30). Still open and covered by this plan: #12, #14, #15 (Friday brain, T30), #28 (T35), #29 (T36).

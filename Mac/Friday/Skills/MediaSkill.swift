@@ -21,13 +21,14 @@ struct MediaSkill: Skill {
         "play video": .playPause, "pause youtube": .playPause, "pause spotify": .playPause,
         "play spotify": .playPause,
         "next": .next, "next song": .next, "next track": .next, "skip": .next, "skip song": .next,
-        "next video": .next,
+        "next video": .next, "skip track": .next, "play next song": .next,
         "previous": .previous, "previous song": .previous, "previous track": .previous, "last song": .previous,
         "previous video": .previous,
     ]
 
     static func action(for command: Command) -> Action? {
-        phrases[command.normalized.replacingOccurrences(of: "’", with: "'")]
+        // "pause the music", "skip this song"
+        phrases[command.normalized.replacing(" (?:the|this|my) ", " ")]
     }
 
     func canHandle(_ command: Command) -> Bool { Self.action(for: command) != nil }

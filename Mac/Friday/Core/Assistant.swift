@@ -30,6 +30,8 @@ final class Assistant {
     private let now: @MainActor () -> Date
     private let speaker: (any ReplySpeaking)?
     private var pruneTimer: Timer?
+    /// The question Friday asked last, and when.
+    private var pending: (question: FollowUp, date: Date)?
 
     init(
         memory: MemoryStore, registry: SkillRegistry, speaker: (any ReplySpeaking)? = nil,
@@ -55,11 +57,34 @@ final class Assistant {
         guard !request.isEmpty, !isWorking else { return nil }
         isWorking = true
         defer { isWorking = false }
-        let reply = await registry.respond(to: request)
+        let reply: String
+        switch answerToQuestion(request) {
+        case .say(let line)?: reply = line
+        case .run(let command)?: reply = await registry.respond(to: command)
+        case nil:
+            reply = await registry.respond(to: FollowUp.filledIn(request, earlier: exchanges.last?.request))
+            pending = FollowUp.question(after: request, reply: reply).map { ($0, now()) }
+        }
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
         speaker?.speak(reply, source: source)
         pruneExpired()
         return reply
+    }
+
+    /// Reads `request` as the answer to Friday's last question, if it is one.
+    private func answerToQuestion(_ request: String) -> FollowUp.Answer? {
+        guard let (question, date) = pending else { return nil }
+        pending = nil
+        guard now().timeIntervalSince(date) < FollowUp.lifetime else { return nil }
+        return question.answer(request, earlier: exchanges.dropLast().last?.request) { registry.isCommand($0) }
+    }
+
+    /// Logs something Friday says by itself, such as a timer that ended.
+    /// Read out like a spoken reply unless `aloud` is false.
+    func announce(_ line: String, about subject: String, aloud: Bool = true) {
+        exchanges.append(Exchange(request: subject, reply: line, date: now()))
+        if aloud { speaker?.speak(line, source: .voice) }
+        pruneExpired()
     }
 
     /// Deletes exchanges older than 24 hours.
@@ -79,10 +104,13 @@ final class Assistant {
 
     func clearLog() {
         exchanges.removeAll()
+        pending = nil
     }
 
-    static func makeDefault(connections: Connections, media: MediaCenter) -> Assistant {
-        let memory = MemoryStore.standard
+    static func makeDefault(
+        connections: Connections, media: MediaCenter, speaker: Speaker, timers: TimerStore,
+        memory: MemoryStore = .standard
+    ) -> Assistant {
         let registry = SkillRegistry(
             skills: standardSkills(
                 capturer: ScreenCaptureCoordinator.shared,
@@ -99,8 +127,11 @@ final class Assistant {
                 lister: WorkspaceRunningAppLister(),
                 sampler: WorkspaceAppUsageSampler(),
                 quitter: WorkspaceAppQuitter(),
-                memory: memory))
-        return Assistant(memory: memory, registry: registry, speaker: Speaker())
+                memory: memory,
+                timers: timers,
+                agenda: EventKitAgenda()),
+            brain: .live)
+        return Assistant(memory: memory, registry: registry, speaker: speaker)
     }
 
     /// Every skill, in the order they are tried. The evaluation set
@@ -113,15 +144,25 @@ final class Assistant {
         lister: any RunningAppListing,
         sampler: any AppUsageSampling,
         quitter: any AppQuitting,
-        memory: MemoryStore
+        memory: MemoryStore,
+        timers: TimerStore,
+        agenda: any AgendaStoring
     ) -> [any Skill] {
         [
-            // First, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
+            // Before all others: the prompt may hold any of their words. It has to name the AI.
+            AgentPromptSkill(),
+            // After it, so "ask Claude to update me about …" stays Claude's. Strict, and before Time ("… today").
+            ProjectSkill(),
+            // Before opening apps, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
             CaptureSkill(capturer: capturer),
+            TimerSkill(store: timers),
+            // Its phrases are strict too.
+            AgendaSkill(store: agenda),
             WhatsAppSkill(check: whatsapp),
             MediaSkill(perform: media),
             TimeSkill(),
             InstallSkill(),
+            TrashSkill(),
             OpenAppSkill(launcher: launcher),
             RunningAppsSkill(lister: lister),
             AppUsageSkill(sampler: sampler),

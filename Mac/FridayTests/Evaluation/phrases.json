@@ -221,6 +221,6 @@
   },
   {
     "text": "set a timer for 5 minutes",
-    "expectedTool": null
+    "expectedTool": "Timer"
   }
 ]

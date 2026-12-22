@@ -10,26 +10,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let connections: Connections
     let assistant: Assistant
     let aiUsage = AIUsageMonitor()
+    let core = CoreMonitor()
+    private let speaker = Speaker()
     let media: MediaCenter
+    private let timers = TimerStore()
 
     override init() {
         let connections = Connections()
         self.connections = connections
         let media = MediaCenter()
         self.media = media
-        assistant = Assistant.makeDefault(connections: connections, media: media)
+        var memory = MemoryStore.standard
+        #if DEBUG
+            if UITestHook.isActive() { memory = UITestHook.throwawayMemory() }
+        #endif
+        assistant = Assistant.makeDefault(
+            connections: connections, media: media, speaker: speaker, timers: timers, memory: memory)
         super.init()
     }
     private var orb: OrbController?
     private var dashboard: DashboardController?
     private let memoryGuard = MemoryGuard()
+    private var talkKey: TalkKeyWatcher?
+    /// The spoken conversation opened by a double-tap on Right Option.
+    private lazy var conversation = ConversationController(
+        listener: MicrophoneListener(), speaker: speaker, stage: MiniOrbPanel(),
+        respond: { [assistant] in await assistant.submit($0, source: .conversation) })
 
     /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
     let shortcut = DashboardShortcut()
+    private lazy var welcome = WelcomeController(connections: connections, media: media, shortcut: shortcut)
+
+    private var isHostingTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // No Dock icon and no way to take focus while hosting unit tests.
+        if isHostingTests { NSApp.setActivationPolicy(.prohibited) }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When hosting unit tests, do nothing visible.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        guard !isHostingTests else { return }
 
         // Restarted by the memory guard: let the old copy finish leaving first.
         MemoryGuard.waitForPreviousCopy()
@@ -42,14 +65,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let dashboard = DashboardController(
             rootView: DashboardView(
-                assistant: assistant, connections: connections, aiUsage: aiUsage, media: media,
-                shortcut: shortcut,
+                assistant: assistant, connections: connections, aiUsage: aiUsage, core: core,
+                media: media, shortcut: shortcut,
                 onMinimize: { [weak self] in self?.dashboard?.hide() }
             )
             .frame(width: DashboardPanel.size.width, height: DashboardPanel.size.height),
             presence: DashboardPresence()
         )
         self.dashboard = dashboard
+        #if DEBUG
+            // UI tests get the dashboard and nothing else running.
+            if UITestHook.isActive() { return dashboard.show(from: nil) }
+        #endif
 
         let orb = OrbController()
         orb.onClick = { [weak self] in self?.toggleDashboard() }
@@ -57,10 +84,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         orb.start()
         self.orb = orb
 
-        connections.start()
+        let firstRun = FirstRun()
+        if firstRun.shouldShowWelcome {
+            firstRun.markShown()
+            // WhatsApp and the calendar are read only after the welcome has explained them.
+            welcome.show { [weak self] finished in
+                self?.connections.start()
+                if finished { self?.showDashboard() }
+            }
+        } else {
+            connections.start()
+        }
         aiUsage.start { [weak dashboard] in dashboard?.isVisible ?? false }
+        core.start { [weak dashboard] in dashboard?.isVisible ?? false }
         media.start { [weak dashboard] in dashboard?.isVisible ?? false }
         assistant.startPruning()
+        startTimers()
         memoryGuard.start()
         observeUnreadCount()
 
@@ -68,6 +107,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shortcut.start { [weak self] in
             self?.toggleDashboard()
         }
+
+        let talkKey = TalkKeyWatcher(
+            isTalking: { [weak self] in self?.conversation.isOpen ?? false },
+            action: { [weak self] in self?.conversation.toggle() })
+        talkKey.start()
+        self.talkKey = talkKey
+    }
+
+    private func startTimers() {
+        let bell = TimerBell(announce: { [weak self] line in
+            guard let self else { return }
+            // An open conversation is listening or talking: the sound and the log must do.
+            assistant.announce(line, about: String(localized: "Timer"), aloud: !conversation.isOpen)
+        })
+        timers.onEnd = { ended in Task { await bell.ring(ended) } }
+        timers.restore()
     }
 
     /// Clicking the Dock icon (or opening Friday again) opens the dashboard.
@@ -87,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connections.refresh()
         if dashboard?.isVisible == false {
             aiUsage.refresh()
+            core.refresh()
             media.refresh()
         }
         dashboard?.toggle(from: orb?.frame)
@@ -95,9 +151,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showDashboard() {
         connections.refresh()
         aiUsage.refresh()
+        core.refresh()
         media.refresh()
         dashboard?.show(from: orb?.frame)
     }
+
+    /// From Settings: the same welcome, any time.
+    func showWelcome() { welcome.show() }
 
     func resetAllOrbPositions() {
         orb?.resetAllPositions()
@@ -106,6 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showDashboardAction() { showDashboard() }
     @objc private func resetOrbAction() { resetAllOrbPositions() }
     @objc private func resetOrbForAppAction() { orb?.resetPositionForCurrentApp() }
+    @objc private func talkAction() { conversation.toggle() }
     @objc private func refreshAction() { connections.refresh() }
     @objc private func settingsAction() {
         NSApp.activate()
@@ -117,6 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         let items: [(String, Selector)] = [
             ("Open Friday", #selector(showDashboardAction)),
+            (conversation.isOpen ? "Stop Talking" : "Talk to Friday", #selector(talkAction)),
             ("Refresh Counts", #selector(refreshAction)),
             ("Reset Position for This App", #selector(resetOrbForAppAction)),
             ("Settings…", #selector(settingsAction)),

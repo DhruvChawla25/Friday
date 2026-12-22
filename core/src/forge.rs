@@ -297,6 +297,14 @@ pub fn forge(book: &Playbook, request: &str) -> Brief {
     }
 }
 
+/// Adds a project-memory section (already labelled untrusted by
+/// `memory::brief_section`) to the end of a brief. Empty text changes nothing.
+pub fn attach_memory(brief: &mut Brief, section: &str) {
+    if !section.is_empty() {
+        brief.prompt = format!("{}\n\n{}", brief.prompt.trim_end(), section.trim_end());
+    }
+}
+
 /// Text for `fridayd forge`: the brief, then the defaults that were used.
 pub fn render(brief: &Brief) -> String {
     let mut out = format!("Playbook: {}\n\n{}\n", brief.playbook, brief.prompt);
@@ -332,6 +340,21 @@ mod tests {
             .into_iter()
             .find(|b| b.id == "website")
             .unwrap()
+    }
+
+    #[test]
+    fn memory_is_appended_only_when_present() {
+        let mut b = Brief {
+            playbook: "x".into(),
+            prompt: "Request: hi".into(),
+            missing: vec![],
+            needs_approval: vec![],
+            agent: None,
+        };
+        attach_memory(&mut b, "");
+        assert_eq!(b.prompt, "Request: hi");
+        attach_memory(&mut b, "## Project notes\n- a\n");
+        assert_eq!(b.prompt, "Request: hi\n\n## Project notes\n- a");
     }
 
     #[test]

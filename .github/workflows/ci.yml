@@ -42,3 +42,27 @@ jobs:
           name: Friday-dmg
           path: Mac/build/Friday.dmg
           retention-days: 14
+
+  # Opens the real dashboard and types into it. Separate from build-and-test,
+  # which is the only job main requires.
+  ui-tests:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Mac
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: UI tests
+        run: make uitest
+      - name: Keep the results of a failed run
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ui-test-results
+          path: Mac/build/DerivedData/Logs/Test/*.xcresult
+          retention-days: 7

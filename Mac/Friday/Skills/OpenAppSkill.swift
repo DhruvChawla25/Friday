@@ -23,23 +23,55 @@ struct OpenAppSkill: Skill {
     static let blockedApps: Set<String> = ["instagram"]
 
     let launcher: any AppLaunching
-
-    func canHandle(_ command: Command) -> Bool {
-        command.normalized.hasPrefix("open ") || command.normalized.hasPrefix("launch ")
+    /// Opens Terminal, with this AI tool in it if there is one. Core's reply, or nil when Core is off.
+    var terminal: @Sendable (_ tool: String?) async -> String? = { tool in
+        await Brain.live.act("open_terminal", tool.map { ["tool": .text($0)] } ?? [:])
     }
 
+    func canHandle(_ command: Command) -> Bool { OpenRequest.parse(command) != nil }
+
     func handle(_ command: Command) async -> String {
-        guard let app = command.argument(after: "open") ?? command.argument(after: "launch") else {
+        await open(command) ?? notFound(command)
+    }
+
+    /// Nil when there is no such app.
+    func open(_ command: Command) async -> String? {
+        switch OpenRequest.parse(command) {
+        case nil: return nil
+        case .tool(let id)?:
+            return await terminal(id)
+                ?? String(localized: "Friday Core did not answer. It has to be running to open that in Terminal.")
+        case .terminalWindow?:
+            if let reply = await terminal(nil) { return reply }
+            return await launch(["Terminal"])
+        case .app(let names)?: return await launch(names)
+        }
+    }
+
+    func notFound(_ command: Command) -> String {
+        guard case .app(let names)? = OpenRequest.parse(command), let name = names.last else {
             return "Specify an app to open."
         }
-        if Self.blockedApps.contains(where: { app.lowercased().contains($0) }) {
-            return Persona.blocked(app)
+        if OpenRequest.isModel(name) {
+            return String(
+                localized: "\(name) is an AI model, not an app. Say \"open OpenCode\" to use it there.",
+                comment: "The name of a language model, e.g. Qwen")
         }
-        switch await launcher.launchApp(named: app) {
-        case .launched(let name): return "Opened \(name)."
-        case .notFound: return "No app named \"\(app)\" is installed."
-        case .failed(let reason): return "Could not open \(app): \(reason)"
+        return "No app named \"\(name)\" is installed."
+    }
+
+    private func launch(_ names: [String]) async -> String? {
+        if let name = names.first, Self.blockedApps.contains(where: { name.lowercased().contains($0) }) {
+            return Persona.blocked(names.last ?? name)
         }
+        for name in names {
+            switch await launcher.launchApp(named: name) {
+            case .launched(let opened): return "Opened \(opened)."
+            case .notFound: continue
+            case .failed(let reason): return "Could not open \(name): \(reason)"
+            }
+        }
+        return nil
     }
 }
 
@@ -61,6 +93,8 @@ struct WorkspaceAppLauncher: AppLaunching {
         "settings": "com.apple.systempreferences",
         "system settings": "com.apple.systempreferences",
         "xcode": "com.apple.dt.Xcode",
+        "vs code": "com.microsoft.VSCode",
+        "vscode": "com.microsoft.VSCode",
     ]
 
     static let searchDirectories: [URL] =
@@ -94,7 +128,8 @@ struct WorkspaceAppLauncher: AppLaunching {
         return Self.find(query, in: Self.searchDirectories)
     }
 
-    /// Exact name match first, then the shortest name containing the query.
+    /// Exact name match first, then the shortest name with a word that starts
+    /// with the query: "code" is Visual Studio Code, never Xcode.
     static func find(_ query: String, in directories: [URL]) -> URL? {
         let apps = directories.flatMap { directory in
             (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))?
@@ -104,7 +139,7 @@ struct WorkspaceAppLauncher: AppLaunching {
         if let exact = apps.first(where: { appName($0) == query }) { return exact }
         return
             apps
-            .filter { appName($0).contains(query) }
+            .filter { " \(appName($0))".contains(" \(query)") }
             .min { appName($0).count < appName($1).count }
     }
 }

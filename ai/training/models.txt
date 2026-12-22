@@ -1,0 +1,23 @@
+# Online models used to write and check training data. None run locally.
+google/gemini-helium
+google/gemini-4-hydrogen
+google/gemini-3.6-flash
+google/gemini-3-flash-preview
+google/gemini-3.5-flash-lite
+google/gemini-3.1-flash-lite
+google/gemini-flash-latest
+google/gemini-flash-lite-latest
+google/gemma-4-31b-it
+groq/openai/gpt-oss-120b
+groq/openai/gpt-oss-20b
+groq/qwen/qwen3.8-27b
+opencode/big-pickle
+opencode/deepseek-v4.1-flash-free
+opencode/flint-v1.1-free
+opencode/hy4-flash-free
+opencode/iceman-free
+opencode/mimo-v2.6-flash-free
+opencode/muse-ember-1.1-free
+opencode/nemotron-3.5-lightning-free
+opencode/nemotron-3.5-super-vl-free
+opencode/subq-savant-1.4-free

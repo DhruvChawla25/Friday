@@ -6,9 +6,10 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, eval,
-    forge, language, limits, models, pipeline, placement, planner, remote, review, router, runner,
-    server_info, spending, status, study, summary, task_cli, tasks, training, vault,
+    agents, antigravity, api, appctl, approvals, apps, autopilot, brain, briefing, caddy, deploy,
+    eval, forge, knowledge, language, limits, mac_actions, memory, models, pipeline, placement,
+    planner, priorities, remote, review, router, runner, server_info, spending, status, study,
+    summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -20,6 +21,9 @@ USAGE:
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
+  fridayd knowledge [\"<request>\"]  Engineering notes added to that brief; without a request, all notes
+  fridayd memory show|add|import|wipe [project]  Per-project facts (opt-in; import CLAUDE.md, AGENTS.md, QWEN.md, GEMINI.md)
+  fridayd antigravity \"<request>\" [project]  Copy the brief, open Antigravity on the project; you paste
   fridayd secret ...        set | list | delete secrets (values are never printed)
   fridayd approvals         What is waiting for you
   fridayd approve <task>    Let a waiting task continue
@@ -27,20 +31,22 @@ USAGE:
   fridayd study on|off      Only approvals and failures notify you
   fridayd summary           Today's summary: done, failed, waiting, limits
   fridayd ask \"<message>\"   What the local Friday brain thinks you mean (needs Ollama)
+  fridayd do <action> [json]  Do one Mac action, e.g. fridayd do set_volume '{\"level\": 40}'
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
+  fridayd link              Answer the Friday Mac app over local XPC (started by launchd)
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd priorities [range]  What to work on first: today, tomorrow, this_week or a date
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
-  fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
+  fridayd app start|stop|restart|status [name]  Run your apps from apps.txt; plain words work too
+  fridayd server status [--local]  Is the server online, load, memory, disk, Ollama, your apps
+  fridayd server caddy [--ip <addr>] [--write <file>]  Caddyfile for your apps, Tailscale address only
+  fridayd server deploy <folder> --port <port> [--name <n>] [--task <id>]  Copy a project to the server (asks first)
   fridayd server connect <url>  Link this Mac to the server (asks for its token, hidden)
-  fridayd server status     Is the Friday server online: load, memory, disk, models, apps
-  fridayd caddy [ip]        Caddyfile for your apps, bound to the Tailscale address
-  fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]
-                            Copy a project to the server and start it (asks you first)
   fridayd version
 ";
 
@@ -84,10 +90,16 @@ fn main() {
                     serde_json::to_string_pretty(&list).expect("serialisable")
                 );
             } else if list.is_empty() {
-                println!(
-                    "No models found. Install Ollama and run: ollama pull {}",
-                    models::FRIDAY_BRAIN_DEFAULT
-                );
+                if cfg!(target_os = "macos") {
+                    println!(
+                        "No models found. Install Ollama, then build friday-4b (ai/training/README.md) or run: ollama pull qwen3.5:4b"
+                    );
+                } else {
+                    println!(
+                        "No models found. Install Ollama and run: ollama pull {}",
+                        models::FRIDAY_BRAIN_DEFAULT
+                    );
+                }
             } else {
                 for m in &list {
                     println!(
@@ -138,7 +150,7 @@ fn main() {
                 .cloned()
                 .collect::<Vec<_>>()
                 .join(" ");
-            let server = configured_server();
+            let server = remote::configured();
             if on_server && server.is_none() {
                 eprintln!(
                     "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
@@ -215,6 +227,9 @@ fn main() {
                             )
                             .values(),
                             audit_dir: Some(friday_core::audit::default_dir()),
+                            notes: std::env::current_dir()
+                                .map(|cwd| memory::section_for(&memory::default_dir(), &cwd))
+                                .unwrap_or_default(),
                         },
                         limits::now,
                         &mut |line| println!("{line}"),
@@ -236,10 +251,39 @@ fn main() {
                 eprintln!("skipped playbook {e}");
             }
             match forge::find(&books, &request) {
-                Some(book) => print!("{}", forge::render(&forge::forge(book, &request))),
+                Some(book) => {
+                    let mut brief = forge::forge(book, &request);
+                    brief.prompt =
+                        knowledge::with_notes(&brief.prompt, &knowledge::default_dir(), &request);
+                    if let Ok(cwd) = std::env::current_dir() {
+                        forge::attach_memory(
+                            &mut brief,
+                            &memory::section_for(&memory::default_dir(), &cwd),
+                        );
+                    }
+                    print!("{}", forge::render(&brief));
+                }
                 None => println!("No playbook matches; the request goes to the agent as it is."),
             }
         }
+        Some("knowledge") => print!(
+            "{}",
+            knowledge::run_cli(&knowledge::default_dir(), &args[1..].join(" "))
+        ),
+        Some("memory") => match memory::cli_from_system(&args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
+        Some("antigravity") => match antigravity::cli_from_system(&args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("secret") => {
             let v = vault::Vault::new(vault::KeychainStore, vault::default_names_file());
             let mut ask = || vault::read_hidden("Value (hidden): ");
@@ -301,9 +345,9 @@ fn main() {
         }
         Some("ask") => {
             let message = args[1..].join(" ");
-            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
             let model = std::env::var("FRIDAY_MODEL")
                 .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
+            let prompt = std::fs::read_to_string(brain::prompt_path(&model)).unwrap_or_default();
             let b = brain::Brain::new(&model, prompt)
                 .with_reply_language(language::read(&language::default_file()));
             match b.understand(&message) {
@@ -329,10 +373,11 @@ fn main() {
                     std::process::exit(1);
                 }
             };
-            let prompt = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
             let model = std::env::var("FRIDAY_MODEL")
                 .unwrap_or_else(|_| models::FRIDAY_BRAIN_DEFAULT.to_string());
-            let b = brain::Brain::new(&model, prompt);
+            let prompt = std::fs::read_to_string(brain::prompt_path(&model)).unwrap_or_default();
+            let b = brain::Brain::new(&model, prompt)
+                .with_reply_language(language::read(&language::default_file()));
             // Skip cleanly when Ollama is not running.
             if let Err(brain::Error::Unreachable(e)) = b.understand("ping") {
                 println!("Skipped: Ollama is not running on 127.0.0.1:11434 ({e}).");
@@ -421,6 +466,26 @@ fn main() {
                 }
             });
         }
+        Some("do") => {
+            let given = args.get(2).map_or("{}", String::as_str);
+            let Ok(values) = serde_json::from_str(given) else {
+                eprintln!("The second part must be JSON, like '{{\"level\": 40}}'");
+                std::process::exit(2);
+            };
+            let skill = args.get(1).map_or("", String::as_str);
+            match mac_actions::perform(skill, &values) {
+                Some(Ok(text)) => println!("{text}"),
+                Some(Err(e)) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+                None => {
+                    eprintln!("No action called \"{skill}\".");
+                    std::process::exit(2);
+                }
+            }
+        }
+        Some("link") => friday_core::link::serve_or_exit(),
         Some("budget") => {
             let path = std::env::var_os("FRIDAY_DB")
                 .map(std::path::PathBuf::from)
@@ -456,6 +521,13 @@ fn main() {
                 }
             }
         }
+        Some("priorities") => match priorities::run_cli(&args[1..], limits::now()) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("language") => match language::run_cli(&language::default_file(), &args[1..]) {
             Ok(text) => print!("{text}"),
             Err(e) => {
@@ -546,6 +618,7 @@ fn main() {
                                 )
                                 .values(),
                                 audit_dir: Some(friday_core::audit::default_dir()),
+                                notes: String::new(),
                             },
                             limits::now,
                             &mut |line| println!("{line}"),
@@ -566,7 +639,8 @@ fn main() {
                     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ai/training/data")
                 });
             let phrases = std::fs::read_to_string(eval::default_path()).unwrap_or_default();
-            let system = std::fs::read_to_string(brain::default_prompt_path()).unwrap_or_default();
+            let system =
+                std::fs::read_to_string(brain::prompt_path(brain::FINE_TUNED)).unwrap_or_default();
             let history: Option<Vec<String>> =
                 args.iter().any(|a| a == "--with-history").then(|| {
                     let path = std::env::var_os("FRIDAY_DB")
@@ -598,48 +672,7 @@ fn main() {
                 }
             }
         }
-        Some("app") => {
-            let request = args[1..].join(" ");
-            let text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
-            let (list, errors) = apps::parse(&text);
-            for e in &errors {
-                eprintln!("apps.txt {e}");
-            }
-            let Some((app, action)) = apps::parse_request(&list, &request) else {
-                eprintln!(
-                    "No app matches \"{request}\". Your apps: {}",
-                    list.iter()
-                        .map(|a| a.name.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                );
-                std::process::exit(1);
-            };
-            let home = std::env::var_os("HOME")
-                .map(std::path::PathBuf::from)
-                .unwrap_or_default();
-            let check = |url: &str| app_control::is_up(url, std::time::Duration::from_secs(3));
-            let result =
-                app_control::perform(app, action, &app_control::default_apps_dir(&home), &check);
-            let _ = friday_core::audit::AuditLog::new(friday_core::audit::default_dir(), vec![])
-                .record(friday_core::audit::Entry {
-                    ts: limits::now(),
-                    task_id: None,
-                    actor: "you".into(),
-                    action: format!("app_{action:?}").to_lowercase(),
-                    detail: match &result {
-                        Ok(m) => m.clone(),
-                        Err(e) => format!("failed: {e}"),
-                    },
-                });
-            match result {
-                Ok(msg) => println!("{msg}"),
-                Err(e) => {
-                    eprintln!("{e}");
-                    std::process::exit(1);
-                }
-            }
-        }
+        Some("app") => std::process::exit(appctl::cli(&args[1..])),
         Some("server") if args.get(1).map(String::as_str) == Some("connect") => {
             let Some(url) = args.get(2) else {
                 eprintln!("USAGE: fridayd server connect http://<server tailscale address>:7341");
@@ -659,7 +692,14 @@ fn main() {
             }
         }
         Some("server") if args.get(1).map(String::as_str) == Some("status") => {
-            let Some(server) = configured_server() else {
+            if args.iter().any(|a| a == "--local") {
+                print!(
+                    "{}",
+                    server_info::render("this machine", Some(&collect_server_info()))
+                );
+                return;
+            }
+            let Some(server) = remote::configured() else {
                 eprintln!(
                     "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
                     remote::default_file().display()
@@ -673,131 +713,19 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Some("caddy") => {
-            let ip = args
-                .get(1)
-                .and_then(|a| a.parse().ok())
-                .or_else(api::tailscale_ipv4);
-            let Some(ip) = ip else {
-                eprintln!("Tailscale is not connected; pass the address: fridayd caddy 100.x.y.z");
-                std::process::exit(1);
-            };
-            let text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
-            let (list, errors) = apps::parse(&text);
-            for e in &errors {
-                eprintln!("apps.txt {e}");
-            }
-            match caddy::generate(&list, ip) {
-                Ok((file, skipped)) => {
-                    print!("{file}");
-                    if !skipped.is_empty() {
-                        eprintln!(
-                            "Not behind Caddy (no upstream in apps.txt): {}",
-                            skipped.join(", ")
-                        );
-                    }
-                }
-                Err(e) => {
-                    eprintln!("{e}");
-                    std::process::exit(1);
-                }
-            }
-        }
-        Some("deploy") => {
-            let flag = |name: &str| args.windows(2).find(|w| w[0] == name).map(|w| w[1].clone());
-            let positional: Vec<&String> = args[1..]
-                .iter()
-                .enumerate()
-                .filter(|(i, a)| !a.starts_with("--") && (*i == 0 || !args[*i].starts_with("--")))
-                .map(|(_, a)| a)
-                .collect();
-            let (Some(name), Some(folder), Some(url)) =
-                (positional.first(), positional.get(1), flag("--url"))
-            else {
+        Some("server") => std::process::exit(match args.get(1).map(String::as_str) {
+            Some("caddy") => caddy::cli(&args[2..]),
+            Some("deploy") => deploy::cli(&args[2..]),
+            _ => {
                 eprintln!(
-                    "USAGE: fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]"
+                    "usage: fridayd server status [--local] | caddy [--ip <addr>] [--write <file>] | deploy <folder> --port <p>"
                 );
-                std::process::exit(1);
-            };
-            let home = std::env::var_os("HOME")
-                .map(std::path::PathBuf::from)
-                .unwrap_or_default();
-            let target = match flag("--server") {
-                Some(host) => deploy::Target::Ssh(host),
-                None => deploy::Target::Local(home.join("apps")),
-            };
-            let plan = match deploy::Plan::new(
-                name,
-                std::path::PathBuf::from(folder.as_str()),
-                &url,
-                flag("--upstream"),
-                target,
-            ) {
-                Ok(p) => p,
-                Err(e) => {
-                    eprintln!("{e}");
-                    std::process::exit(1);
-                }
-            };
-            let mut approve = |question: &str| {
-                println!("{question}");
-                print!("Type yes to deploy: ");
-                use std::io::Write;
-                let _ = std::io::stdout().flush();
-                let mut answer = String::new();
-                let _ = std::io::stdin().read_line(&mut answer);
-                answer.trim().eq_ignore_ascii_case("yes")
-            };
-            let run = |cmd: &str| -> Result<(), String> {
-                let ok = std::process::Command::new("sh")
-                    .args(["-c", cmd])
-                    .status()
-                    .map_err(|e| e.to_string())?
-                    .success();
-                if ok {
-                    Ok(())
-                } else {
-                    Err(format!("this step failed: {cmd}"))
-                }
-            };
-            let is_up = |u: &str| app_control::is_up(u, std::time::Duration::from_secs(3));
-            let result = deploy::deploy(&plan, &apps::default_file(), &mut approve, &run, &is_up);
-            let _ = friday_core::audit::AuditLog::new(friday_core::audit::default_dir(), vec![])
-                .record(friday_core::audit::Entry {
-                    ts: limits::now(),
-                    task_id: None,
-                    actor: "you".into(),
-                    action: "deploy".into(),
-                    detail: match &result {
-                        Ok(m) => m.clone(),
-                        Err(e) => format!("failed: {e}"),
-                    },
-                });
-            match result {
-                Ok(msg) => println!("{msg}"),
-                Err(e) => {
-                    eprintln!("{e}");
-                    std::process::exit(1);
-                }
+                2
             }
-        }
+        }),
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
-}
-
-/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
-fn configured_server() -> Option<remote::Server> {
-    let url = std::env::var("FRIDAY_SERVER")
-        .ok()
-        .or_else(|| std::fs::read_to_string(remote::default_file()).ok())?;
-    let (host, port) = remote::parse_url(&url)?;
-    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
-        vault::Vault::new(vault::KeychainStore, vault::default_names_file())
-            .get("friday-server")
-            .ok()
-    })?;
-    Some(remote::Server { host, port, token })
 }
 
 /// Starts a queued task on this machine in the background (server side).
@@ -837,6 +765,7 @@ fn start_on_this_machine(db: std::path::PathBuf, id: i64) -> Result<(), String> 
                         )
                         .values(),
                         audit_dir: Some(friday_core::audit::default_dir()),
+                        notes: String::new(),
                     },
                     limits::now,
                     &mut |_| {},
@@ -879,7 +808,7 @@ fn collect_server_info() -> serde_json::Value {
     let apps_up = list
         .iter()
         .map(|a| {
-            let up = app_control::is_up(&a.url, std::time::Duration::from_secs(2));
+            let up = appctl::is_up(a);
             (a.name.clone(), up)
         })
         .collect();

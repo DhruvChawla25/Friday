@@ -215,6 +215,15 @@ impl<'a> Gates<'a> {
 
     /// Approves every pending request of a task; it goes back to running.
     pub fn approve(&self, task_id: i64, now: i64) -> Result<usize, Error> {
+        // An agent can reach the command line, but not the app's signed link.
+        if crate::installer::is_install(self.store, task_id)? {
+            return Err(Error::OnlyInApp(task_id));
+        }
+        self.approve_in_app(task_id, now)
+    }
+
+    /// [`Gates::approve`] for a click in the Friday app itself (`link.rs`).
+    pub fn approve_in_app(&self, task_id: i64, now: i64) -> Result<usize, Error> {
         let n = self.decide(task_id, "approved", now)?;
         if n == 0 {
             return Err(Error::NotFound(task_id));

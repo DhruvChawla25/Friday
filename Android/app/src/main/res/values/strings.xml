@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Friday</string>
+    <string name="ok">OK</string>
+    <string name="back">Back</string>
+    <string name="loading">Asking Friday…</string>
+    <string name="forget">Forget token</string>
+
+    <string name="setup_title">Connect to Friday</string>
+    <string name="setup_text">Turn on Tailscale, then enter the Tailscale address of the computer that runs Friday and its token.</string>
+    <string name="setup_address">Tailscale address</string>
+    <string name="setup_address_example">100.101.102.103</string>
+    <string name="setup_token">Token</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_checking">Checking…</string>
+    <string name="setup_bad_address">That is not a Tailscale address. It is four numbers and starts with 100.64 to 100.127.</string>
+    <string name="setup_bad_token">That does not look like Friday\'s token. Copy the whole line from the api-token file.</string>
+    <string name="setup_keystore">This phone could not store the token safely, so it was not saved.</string>
+
+    <string name="approvals">Waiting for you</string>
+    <string name="approvals_none">Nothing is waiting for you.</string>
+    <string name="tasks">Tasks</string>
+    <string name="tasks_none">No tasks yet.</string>
+    <string name="task_number">Task %1$d</string>
+    <string name="task_meta">Task %1$d · %2$s · %3$s</string>
+    <string name="no_agent">no agent yet</string>
+
+    <string name="approve_ask">Approve…</string>
+    <string name="reject_ask">Reject…</string>
+    <string name="approve">Approve</string>
+    <string name="reject">Reject</string>
+    <string name="approve_title">Approve this?</string>
+    <string name="reject_title">Reject this?</string>
+    <string name="approve_effect">Friday does this as soon as you approve.</string>
+    <string name="reject_effect">Rejecting cancels the whole task.</string>
+    <string name="answer_unsure">Friday did not confirm your answer. Check the list before you try again.</string>
+
+    <string name="kind_deploy">Deploy</string>
+    <string name="kind_spend">Spend money</string>
+    <string name="kind_delete">Delete outside the task folder</string>
+    <string name="kind_install">Install software</string>
+    <string name="kind_push">Push to main</string>
+    <string name="kind_key">Use a key for the first time</string>
+    <string name="kind_host">Connect to a new host</string>
+
+    <string name="state_queued">Queued</string>
+    <string name="state_planning">Planning</string>
+    <string name="state_waiting">Needs you</string>
+    <string name="state_running">Running</string>
+    <string name="state_checking">Checking</string>
+    <string name="state_done">Done</string>
+    <string name="state_failed">Failed</string>
+    <string name="state_cancelled">Cancelled</string>
+    <string name="state_unknown">Unknown</string>
+
+    <string name="problem_tailscale">Tailscale is off. Turn it on to reach Friday.</string>
+    <string name="problem_offline">Cannot reach Friday. The list may be old.</string>
+    <string name="problem_token">Friday did not accept the token. Forget it and connect again.</string>
+    <string name="problem_refused">Friday does not answer under this address. Use its Tailscale address.</string>
+    <string name="problem_not_waiting">This no longer waits for an answer.</string>
+    <string name="problem_changed">The task now asks for something else. Nothing was sent; read it again.</string>
+    <string name="problem_server">Friday answered with an error.</string>
+
+    <string name="channel_approvals">Approvals</string>
+    <string name="channel_failures">Failed tasks</string>
+    <string name="notify_approval">Friday needs your approval</string>
+    <string name="notify_approval_text">Task %1$d is waiting. Open Friday to see what it wants to do.</string>
+    <string name="notify_failure">A task failed</string>
+    <string name="notify_failure_text">Open Friday to see what went wrong with task %1$d.</string>
+</resources>

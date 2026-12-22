@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Friday Core speaks plain HTTP inside the encrypted tailnet. Android can allow
+     cleartext for named hosts, not for an address range, and the server's address
+     is only known once you type it. So it is allowed here, and the code refuses
+     every address outside 100.64.0.0/10 (ServerAddress) and every connection that
+     does not go through Tailscale (TailnetOpener). -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

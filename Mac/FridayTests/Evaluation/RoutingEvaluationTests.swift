@@ -38,8 +38,8 @@ private struct NoQuit: AppQuitting {
 /// before v0.4.0.
 @MainActor
 struct RoutingEvaluationTests {
-    /// The score may rise; it must never fall below this (76% on 2026-12-05). Raise it when routing improves.
-    static let floor = 0.76
+    /// The score may rise; it must never fall below this (82% on 2026-12-23). Raise it when routing improves.
+    static let floor = 0.82
 
     static func loadPhrases() throws -> [EvaluationPhrase] {
         let url = try #require(Bundle(for: EvaluationBundle.self).url(forResource: "phrases", withExtension: "json"))
@@ -53,7 +53,9 @@ struct RoutingEvaluationTests {
         return SkillRegistry(
             skills: Assistant.standardSkills(
                 capturer: NoCapture(), whatsapp: { _ in "" }, media: { _ in "" }, launcher: NoLaunch(),
-                lister: FakeLister(apps: []), sampler: FakeUsageSampler(), quitter: NoQuit(), memory: memory))
+                lister: FakeLister(apps: []), sampler: FakeUsageSampler(), quitter: NoQuit(), memory: memory,
+                timers: TimerStore(defaults: ForgetfulDefaults()),
+                agenda: FakeAgenda()))
     }
 
     /// The app name a routed command would act on, for skills that take one.
@@ -80,7 +82,7 @@ struct RoutingEvaluationTests {
         let registry = Self.makeRegistry()
         var misses: [String] = []
         for phrase in phrases {
-            let command = Command(phrase.text)
+            let command = Command(phrase.text).core
             let tool = registry.skill(for: command)?.name
             var correct = tool == phrase.expectedTool
             if correct, let app = phrase.expectedArgs?["app"] {

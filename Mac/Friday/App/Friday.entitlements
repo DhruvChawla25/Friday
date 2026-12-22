@@ -6,6 +6,8 @@
 	<true/>
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 	<key>com.apple.security.files.downloads.read-only</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
@@ -35,6 +37,7 @@
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>com.dhruvchawla.friday.online</string>
+		<string>com.dhruvchawla.friday.core</string>
 	</array>
 </dict>
 </plist>

@@ -55,8 +55,10 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         # List DMGs in Downloads (read-only).
         com.apple.security.files.downloads.read-only: true
-        # Read today's events (read-only use).
+        # Calendar and Reminders: read them, and add or tick off only what you ask for.
         com.apple.security.personal-information.calendars: true
+        # Hear you, only while you talk with Friday. Turned into text on this Mac.
+        com.apple.security.device.audio-input: true
         # AI usage: read-only access to exactly the files AI tools already write
         # about their own usage. Nothing else in the home folder. See docs/PRIVACY.md.
         com.apple.security.temporary-exception.files.home-relative-path.read-only:
@@ -75,6 +77,8 @@ targets:
         # networked component and answers only usage-limit questions. Not a network entitlement.
         com.apple.security.temporary-exception.mach-lookup.global-name:
           - com.dhruvchawla.friday.online
+          # Friday Core on this Mac: its tasks, agents and limits. Local XPC, not the network.
+          - com.dhruvchawla.friday.core
         # Apple Events, all local: Chrome (WhatsApp Web's unread number when the Mac app is
         # missing; what YouTube tabs are playing), Brave (YouTube tabs) and Spotify (what is
         # playing, play/pause/skip).
@@ -90,7 +94,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppleEventsUsageDescription: Friday asks Spotify, Chrome and Brave what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
-        NSCalendarsFullAccessUsageDescription: Friday shows how many events you have left today and what is next.
+        NSCalendarsFullAccessUsageDescription: Friday shows what is on your calendar, and adds an event only when you ask it to. It never changes or deletes one.
+        NSRemindersFullAccessUsageDescription: Friday reads your reminders when you ask about them, and adds one or marks one as done only when you ask it to.
+        NSMicrophoneUsageDescription: Friday listens only while you talk with it (double-tap Right Option). Your speech is turned into text on this Mac and never recorded or sent anywhere.
+        NSSpeechRecognitionUsageDescription: Friday turns what you say into commands on this Mac. Nothing is sent to Apple or anyone else.
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "© 2026 Dhruv Chawla. MIT License."
     settings:
@@ -122,6 +129,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.dhruvchawla.friday.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  # Drives the real app, so it has its own scheme and stays out of `make test`.
+  FridayUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [FridayUITests]
+    dependencies:
+      - target: Friday
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dhruvchawla.friday.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   Friday:
     build:
@@ -131,3 +150,10 @@ schemes:
     test:
       targets: [FridayTests]
       gatherCoverageData: true
+  FridayUITests:
+    build:
+      targets:
+        Friday: [test]
+        FridayUITests: [test]
+    test:
+      targets: [FridayUITests]

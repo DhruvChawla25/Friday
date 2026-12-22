@@ -45,7 +45,8 @@ pub struct AgentSpec {
     pub control: Control,
     /// Argument template for a headless run. `{prompt}` and `{model}` are filled in.
     pub headless: &'static [&'static str],
-    /// `true` once the headless flags were checked against the real tool on the user's Mac.
+    /// `true` once the headless flags were checked against the real tool on the
+    /// user's Mac or in the maker's own documentation (linked at the entry).
     pub flags_verified: bool,
     pub strengths: &'static [&'static str],
     pub cost: Cost,
@@ -119,8 +120,13 @@ pub const CATALOG: &[AgentSpec] = &[
         binaries: &["qodercli"],
         apps: &["Qoder.app"],
         control: Control::Headless,
+        // https://docs.qoder.com/cli/run-in-scripts (`qoder -p "..."`); anything
+        // that would ask for permission is denied. The official npm package
+        // installs the same CLI as `qoder` and `qodercli`
+        // (https://registry.npmjs.org/@qoder-ai/qodercli/latest). Only the
+        // second name is looked for: `qoder` could be the editor's launcher.
         headless: &["-p", "{prompt}"],
-        flags_verified: false,
+        flags_verified: true,
         strengths: &["coding"],
         cost: Cost::Plan,
     },
@@ -130,6 +136,11 @@ pub const CATALOG: &[AgentSpec] = &[
         binaries: &["cursor-agent"],
         apps: &["Cursor.app"],
         control: Control::Headless,
+        // Not verified, so the router never picks it. On 2026-12-23
+        // https://cursor.com/docs/cli/headless redirected to
+        // https://docs.grok.com/build/cli/headless-scripting, which documents
+        // `grok -p` and does not mention `cursor-agent`. Check
+        // `cursor-agent --help` on a Mac that has it.
         headless: &["-p", "{prompt}"],
         flags_verified: false,
         strengths: &["coding"],
@@ -141,8 +152,11 @@ pub const CATALOG: &[AgentSpec] = &[
         binaries: &["copilot"],
         apps: &[],
         control: Control::Headless,
-        headless: &["-p", "{prompt}"],
-        flags_verified: false,
+        // https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference
+        // `-s` prints only the answer. Without `--allow-…` flags, requests that
+        // need approval are denied; Friday does not hand out blanket permission.
+        headless: &["-p", "{prompt}", "-s"],
+        flags_verified: true,
         strengths: &["coding"],
         cost: Cost::Plan,
     },
@@ -174,8 +188,10 @@ pub const CATALOG: &[AgentSpec] = &[
         binaries: &["lms"],
         apps: &["LM Studio.app"],
         control: Control::LocalServer,
-        headless: &[],
-        flags_verified: false,
+        // https://lmstudio.ai/docs/cli/local-models/chat: prints the answer and
+        // exits. The model is always named, because without one it asks.
+        headless: &["chat", "{model}", "-p", "{prompt}"],
+        flags_verified: true,
         strengths: &["private", "offline"],
         cost: Cost::Local,
     },
@@ -419,9 +435,35 @@ mod tests {
             headless_args(ollama, "hi", Some("qwen2.5:7b")).unwrap(),
             vec!["run", "qwen2.5:7b", "hi"]
         );
+        let lms = spec("lm-studio").unwrap();
+        assert_eq!(headless_args(lms, "hi", None), None);
+        assert_eq!(
+            headless_args(lms, "hi", Some("my-model")).unwrap(),
+            vec!["chat", "my-model", "-p", "hi"]
+        );
         assert_eq!(
             headless_args(spec("antigravity").unwrap(), "hi", None),
             None
         );
+    }
+
+    #[test]
+    fn only_checked_flags_count_as_verified() {
+        let unverified: Vec<_> = CATALOG
+            .iter()
+            .filter(|s| !s.flags_verified)
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(unverified, vec!["cursor-agent", "antigravity"]);
+        // No entry may switch off an agent's own permission checks.
+        for spec in CATALOG {
+            for flag in spec.headless {
+                assert!(
+                    !flag.contains("yolo") && !flag.contains("allow-all") && !flag.contains("skip"),
+                    "{}: {flag}",
+                    spec.id
+                );
+            }
+        }
     }
 }

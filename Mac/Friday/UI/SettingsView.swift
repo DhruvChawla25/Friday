@@ -9,8 +9,10 @@ struct SettingsView: View {
     let memory: MemoryStore
     let shortcut: DashboardShortcut
     var onResetOrb: () -> Void = {}
+    var onShowWelcome: () -> Void = {}
     @AppStorage(MemoryStore.enabledKey) private var memoryEnabled = false
     @AppStorage(Connections.showNamesKey) private var whatsappShowNames = true
+    @AppStorage(TalkKeyWatcher.enabledKey) private var talkKey = true
     @AppStorage(Speaker.enabledKey) private var speakReplies = true
     @AppStorage(Speaker.voiceKey) private var speechVoice = ""
     @AppStorage(Speaker.rateKey) private var speechRate = Speaker.defaultRate
@@ -26,6 +28,8 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, wanted in
                         launchAtLogin = LaunchAtLogin().set(wanted)
                     }
+                Button("Show the welcome again", action: onShowWelcome)
+                    .accessibilityHint("Explains Friday, its privacy promise and its permissions")
             } header: {
                 Text("General")
             }
@@ -75,6 +79,13 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Double-tap Right Option to talk", isOn: $talkKey)
+                Text(
+                    "Friday answers aloud and listens again, hands-free. Press Right Option once, or say \"goodbye\", to end. No Accessibility permission needed: Friday only checks whether that one key is down."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                SpeechLanguagePicker()
                 Toggle("Speak replies to voice commands", isOn: $speakReplies)
                 Picker("Voice", selection: $speechVoice) {
                     Text("System voice").tag("")
@@ -87,9 +98,11 @@ struct SettingsView: View {
                     Text("Speed")
                 }
                 .disabled(!speakReplies)
-                Text("Spoken on this Mac only. Typed commands are never read aloud.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Heard and spoken on this Mac only; nothing you say is saved as audio. Typed commands are never read aloud."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             } header: {
                 Text("Voice")
             }

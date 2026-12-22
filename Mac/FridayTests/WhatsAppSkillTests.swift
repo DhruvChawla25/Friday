@@ -31,10 +31,11 @@ struct WhatsAppSkillTests {
             ],
             archivedUnreadChats: 4)
         #expect(
-            Connections.describe(report, names: true, limit: 2)
+            WhatsAppConnector.describe(report, names: true, limit: 2)
                 == "WhatsApp: 3 unread chats, 15 messages. 1 muted. Latest: Rahul (3), Project Group (12), +1 more.")
-        #expect(Connections.describe(report, names: false) == "WhatsApp: 3 unread chats, 15 messages. 1 muted.")
+        #expect(WhatsAppConnector.describe(report, names: false) == "WhatsApp: 3 unread chats, 15 messages. 1 muted.")
         #expect(
-            Connections.describe(.init(chats: [], archivedUnreadChats: 0), names: true) == "WhatsApp: no unread chats.")
+            WhatsAppConnector.describe(.init(chats: [], archivedUnreadChats: 0), names: true)
+                == "WhatsApp: no unread chats.")
     }
 }

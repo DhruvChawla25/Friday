@@ -36,6 +36,67 @@ pub fn parse_url(url: &str) -> Option<(String, u16)> {
     Some((host.to_string(), port.parse().ok()?))
 }
 
+/// A value that is safe as an `ssh` destination: no spaces, no leading `-`,
+/// only the characters of a host name, address or `user@host`.
+pub fn safe_ssh_target(t: &str) -> bool {
+    !t.is_empty()
+        && t.len() <= 255
+        && !t.starts_with('-')
+        && t.matches('@').count() <= 1
+        && !t.starts_with('@')
+        && !t.ends_with('@')
+        && t.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@'))
+}
+
+/// Where the server is, from `FRIDAY_SERVER` or `server.txt`.
+pub fn configured_url() -> Option<String> {
+    std::env::var("FRIDAY_SERVER")
+        .ok()
+        .or_else(|| std::fs::read_to_string(default_file()).ok())
+        .map(|s| s.trim().to_string())
+}
+
+/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
+pub fn configured() -> Option<Server> {
+    let (host, port) = parse_url(&configured_url()?)?;
+    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
+        crate::vault::Vault::new(
+            crate::vault::KeychainStore,
+            crate::vault::default_names_file(),
+        )
+        .get("friday-server")
+        .ok()
+    })?;
+    Some(Server { host, port, token })
+}
+
+/// The SSH destination: `FRIDAY_SERVER_SSH` (e.g. `dhruv@arch-laptop`) or the
+/// server's host from its URL.
+pub fn ssh_target(url: &str) -> Result<String, String> {
+    let target = match std::env::var("FRIDAY_SERVER_SSH") {
+        Ok(t) if !t.trim().is_empty() => t.trim().to_string(),
+        _ => parse_url(url)
+            .map(|(h, _)| h)
+            .ok_or("server.txt must hold the server address, like http://100.101.102.103:7341")?,
+    };
+    if safe_ssh_target(&target) {
+        Ok(target)
+    } else {
+        Err(format!("\"{target}\" is not a safe SSH destination"))
+    }
+}
+
+/// Where the `ssh` program lives, if installed.
+pub fn find_tool(name: &str) -> Option<PathBuf> {
+    crate::agents::Environment::from_system()
+        .bin_dirs
+        .into_iter()
+        .chain(["/usr/bin", "/bin", "/usr/local/bin"].map(PathBuf::from))
+        .map(|d| d.join(name))
+        .find(|p| p.is_file())
+}
+
 /// Links this machine to the server: checks the address and token work,
 /// then saves the address in `server_file` and the token in the vault as
 /// `vault:friday-server`. Nothing is saved if the server does not answer.
@@ -185,6 +246,32 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn ssh_targets_are_checked() {
+        for ok in [
+            "100.101.102.103",
+            "arch-laptop",
+            "dhruv@arch.tail1234.ts.net",
+        ] {
+            assert!(safe_ssh_target(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "-oProxyCommand=x",
+            "a b",
+            "a;b",
+            "$(x)",
+            "a`b`",
+            "a@b@c",
+            "@h",
+            "h@",
+            "a\nb",
+            "a'b",
+        ] {
+            assert!(!safe_ssh_target(bad), "{bad:?}");
+        }
+    }
 
     #[test]
     fn urls() {

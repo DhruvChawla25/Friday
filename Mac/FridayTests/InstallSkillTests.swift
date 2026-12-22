@@ -13,7 +13,24 @@ struct InstallSkillTests {
         #expect(InstallSkill().canHandle(Command(text)))
     }
 
-    @Test(arguments: ["open chrome", "what time is it"])
+    @Test(arguments: [
+        ("install Notion", "Notion"), ("Install the Notion app.", "the Notion app"),
+        ("install Notion-4.2 (1).dmg", "Notion-4.2 (1).dmg"),
+    ])
+    func handsTheAppToCore(_ text: String, _ app: String) async {
+        let skill = InstallSkill(install: { "asked for \($0)" })
+        #expect(skill.canHandle(Command(text)))
+        #expect(await skill.handle(Command(text)) == "asked for \(app)")
+    }
+
+    @Test func saysWhenCoreIsOff() async {
+        #expect(await InstallSkill(install: { _ in nil }).handle(Command("install Notion")).contains("Friday Core"))
+    }
+
+    @Test(arguments: [
+        "open chrome", "what time is it", "install", "install ffmpeg with homebrew", "install updates",
+        "installed apps",
+    ])
     func ignoresOthers(_ text: String) {
         #expect(!InstallSkill().canHandle(Command(text)))
     }

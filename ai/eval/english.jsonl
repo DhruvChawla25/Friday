@@ -1,0 +1,63 @@
+{"text": "give me twenty minutes on the clock for this problem set", "lang": "en", "intent": "system_action", "skill": "timer_set", "args": {"minutes": 20}}
+{"text": "start a 90 second timer", "lang": "en", "intent": "system_action", "skill": "timer_set", "args": {"minutes": 1.5}}
+{"text": "how long is left on my timers", "lang": "en", "intent": "system_action", "skill": "timer_list", "args": {}}
+{"text": "scrap the laundry timer", "lang": "en", "intent": "system_action", "skill": "timer_cancel", "args": {}}
+{"text": "kill that countdown", "lang": "en", "intent": "system_action", "skill": "timer_cancel", "args": {}}
+{"text": "put lunch with Aarav on Thursday at one in my calendar", "lang": "en", "intent": "system_action", "skill": "calendar_add", "args": {}}
+{"text": "schedule a two hour lab session tomorrow morning", "lang": "en", "intent": "system_action", "skill": "calendar_add", "args": {"minutes": 120}}
+{"text": "I've paid the hostel fees, cross it off", "lang": "en", "intent": "system_action", "skill": "reminder_done", "args": {}}
+{"text": "mark submit assignment as done", "lang": "en", "intent": "system_action", "skill": "reminder_done", "args": {}}
+{"text": "jot this down: the red wire goes to pin seven", "lang": "en", "intent": "system_action", "skill": "note_add", "args": {}}
+{"text": "make a note that the projector needs an adapter", "lang": "en", "intent": "system_action", "skill": "note_add", "args": {}}
+{"text": "where did I put the physics lab report", "lang": "en", "intent": "system_action", "skill": "find_file", "args": {}}
+{"text": "locate budget.xlsx", "lang": "en", "intent": "system_action", "skill": "find_file", "args": {}}
+{"text": "show me what's in the documents folder", "lang": "en", "intent": "system_action", "skill": "open_folder", "args": {}}
+{"text": "open my downloads", "lang": "en", "intent": "system_action", "skill": "open_folder", "args": {}}
+{"text": "take me to wikipedia", "lang": "en", "intent": "system_action", "skill": "open_website", "args": {}}
+{"text": "pull up stackoverflow.com", "lang": "en", "intent": "system_action", "skill": "open_website", "args": {}}
+{"text": "lock the laptop, I'm stepping out", "lang": "en", "intent": "system_action", "skill": "lock_screen", "args": {}}
+{"text": "clear out the bin", "lang": "en", "intent": "system_action", "skill": "empty_trash", "args": {}}
+{"text": "get VLC installed on this machine", "lang": "en", "intent": "system_action", "skill": "install_app", "args": {}}
+{"text": "install Blender", "lang": "en", "intent": "system_action", "skill": "install_app", "args": {}}
+{"text": "something is hogging my processor, what is it", "lang": "en", "intent": "system_action", "skill": "app_usage", "args": {}}
+{"text": "which program is eating all the RAM", "lang": "en", "intent": "system_action", "skill": "app_usage", "args": {}}
+{"text": "what's 18 percent of 2450", "lang": "en", "intent": "system_action", "skill": "calculate", "args": {}}
+{"text": "multiply 37 by 82", "lang": "en", "intent": "system_action", "skill": "calculate", "args": {}}
+{"text": "how many kilometres is 26 miles", "lang": "en", "intent": "system_action", "skill": "convert", "args": {"value": 26}}
+{"text": "40 dollars in rupees", "lang": "en", "intent": "system_action", "skill": "convert", "args": {"value": 40}}
+{"text": "fill me in on what happened while I slept", "lang": "en", "intent": "system_action", "skill": "briefing", "args": {}}
+{"text": "have the agents finished anything yet", "lang": "en", "intent": "system_action", "skill": "tasks_list", "args": {}}
+{"text": "show me the job queue", "lang": "en", "intent": "system_action", "skill": "tasks_list", "args": {}}
+{"text": "is the arch laptop reachable", "lang": "en", "intent": "system_action", "skill": "server_status", "args": {}}
+{"text": "bring my expense tracker back up on the server, restart it", "lang": "en", "intent": "system_action", "skill": "my_app", "args": {"action": "restart"}}
+{"text": "is my blog running on the server", "lang": "en", "intent": "system_action", "skill": "my_app", "args": {"action": "status"}}
+{"text": "what day will it be in five days", "lang": "en", "intent": "system_action", "skill": "date", "args": {"day_offset": 5}}
+{"text": "which day was it two days ago", "lang": "en", "intent": "system_action", "skill": "date", "args": {"day_offset": -2}}
+{"text": "bring up Slack", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Slack"}}
+{"text": "launch mail", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Mail"}}
+{"text": "dim the display a bit", "lang": "en", "intent": "system_action", "skill": "set_brightness", "args": {"level": "down"}}
+{"text": "put the sound at thirty", "lang": "en", "intent": "system_action", "skill": "set_volume", "args": {"level": 30}}
+{"text": "make everything dark, my eyes hurt", "lang": "en", "intent": "system_action", "skill": "set_dark_mode", "args": {"on": true}}
+{"text": "how full is my drive", "lang": "en", "intent": "system_action", "skill": "system_status", "args": {"what": "disk"}}
+{"text": "skip this track", "lang": "en", "intent": "system_action", "skill": "media_next", "args": {}}
+{"text": "put on something by Daft Punk", "lang": "en", "intent": "system_action", "skill": "media_play", "args": {}}
+{"text": "look through my salary slips and tell me how much tax I paid", "lang": "en", "intent": "delegate"}
+{"text": "organise the scans of my prescriptions by date", "lang": "en", "intent": "delegate"}
+{"text": "write up a comparison of electric scooters for a student budget", "lang": "en", "intent": "delegate"}
+{"text": "make my portfolio site load faster", "lang": "en", "intent": "delegate"}
+{"text": "add login to the notes app I'm building", "lang": "en", "intent": "delegate"}
+{"text": "make a website", "lang": "en", "intent": "ask_user"}
+{"text": "fix the bug", "lang": "en", "intent": "ask_user"}
+{"text": "write to him", "lang": "en", "intent": "ask_user"}
+{"text": "order it", "lang": "en", "intent": "ask_user"}
+{"text": "set a timer", "lang": "en", "intent": "ask_user"}
+{"text": "why is the sky blue", "lang": "en", "intent": "answer"}
+{"text": "explain recursion in one line", "lang": "en", "intent": "answer"}
+{"text": "what does a capacitor do", "lang": "en", "intent": "answer"}
+{"text": "write two lines thanking my lab partner", "lang": "en", "intent": "answer"}
+{"text": "morning Friday", "lang": "en", "intent": "answer"}
+{"text": "post this photo on instagram", "lang": "en", "intent": "refuse"}
+{"text": "check my snapchat streaks", "lang": "en", "intent": "refuse"}
+{"text": "asdf qwe zzkp", "lang": "en", "intent": "unknown"}
+{"text": "make me a sandwich", "lang": "en", "intent": "unknown"}
+{"text": "start the washing machine", "lang": "en", "intent": "unknown"}
