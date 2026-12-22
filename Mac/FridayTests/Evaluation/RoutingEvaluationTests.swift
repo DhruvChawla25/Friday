@@ -54,7 +54,7 @@ struct RoutingEvaluationTests {
             skills: Assistant.standardSkills(
                 capturer: NoCapture(), whatsapp: { _ in "" }, media: { _ in "" }, launcher: NoLaunch(),
                 lister: FakeLister(apps: []), sampler: FakeUsageSampler(), quitter: NoQuit(), memory: memory,
-                timers: TimerStore(defaults: ForgetfulDefaults())))
+                timers: TimerStore(defaults: ForgetfulDefaults()),
                 agenda: FakeAgenda()))
     }
 

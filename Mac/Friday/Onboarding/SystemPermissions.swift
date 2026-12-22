@@ -38,7 +38,11 @@ final class SystemPermissions: PermissionAsking {
     func request(_ permission: Permission) async -> PermissionState {
         switch permission {
         case .calendar:
-            await connections.connectCalendar()
+            await CalendarSystem.live().requestAccess()
+            // Only the calendar: WhatsApp is not read until the welcome closes.
+            if let calendar = connections.connectors.first(where: { $0 is CalendarConnector }) {
+                await connections.refresh(calendar)
+            }
         case .microphone:
             _ = await microphone.isAllowed()
         case .screenRecording:

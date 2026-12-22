@@ -35,7 +35,7 @@ enum Permission: Hashable, Sendable {
     var reason: String {
         switch self {
         case .calendar:
-            String(localized: "Shows how many events you have left today and what is next; the app never changes them.")
+            String(localized: "Shows your events, and adds one only when you ask; Friday never changes or deletes any.")
         case .microphone:
             String(
                 localized:

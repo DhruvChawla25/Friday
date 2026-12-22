@@ -63,7 +63,7 @@ final class WelcomeController: NSObject, NSWindowDelegate {
         window.isRestorable = false
         window.contentView = NSHostingView(
             rootView: WelcomeView(
-                model: model, shortcut: shortcut.current, readsWhatsApp: connections.isWhatsAppInstalled))
+                model: model, shortcut: shortcut.current, readsWhatsApp: connections.whatsapp.isInstalled))
         window.contentMinSize = CGSize(width: 460, height: 420)
         window.setContentSize(Self.size)
         window.delegate = self
