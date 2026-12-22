@@ -110,7 +110,8 @@ final class Assistant {
                 sampler: WorkspaceAppUsageSampler(),
                 quitter: WorkspaceAppQuitter(),
                 memory: memory,
-                timers: timers),
+                timers: timers,
+                agenda: EventKitAgenda()),
             brain: .live)
         return Assistant(memory: memory, registry: registry, speaker: speaker)
     }
@@ -126,7 +127,8 @@ final class Assistant {
         sampler: any AppUsageSampling,
         quitter: any AppQuitting,
         memory: MemoryStore,
-        timers: TimerStore
+        timers: TimerStore,
+        agenda: any AgendaStoring
     ) -> [any Skill] {
         [
             // Before all others: the prompt may hold any of their words. It has to name the AI.
@@ -135,6 +137,8 @@ final class Assistant {
             CaptureSkill(capturer: capturer),
             // Before Time, which takes every sentence with "time" in it.
             TimerSkill(store: timers),
+            // Before TimeSkill, which takes any sentence with "today" or "time" in it. Strict too.
+            AgendaSkill(store: agenda),
             WhatsAppSkill(check: whatsapp),
             MediaSkill(perform: media),
             TimeSkill(),

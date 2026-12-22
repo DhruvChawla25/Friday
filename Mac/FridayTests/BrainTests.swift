@@ -74,6 +74,7 @@ struct BrainTests {
         // Emptying the Trash cannot be undone: this one only counts, and the one that does it is no skill.
         #expect(BrainRoute(try answer("system_action", "empty_trash")) == .core("empty_trash", [:]))
         #expect(BrainRoute(try answer("system_action", "trash.empty")) == .notYet("trash.empty"))
+        #expect(
             BrainRoute(try answer("system_action", "my_app", #"{"app":"blog","action":"restart"}"#))
                 == .core("my_app", ["app": .text("blog"), "action": .text("restart")]))
         for skill in ["briefing", "tasks_list", "server_status", "usage", "agents_list", "study_mode"] {
@@ -106,6 +107,23 @@ struct BrainTests {
         _ = await registry.respond(to: "count ninety seconds down for me")
         #expect(await store.timers.map(\.duration) == [90])
         await store.cancel(store.timers)
+    }
+
+    @Test func calendarAndRemindersGoToTheirSkill() throws {
+        #expect(
+            BrainRoute(try answer("system_action", "calendar_list", #"{"range":"today","calendar":"google"}"#))
+                == .agenda(.events(range: "today", calendar: "google")))
+        #expect(
+            BrainRoute(try answer("system_action", "calendar_add", #"{"title":"Lab","when":"tomorrow","minutes":120}"#))
+                == .agenda(.addEvent(title: "Lab", minutes: 120)))
+        #expect(
+            BrainRoute(try answer("system_action", "reminders_list", #"{"range":"all"}"#))
+                == .agenda(.reminders(range: "all")))
+        #expect(
+            BrainRoute(try answer("system_action", "reminder_add", #"{"title":"Pay rent"}"#))
+                == .agenda(.addReminder(title: "Pay rent", due: nil)))
+        // Without a title the skill asks which one.
+        #expect(BrainRoute(try answer("system_action", "reminder_done")) == .agenda(.complete(title: nil)))
     }
 
     @Test func otherDaysAreWorkedOutHere() throws {

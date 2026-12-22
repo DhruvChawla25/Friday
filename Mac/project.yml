@@ -55,7 +55,7 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         # List DMGs in Downloads (read-only).
         com.apple.security.files.downloads.read-only: true
-        # Read today's events (read-only use).
+        # Calendar and Reminders: read them, and add or tick off only what you ask for.
         com.apple.security.personal-information.calendars: true
         # Hear you, only while you talk with Friday. Turned into text on this Mac.
         com.apple.security.device.audio-input: true
@@ -94,7 +94,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppleEventsUsageDescription: Friday asks Spotify, Chrome and Brave what is playing so it can show it and play, pause or skip when you ask. Without WhatsApp for Mac it reads WhatsApp Web's unread number from Chrome tab titles. It never reads messages or page text, and never saves what you play.
-        NSCalendarsFullAccessUsageDescription: Friday shows how many events you have left today and what is next.
+        NSCalendarsFullAccessUsageDescription: Friday shows what is on your calendar, and adds an event only when you ask it to. It never changes or deletes one.
+        NSRemindersFullAccessUsageDescription: Friday reads your reminders when you ask about them, and adds one or marks one as done only when you ask it to.
         NSMicrophoneUsageDescription: Friday listens only while you talk with it (double-tap Right Option). Your speech is turned into text on this Mac and never recorded or sent anywhere.
         NSSpeechRecognitionUsageDescription: Friday turns what you say into commands on this Mac. Nothing is sent to Apple or anyone else.
         LSApplicationCategoryType: public.app-category.productivity

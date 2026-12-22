@@ -56,6 +56,8 @@ struct SkillRegistry: Sendable {
         case .timer(let request):
             let timers = skills.lazy.compactMap { $0 as? TimerSkill }.first
             return await timers?.run(request.corrected(by: command.raw))
+        case .agenda(let request):
+            return await skills.lazy.compactMap { $0 as? AgendaSkill }.first?.perform(request, said: command.raw)
         case .say(let reply): return reply
         case .notYet(let what): return Persona.notYet(what)
         case .queue(let isPrivate):

@@ -57,6 +57,8 @@ enum BrainRoute: Equatable, Sendable {
     case command(String)
     /// Something Core does, because the app's sandbox cannot.
     case core(String, [String: BrainAnswer.Argument])
+    /// The calendar or Reminders. `AgendaSkill` checks it against what was said.
+    case agenda(AgendaRequest)
     case say(String)
     /// Work for an AI agent: put it in Core's queue. Private work stays on local models.
     case queue(isPrivate: Bool)
@@ -109,6 +111,7 @@ enum BrainRoute: Equatable, Sendable {
             answer.text(argument).map { .command("\(verb) \($0)") } ?? notYet
         }
         if coreSkills.contains(skill) { return .core(skill, answer.args) }
+        if let request = AgendaRequest(skill, answer) { return .agenda(request) }
         switch skill {
         case "time": return .command("what time is it")
         case "date":

@@ -55,6 +55,7 @@ struct RoutingEvaluationTests {
                 capturer: NoCapture(), whatsapp: { _ in "" }, media: { _ in "" }, launcher: NoLaunch(),
                 lister: FakeLister(apps: []), sampler: FakeUsageSampler(), quitter: NoQuit(), memory: memory,
                 timers: TimerStore(defaults: ForgetfulDefaults())))
+                agenda: FakeAgenda()))
     }
 
     /// The app name a routed command would act on, for skills that take one.
