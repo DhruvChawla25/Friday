@@ -22,13 +22,16 @@ enum OpenRequest: Equatable, Sendable {
     ]
 
     static func parse(_ command: Command) -> OpenRequest? {
-        let said = words(command.raw)
+        let said = corrected(command.core.raw)
         if let request = one(said) { return request }
         // "Leave Quinn, open OpenCode": the last part counts, but only for a
         // tool, and never inside something to remember or pass on.
-        guard !matches(said, "^(?:remember|remind|note|add|ask|tell|if|when|don't|do not|never)\\b"),
+        guard
+            !matches(
+                said,
+                "^(?:remember|remind|note|add|ask|tell|write|type|say|search|if|when|how|why|don['’]t|do not|never)\\b"),
             let last = said.split(whereSeparator: { ".,;!?".contains($0) }).last,
-            case .tool(let id)? = one(words(String(last)))
+            case .tool(let id)? = one(Command(String(last)).core.raw)
         else { return nil }
         return .tool(id)
     }
@@ -47,13 +50,26 @@ enum OpenRequest: Equatable, Sendable {
         guard let start = said.range(of: "^(?:open|launch) ", options: [.regularExpression, .caseInsensitive])
         else { return nil }
         let name = String(said[start.upperBound...])
-        var short = name
-        for extra in [
-            "^(?:(?:open|launch|up|the|my|a|an|new|another) )+", "(?: (?:app|application|window|please|now|for me))+$",
-        ] {
-            short = short.replacingOccurrences(of: extra, with: "", options: [.regularExpression, .caseInsensitive])
+        // "Open Safari. I need to check something."
+        let first = name.replacing("[.!?]\\s.*$", "")
+        let ending = "(?: (?:app|application|window|please|now|for me))+$"
+        let short = first.replacing("^(?:(?:open|launch|up|the|my|a|an|new|another) )+", "").replacing(ending, "")
+        // "Open a new window" names no app, and "window" would find Windows App.
+        if short != name, ["app", "application", "window", "tab", "one"].contains(short.lowercased()) { return nil }
+        // "The Unarchiver" before "Unarchiver".
+        var names = [name]
+        for other in [first.replacing(ending, ""), short] where !other.isEmpty && !names.contains(other) {
+            names.append(other)
         }
-        return .app(short.isEmpty || short == name ? [name] : [name, short])
+        return .app(names)
+    }
+
+    /// "Open Safari, no, open Notes" and "open Safari, sorry, Notes" ask for Notes.
+    private static func corrected(_ said: String) -> String {
+        said.replacing(
+            "^(open|launch)\\s.*[,.]\\s*(?:(?:no|sorry|wait|actually|i meant?|make that)\\b[\\s,.]*)+"
+                + "(?:(?:open|launch)\\s+)?(?=\\S)",
+            "$1 ")
     }
 
     private static let verb =
@@ -69,16 +85,7 @@ enum OpenRequest: Equatable, Sendable {
             && !words.isDisjoint(with: ["new", "another", "window", "tab"])
     }
 
-    /// Without "Right, …", "please" and the final full stop.
-    private static func words(_ text: String) -> String {
-        text.trimmingCharacters(in: CharacterSet(charactersIn: "?!.,;").union(.whitespacesAndNewlines))
-            .replacingOccurrences(
-                of:
-                    "^(?:(?:right|ok|okay|yes|yeah|no|so|well|now|hey|friday|please|just|then|and|can you|could you)[ ,.]+)+",
-                with: "", options: [.regularExpression, .caseInsensitive])
-    }
-
     private static func matches(_ text: String, _ pattern: String) -> Bool {
-        text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        text.matches(pattern)
     }
 }

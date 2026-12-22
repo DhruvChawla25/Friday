@@ -27,32 +27,37 @@ struct SkillRegistry: Sendable {
         skills.first { $0.canHandle(command) }
     }
 
-    /// Whether these words are clearly a command of their own, not an answer to
-    /// a question. TimeSkill takes any sentence with "today" in it, so it has to be asked.
-    func isCommand(_ command: Command) -> Bool {
+    /// Whether these words are a command of their own, not an answer to a question.
+    func isCommand(_ said: Command) -> Bool {
+        let command = said.core
         if command.normalized == "help" { return true }
         guard let skill = skill(for: command) else { return false }
-        return !(skill is TimeSkill) || ["what", "what's", "whats", "tell"].contains(command.words.first ?? "")
+        // "Open the login page and fix the button" is work to pass on, not the name of an app.
+        if skill is OpenAppSkill, case .app(let names)? = OpenRequest.parse(command) {
+            return Command(names.last ?? "").words.count <= 3
+        }
+        return !(skill is QuitAppSkill) || command.words.count <= 4
     }
 
     func respond(to text: String) async -> String {
         let command = Command(text)
         guard !command.isEmpty else { return Persona.emptyCommand }
-        if command.normalized == "help" {
+        let core = command.core
+        if core.normalized == "help" {
             return Persona.help(examples: skills.map(\.example))
         }
-        if let skill = skill(for: command) {
+        if let skill = skill(for: core) {
             if let opener = skill as? OpenAppSkill, let brain {
-                if let reply = await opener.open(command) { return reply }
+                if let reply = await opener.open(core) { return reply }
                 // Not an app: "open my downloads folder", "open Bluetooth settings".
                 if case .core(let action, let args)? = await brain.route(command.raw),
                     let reply = await brain.act(action, args)
                 {
                     return reply
                 }
-                return opener.notFound(command)
+                return opener.notFound(core)
             }
-            return await skill.handle(command)
+            return await skill.handle(core)
         }
         if let brain, let route = await brain.route(command.raw) {
             if let reply = await follow(route, command, brain) { return reply }
@@ -70,6 +75,8 @@ struct SkillRegistry: Sendable {
             let known = Command(text)
             // What cannot be undone takes your own words, not the model's.
             guard let skill = skill(for: known), !(skill is TrashSkill) else { return nil }
+            // Nor does it choose an app to quit that you did not name.
+            if skill is QuitAppSkill, Set(known.words.dropFirst()).isDisjoint(with: command.words) { return nil }
             if skill is MediaSkill, !Self.soundsLikeMedia(command) { return nil }
             // A long sentence is rarely about an app, so a wrong name there is the model's guess.
             if let opener = skill as? OpenAppSkill, command.words.count > 6 { return await opener.open(known) }

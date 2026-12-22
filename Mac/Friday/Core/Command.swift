@@ -20,6 +20,7 @@ struct Command: Sendable, Equatable {
         normalized =
             trimmed
             .lowercased()
+            .replacingOccurrences(of: "’", with: "'")
             .trimmingCharacters(in: CharacterSet(charactersIn: "?!.,").union(.whitespaces))
         words =
             normalized
@@ -32,13 +33,63 @@ struct Command: Sendable, Equatable {
     func contains(word: String) -> Bool { words.contains(word) }
 
     /// Returns the user's original text that follows `prefix` (case-insensitive),
-    /// with surrounding whitespace and trailing punctuation removed.
+    /// with surrounding whitespace and punctuation removed. Only whole words count:
+    /// "remember thatched roofs" has nothing after "remember that".
     func argument(after prefix: String) -> String? {
         guard let range = raw.range(of: prefix, options: [.caseInsensitive, .anchored]) else {
             return nil
         }
+        if let next = raw[range.upperBound...].first, prefix.last?.isLetter == true, next.isLetter || next.isNumber {
+            return nil
+        }
         let rest = raw[range.upperBound...]
-            .trimmingCharacters(in: CharacterSet(charactersIn: "?!.").union(.whitespaces))
+            .trimmingCharacters(in: CharacterSet(charactersIn: "?!.,:").union(.whitespaces))
         return rest.isEmpty ? nil : rest
+    }
+}
+
+extension Command {
+    /// The sentence without what people say around it: "Okay so, can you open
+    /// Safari for me please?" is "open Safari". Every skill gets this one.
+    ///
+    /// Nothing inside the sentence changes. Words you dictate (a fact, a prompt)
+    /// keep their ending, and so do the sentences that erase something.
+    var core: Command {
+        var said = raw.replacing(Self.openers, "").replacing(Self.stutter, "$1")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "?!.,;").union(.whitespacesAndNewlines))
+        if !said.matches(Self.keepsEnding) {
+            said = said.replacing(said.matches(Self.namesDays) ? "[\\s,.!]+please$" : Self.endings, "")
+        }
+        return said.isEmpty ? self : Command(said)
+    }
+
+    /// "Forget everything" after "no," or "just" means "never mind", so only
+    /// a polite opener may come before the words that wipe the memory.
+    private static let openers =
+        "^(?:(?:hey|hi|hello|friday|please|(?:can|could|would|will) you|i (?:want|need) you to|i['’]d like you to"
+        + "|(?:right|ok|okay|alright|all right|yes|yeah|yep|no|nope|so|well|now(?!\\s+playing)|just|but|and|then|also"
+        + "|actually|sorry|wait|um+|uh+|erm?|great|good|cool|perfect|thanks|thank you|go ahead and|i said|i meant?)"
+        + "(?![\\s,.!:;]+(?:forget|wipe|clear)\\b))[\\s,.!:;]+)+"
+    private static let endings =
+        "(?:[\\s,.!]+(?:please|thanks|thank you|for me|right now|now|if you can)|,\\s*friday)+$"
+    /// "What what time is it". Not "open open code", which means OpenCode, and
+    /// not "close", so that nothing quits on a sentence that was not clear.
+    private static let stutter =
+        "^(what['’]?s|what|remind me|remind|remember|set|check|show|ask|play|pause)(?:[\\s,]+\\1\\b)+"
+    private static let keepsEnding = "^(?:remember|ask|tell(?! me\\b)|forget|wipe|clear)\\b|\\bfor good\\b"
+    /// Here "Friday" is a day, and "thank you" may be part of a title.
+    private static let namesDays =
+        "^(?:remind|add|put|book|schedule|create|set|mark|tick)\\b"
+        + "|\\b(?:calendar|schedule|agenda|events?|meetings?|appointments?|reminders?)\\b"
+}
+
+/// Patterns that ignore capitals.
+extension String {
+    func matches(_ pattern: String) -> Bool {
+        range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    func replacing(_ pattern: String, _ replacement: String) -> String {
+        replacingOccurrences(of: pattern, with: replacement, options: [.regularExpression, .caseInsensitive])
     }
 }
