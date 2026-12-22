@@ -169,7 +169,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Tue 22 Dec: extras
 - [x] **T67** `fridayd server connect` · `area: core`, `size: S`
   → One command on the Mac to link it to the server: saves the address in `server.txt`, asks for the token without showing it and stores it in the vault as `vault:friday-server`, then checks the server answers. Makes T66 two steps shorter. **Done when** tested against a local server.
-- [ ] **T68** Haryanvi training examples · `area: ai`, `size: S`
+- [x] **T68** Haryanvi training examples · `area: ai`, `size: S`
   → `fridayd export-training` also writes each phrase with a Haryanvi reply (system prompt + "Reply language: Haryanvi"), so the fine-tuned model learns both reply styles. **Done when** the Haryanvi rows are tested.
 
 ---

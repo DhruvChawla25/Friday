@@ -58,6 +58,42 @@ pub fn reply_for(label: &Value) -> String {
     }
 }
 
+/// The same reply in Haryanvi (Roman letters, playful, the facts unchanged;
+/// app names and commands stay in English). Please review these: they are
+/// a starting point for your own Haryanvi phrases.
+pub fn haryanvi_reply_for(label: &Value) -> String {
+    let app = label["args"]["app"].as_str().unwrap_or("isne");
+    match (label["intent"].as_str(), label["skill"].as_str()) {
+        (Some("system_action"), Some("open_app")) => format!("Le bhai, {app} khol diya."),
+        (Some("system_action"), Some("quit_app")) => format!("{app} band kar du ke? Bata de."),
+        (Some("system_action"), Some("time")) => "Ye le time, bhai.".into(),
+        (Some("system_action"), Some("date")) => "Ye le taareek, bhai.".into(),
+        (Some("system_action"), Some("memory_add")) => "Yaad kar liya, tau.".into(),
+        (Some("system_action"), Some("memory_list")) => "Ye rahya jo manne yaad se.".into(),
+        (Some("system_action"), Some("memory_wipe")) => {
+            "Saari yaadaan mita du ke? Wapas na aavengi.".into()
+        }
+        (Some("system_action"), Some("usage")) => "Ye le thari AI usage, bhai.".into(),
+        (Some("system_action"), Some("agents_list")) => "Ye rahe thare Mac pe AI.".into(),
+        (Some("system_action"), Some("study_mode")) => {
+            if label["args"]["on"].as_bool() == Some(false) {
+                "Study mode band kar diya.".into()
+            } else {
+                "Study mode on, bhai. Ib bas zaroori baat pe bolunga.".into()
+            }
+        }
+        (Some("delegate"), _) if label["task_type"] == "private" => {
+            "Ya baat thare Mac pe hi rahegi, local model ne de di.".into()
+        }
+        (Some("delegate"), _) => {
+            "Theek se bhai, sabte badhiya AI ne kaam de diya. Bata dunga.".into()
+        }
+        (Some("answer"), _) => "Le, chhota sa jawab.".into(),
+        (Some("ask_user"), _) => "Ke karna se, ek line mein bata de.".into(),
+        _ => "Yo na ho sake bhai. \"WhatsApp khol\" jisa kuch bol.".into(),
+    }
+}
+
 /// The assistant message: the full intent JSON in the system prompt's shape.
 pub fn target(label: &Value) -> Value {
     json!({
@@ -72,12 +108,26 @@ pub fn target(label: &Value) -> Value {
     })
 }
 
-/// One MLX chat example.
+/// One MLX chat example in English (the plain system prompt).
 pub fn example(system: &str, label: &Value) -> Value {
     json!({ "messages": [
         { "role": "system", "content": system },
         { "role": "user", "content": label["text"] },
         { "role": "assistant", "content": target(label).to_string() },
+    ]})
+}
+
+/// The same example with the Haryanvi reply-language line (as `fridayd`
+/// adds it) and the Haryanvi reply.
+pub fn example_haryanvi(system: &str, label: &Value) -> Value {
+    let lang = crate::language::ReplyLanguage::Haryanvi;
+    let system = format!("{}\n\n{}\n", system.trim_end(), lang.instruction());
+    let mut answer = target(label);
+    answer["reply"] = Value::String(haryanvi_reply_for(label));
+    json!({ "messages": [
+        { "role": "system", "content": system },
+        { "role": "user", "content": label["text"] },
+        { "role": "assistant", "content": answer.to_string() },
     ]})
 }
 
@@ -115,18 +165,22 @@ pub fn export(
         let text = label["text"]
             .as_str()
             .ok_or(format!("line {}: no text", i + 1))?;
+        // Both reply styles of a phrase land in the same split, so a test
+        // phrase is never seen in training in the other style.
         let b = bucket(text);
-        let row = crate::redact::redact(&example(system, &label).to_string(), secrets);
-        files
-            .iter_mut()
-            .find(|(n, _)| *n == b)
-            .expect("bucket")
-            .1
-            .push_str(&(row + "\n"));
-        match b {
-            "train" => counts.train += 1,
-            "valid" => counts.valid += 1,
-            _ => counts.test += 1,
+        for ex in [example(system, &label), example_haryanvi(system, &label)] {
+            let row = crate::redact::redact(&ex.to_string(), secrets);
+            files
+                .iter_mut()
+                .find(|(n, _)| *n == b)
+                .expect("bucket")
+                .1
+                .push_str(&(row + "\n"));
+            match b {
+                "train" => counts.train += 1,
+                "valid" => counts.valid += 1,
+                _ => counts.test += 1,
+            }
         }
     }
     for (name, text) in &files {
@@ -180,6 +234,31 @@ mod tests {
     }
 
     #[test]
+    fn haryanvi_rows_keep_the_facts() {
+        let label: Value = serde_json::from_str(
+            r#"{"text": "open spotify", "lang": "en", "intent": "system_action", "skill": "open_app", "args": {"app": "Spotify"}}"#,
+        ).unwrap();
+        let ex = example_haryanvi("SYSTEM", &label);
+        let system = ex["messages"][0]["content"].as_str().unwrap();
+        assert!(system.starts_with("SYSTEM\n\nReply language: Haryanvi."));
+        let answer =
+            crate::brain::parse_intent(ex["messages"][2]["content"].as_str().unwrap()).unwrap();
+        assert_eq!(answer.reply, "Le bhai, Spotify khol diya.");
+        assert_eq!(
+            answer.skill.as_deref(),
+            Some("open_app"),
+            "only the reply changes"
+        );
+        assert_eq!(answer.args["app"], "Spotify");
+        let phrases = std::fs::read_to_string(crate::eval::default_path()).unwrap();
+        for line in phrases.lines() {
+            let label: Value = serde_json::from_str(line).unwrap();
+            let h = haryanvi_reply_for(&label);
+            assert!(!h.is_empty() && h != reply_for(&label), "{}", label["text"]);
+        }
+    }
+
+    #[test]
     fn every_repo_phrase_exports_to_a_valid_intent() {
         let phrases = std::fs::read_to_string(crate::eval::default_path()).unwrap();
         for line in phrases.lines() {
@@ -199,7 +278,11 @@ mod tests {
         let history =
             vec!["deploy with token ghp_0123456789abcdefABCDEF0123456789abcd".to_string()];
         let c = export(&phrases, "SYS", Some(&history), &[], &out).unwrap();
-        assert_eq!(c.train + c.valid + c.test, 100);
+        assert_eq!(
+            c.train + c.valid + c.test,
+            200,
+            "English + Haryanvi per phrase"
+        );
         assert_eq!(c.unlabelled, 1);
         let train = std::fs::read_to_string(out.join("train.jsonl")).unwrap();
         assert_eq!(train.lines().count(), c.train);
