@@ -1,6 +1,8 @@
 # Privacy
 
-Friday is designed so it cannot leak your data.
+The Friday app is designed so it cannot leak your data. Friday Core, the optional second part, can send your requests to AI tools; [that section](#friday-core-and-ai-agents-optional-off-until-you-turn-it-on) says exactly when.
+
+Which feature needs which permission, and why the app stays sandboxed: [decision 0001](decisions/0001-sandbox.md).
 
 ## Guarantees
 
@@ -16,8 +18,11 @@ Friday is designed so it cannot leak your data.
 - **WhatsApp (the Mac app), read-only from its own data:** Friday opens WhatsApp for Mac's database on this Mac (`~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/ChatStorage.sqlite`) **read-only** and asks it for one thing: the unread chats, with each chat's name (only if "show names" is on), unread number, mute state and last-message time. Message text is never queried. Friday cannot send, post, mark as read or change anything; it has no internet access and uses no AI. The sandbox allows exactly this one file (plus its `-wal`/`-shm` journal) and nothing else in WhatsApp's folder. Readings stay in memory and are never saved or logged. No Screen Recording or Accessibility permission is needed.
 - **WhatsApp Web fallback (Automation permission for Chrome):** only if WhatsApp for Mac is not installed, Friday asks Chrome for its tab titles and keeps just the number in a WhatsApp tab's title, such as `(3) WhatsApp`. Every other title is discarded at once. Friday never reads page contents, and it never opens Chrome unless you say "open whatsapp".
 - **When it checks:** every 5 seconds while Friday runs (a small local query), and when you ask ("check whatsapp"). It never brings WhatsApp forward unless you say "open whatsapp".
-- **Now playing (Spotify and YouTube in Chrome, Automation permission):** Friday asks Spotify for its play state, track name and artist, and asks Chrome for the tabs whose address is a YouTube or YouTube Music video. Every other tab is skipped **inside** the AppleScript, so its title and address never reach Friday. If you turn on Chrome's *View → Developer → Allow JavaScript from Apple Events*, Friday runs fixed, built-in snippets in those media tabs that return only "paused or playing" and the Media Session title and artist, never page text; the play, pause, next and previous buttons use the same fixed snippets. Note that this Chrome setting lets any app you have allowed to control Chrome run JavaScript in its pages. Titles stay in memory, are shown only in the dashboard, and are never saved, logged or added to memory. Friday never launches Spotify or Chrome, polls only while the dashboard is open, and asks for permission only when you click **Connect**.
+- **Now playing (Spotify, and YouTube in Chrome and Brave, Automation permission):** Friday asks Spotify for its play state, track name and artist, and asks Chrome and Brave for the tabs whose address is a YouTube or YouTube Music video. Every other tab is skipped **inside** the AppleScript, so its title and address never reach Friday. If you turn on the browser's *View → Developer → Allow JavaScript from Apple Events*, Friday runs fixed, built-in snippets in those media tabs that return only "paused or playing" and the Media Session title and artist, never page text; the play, pause, next and previous buttons use the same fixed snippets. Note that this setting lets any app you have allowed to control that browser run JavaScript in its pages. Titles stay in memory, are shown only in the dashboard, and are never saved, logged or added to memory. Friday does not launch Spotify or a browser to check this, and asks for permission only when you click **Connect**. It checks every 3 seconds while the dashboard is open, and also when Spotify reports a change, when an app opens or quits, and when you ask.
+- **Now playing in any other app (no permission):** Friday also reads macOS's own Now Playing, the same title, artist, album and position that Control Center shows, whichever app is playing. macOS answers only Apple's own programs, so Friday runs `/usr/bin/perl` with a small helper from its own bundle (`Mac/FridayNowPlaying/`). The helper can read that one item and send play/pause, next or previous, and nothing else. The same rule applies: in memory only, never saved or logged.
 - **Calendar:** Friday reads today's events (count, plus the next event's time and title) through macOS Calendar access. It never changes them.
+- **DMG list:** "what can I install" lists the names, sizes and dates of `.dmg` files in your Downloads folder. The entitlement `com.apple.security.files.downloads.read-only` allows reading that folder. Friday opens none of the files and installs nothing.
+- **Open apps:** "what's running" and "what's using my mac" read app names, memory and processor time from macOS, never arguments or contents.
 - **Orb placement** uses only window **positions and sizes** from macOS. It never captures window contents.
 
 ## AI usage (v0.3)
@@ -82,10 +87,11 @@ Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger 
 - **Your request goes to the AI you (or the router) pick.** When a task runs on Claude Code, Gemini CLI, Qwen Code or a cloud model in OpenCode, the task text and the files that agent reads are sent to that company (Anthropic, Google, Alibaba, or OpenCode's provider), under **their** privacy terms, exactly as if you had run the tool yourself. Friday adds nothing about you.
 - **Project memory is opt-in, and travels with your tasks.** Friday keeps notes about a project only after you run `fridayd memory add` or `fridayd memory import` in its folder. From then on, tasks you start from that folder with `fridayd run` include those notes (at most 2,000 characters, secrets masked), so a cloud AI sees them too. `fridayd memory show` lists them and `fridayd memory wipe` deletes them.
 - **Commands Friday does not know go to the local model.** With Core on, the app passes them (typed or spoken) to Core, which asks Ollama on this Mac. They are not stored, and not sent anywhere. The one exception you will see: work for an AI agent is saved as a task in Core's queue, and Friday tells you so.
-- **Core does some things on your Mac for the app.** When the local model understands a command the sandboxed app cannot carry out (volume, dark mode, Wi-Fi, battery and disk, finding a file, opening a folder, website or settings page, sums), Core runs one fixed macOS program for it. The model cannot make up commands, and nothing in this list deletes, sends or installs. The audit log keeps the action's name and whether it worked, not the details. Opening a website opens your browser, and a song opens Spotify's search.
-- **Private tasks stay on this Mac.** Requests about personal data (messages, passwords, health, money, diaries) are sent only to local models (Ollama, LM Studio). If none is installed, the task fails instead of falling back to the cloud.
-- **Secrets** you save with `fridayd secret set` live in the macOS Keychain. Prompts refer to them only by name (`vault:<name>`). An agent gets a value only as an environment variable when it starts, and values are masked as `[secret]` in all output, results, notifications and logs.
-- **Big actions wait for you:** deploying, spending money, deleting outside the task folder, installing software, pushing to `main`, a key's first use, and a new network host.
+- **Core does some things on your Mac for the app.** When the local model understands a command the sandboxed app cannot carry out (volume, dark mode, Wi-Fi, turning the screen off, battery, memory and disk, finding a file by name, opening a folder, website or settings page, sums and conversions), Core runs one fixed macOS program for it. The model cannot make up commands, and nothing in this list deletes, sends or installs. The audit log keeps the action's name and whether it worked, not the details. Opening a website opens your browser, and a song opens Spotify's search.
+- **Private tasks use local models only.** `fridayd run` treats a request as private when it contains words such as "private", "personal", "password", "secret", "bank", "medical", "diary" or "my files". Those go only to a local model (Ollama, LM Studio), and fail if there is none, instead of falling back to the cloud. It is a word check, so say "private" when you want to be sure.
+- **Your own server, if you link one.** After `fridayd server connect`, `fridayd run` can send a big job, private ones included, to Friday on your own server over Tailscale and says so. The same local-model rule applies there. `fridayd server deploy` copies a project folder to that server after you approve it; `.env` files, keys, credentials and `.git` are never copied.
+- **Secrets** you save with `fridayd secret set` live in the macOS Keychain. Core uses them itself, for example for your server's token. Agents do not get them: passing one to an agent as an environment variable is planned, not connected yet. Core masks the values as `[secret]` in the output it prints, results and the audit log. A task's own `task.log` is the agent's raw output and is not masked.
+- **What waits for your approval today:** deploying with `fridayd server deploy`. Gates for spending, deleting outside the task folder, installing software, pushing to `main`, a key's first use and a new network host are designed but **not connected to the agents yet**. Until they are, an agent you start is limited only by its own permission settings. `fridayd budget` shows what paid runs have cost this month; it does not stop a run.
 - **Network gatekeeper (planned):** agents' traffic will go through a local proxy with a per-agent allowlist, enforced by a sandbox profile, and logged. **Until it is built, agents use the network the way they normally do.**
 
 **What Core stores on this Mac** (in `~/Library/Application Support/Friday/`)
@@ -98,13 +104,19 @@ Friday is gaining a second part, **Friday Core** (`fridayd`), that hands bigger 
 | `audit/YYYY-MM-DD.jsonl` | One line per action (who, what, when), redacted | 30 days |
 | `vault-names.txt` | Names of saved secrets, **never values** | Until you delete them |
 | `api-token` | Random token for the local API, readable only by you | Until you delete it |
+| `server.txt` | Your server's address, if you linked one (its token is in the Keychain) | Until you delete it |
+| `apps.txt`, `exams.txt` | Your own app list and exam dates, if you use them | Until you delete them |
+| `budget`, `reply-language` | Your monthly budget and reply language, if you set them | Until you delete them |
+| `bin/fridayd`, `ai/prompts/` | Core itself and the local model's instructions | `core-agent.sh off` removes Core; the instructions stay |
 | `study-mode` | Present while study mode is on | — |
 
-**Phone notifications (optional)** go to your own ntfy server on your Arch laptop over Tailscale ([NTFY_SETUP.md](NTFY_SETUP.md)), never to a public service, and are redacted first.
+**The local API and web dashboard** ([WEB_DASHBOARD.md](WEB_DASHBOARD.md)) run only while you run `fridayd serve`. They listen on this Mac only, plus its Tailscale address with `--tailnet`, and every request for data needs the token.
 
-## Rules for screen-reading features (planned)
+**Phone notifications (planned, nothing is sent yet)** will go to your own ntfy server on your Arch laptop over Tailscale ([NTFY_SETUP.md](NTFY_SETUP.md)), never to a public service, and will be redacted first.
+
+## Limits that stay
 
 - **WhatsApp:** Friday reports *who* has sent unread messages. It never reads or reports message text.
-- **Gmail:** Friday reports the *senders* of unread mail for each account. It never opens emails or reads subjects or bodies.
-- Screen captures are made only for screenshots and snips you ask for (see above).
-- **Blocked:** Instagram, plus any app you add to the block list.
+- **Mail:** Friday has no mail feature on this Mac and does not read your mail.
+- **The screen:** Friday captures it only for screenshots and snips you ask for (see above). It does not read other apps from the screen and does not use Accessibility.
+- **Blocked:** Friday refuses to open the Instagram app, and Core refuses to open instagram.com and snapchat.com. The list is fixed in the code.
