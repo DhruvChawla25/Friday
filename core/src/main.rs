@@ -8,8 +8,8 @@
 use friday_core::{
     agents, antigravity, api, appctl, approvals, apps, autopilot, brain, briefing, caddy, deploy,
     eval, forge, knowledge, language, limits, mac_actions, memory, models, pipeline, placement,
-    planner, remote, review, router, runner, server_info, spending, status, study, summary,
-    task_cli, tasks, training, vault,
+    planner, priorities, remote, review, router, runner, server_info, spending, status, study,
+    summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -37,6 +37,7 @@ USAGE:
   fridayd link              Answer the Friday Mac app over local XPC (started by launchd)
   fridayd budget [set <$>]  Monthly budget for paid AI use
   fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd priorities [range]  What to work on first: today, tomorrow, this_week or a date
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
@@ -520,6 +521,13 @@ fn main() {
                 }
             }
         }
+        Some("priorities") => match priorities::run_cli(&args[1..], limits::now()) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("language") => match language::run_cli(&language::default_file(), &args[1..]) {
             Ok(text) => print!("{text}"),
             Err(e) => {

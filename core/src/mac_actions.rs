@@ -381,6 +381,9 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
     if skill == crate::agent_prompt::SKILL {
         return Some(crate::agent_prompt::perform(args));
     }
+    if let Some(result) = crate::priorities::perform(skill, args) {
+        return Some(result);
+    }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let read = |program: &str, args: &[&str]| {
         crate::models::run_with_timeout(Path::new(program), args, LIMIT)
