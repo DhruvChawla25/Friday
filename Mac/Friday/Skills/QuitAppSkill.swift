@@ -30,7 +30,9 @@ struct QuitAppSkill: Skill {
     var ownBundleID: String? = Bundle.main.bundleIdentifier
 
     func canHandle(_ command: Command) -> Bool {
-        command.normalized.hasPrefix("close ") || command.normalized.hasPrefix("quit ")
+        // "Close to finishing my essay" is not about an app.
+        (command.normalized.hasPrefix("close ") || command.normalized.hasPrefix("quit "))
+            && command.words.dropFirst().first != "to" && command.words.count <= 6
     }
 
     func isProtected(_ app: RunningAppInfo) -> Bool {
@@ -38,28 +40,42 @@ struct QuitAppSkill: Skill {
         return Self.protectedNames.contains(app.name.lowercased())
     }
 
-    /// Exact name match first, otherwise every app whose name contains the query.
+    /// Exact name match first, otherwise every app with a word that starts
+    /// with the query: "it" is not TextEdit.
     static func match(_ query: String, in apps: [RunningAppInfo]) -> [RunningAppInfo] {
         let query = query.lowercased()
         let exact = apps.filter { $0.name.lowercased() == query }
-        return exact.isEmpty ? apps.filter { $0.name.lowercased().contains(query) } : exact
+        return exact.isEmpty ? apps.filter { " \($0.name.lowercased())".contains(" \(query)") } : exact
     }
 
     @MainActor
     func handle(_ command: Command) async -> String {
-        guard let app = command.argument(after: "close") ?? command.argument(after: "quit") else {
+        guard let app = command.argument(after: "close") ?? command.argument(after: "quit"),
+            !["it", "this", "that", "them"].contains(app.lowercased())
+        else {
             return "Specify an app to close."
         }
         if Self.protectedNames.contains(app.lowercased()) { return "I won't close \(app)." }
         let matches = Self.match(app, in: quitter.runningApps())
         if matches.count == 1, isProtected(matches[0]) { return "I won't close \(matches[0].name)." }
         let candidates = matches.filter { !isProtected($0) }
-        guard let target = candidates.first else { return "\(app) is not running." }
+        guard let target = candidates.first else { return notRunning(app) }
         if candidates.count > 1 {
             let names = candidates.map(\.name).joined(separator: ", ")
             return "That matches several apps (\(names)). Which one should I close?"
         }
         return quitter.terminate(target) ? "Closed \(target.name)." : "Could not close \(target.name)."
+    }
+
+    /// "Quit out of Safari" and "close the Notes app" are near misses. Quitting
+    /// takes the plain sentence, so say which one.
+    @MainActor
+    private func notRunning(_ app: String) -> String {
+        let name = app.replacing("^(?:(?:out of|the|my) )+| app(?:lication)?$", "")
+        guard name != app, let running = Self.match(name, in: quitter.runningApps()).first, !isProtected(running) else {
+            return "\(app) is not running."
+        }
+        return String(localized: "To quit it, say \"close \(running.name)\".", comment: "The name of a running app")
     }
 }
 
