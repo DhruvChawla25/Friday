@@ -118,7 +118,9 @@ final class Assistant {
         memory: MemoryStore
     ) -> [any Skill] {
         [
-            // First, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
+            // Before all others: the prompt may hold any of their words. It has to name the AI.
+            AgentPromptSkill(),
+            // Before opening apps, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
             CaptureSkill(capturer: capturer),
             WhatsAppSkill(check: whatsapp),
             MediaSkill(perform: media),

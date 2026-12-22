@@ -33,6 +33,8 @@ impl CommandRunner for SystemRunner {
     fn run(&self, program: &str, args: &[String], stdin: Option<&str>) -> Result<(), String> {
         let mut child = Command::new(program)
             .args(args)
+            // launchd sets no locale, and pbcopy then garbles anything but ASCII.
+            .env("LC_CTYPE", "UTF-8")
             .stdin(if stdin.is_some() {
                 Stdio::piped()
             } else {

@@ -5,6 +5,7 @@
 //! Friday Core: the brain that runs outside the Mac app's sandbox.
 //! See `docs/FRIDAY_AI_DESIGN.md` for the full design.
 
+pub mod agent_prompt;
 pub mod agents;
 pub mod antigravity;
 pub mod api;

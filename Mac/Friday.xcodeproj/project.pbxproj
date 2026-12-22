@@ -20,6 +20,7 @@
 		0E58162293652CD78082ECDD /* WhatsAppSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C89226F14B1E888E8BF72F /* WhatsAppSkill.swift */; };
 		0EC3F21E6D5AD484622DFE62 /* Conversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D1F6239718C447162F2FD63 /* Conversation.swift */; };
 		10C0D04B1E7AA0DB62D0D83B /* SpeechLanguagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5922A01CC6C80CC10A29251 /* SpeechLanguagePicker.swift */; };
+		18E256CF1C9683EA3FFD49B8 /* AgentPromptSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D1389EB7F085A58BBDD69A /* AgentPromptSkillTests.swift */; };
 		1C086AE7C5B724B8F2761F8B /* HotKeyShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6509ABA3593C379C08EF8504 /* HotKeyShortcut.swift */; };
 		1E3FE3DDE664232839F8CB3F /* ConnectedSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB990D93016B80DD7EBD634D /* ConnectedSection.swift */; };
 		1FEFDA10CE68F56B8144DE77 /* FridayIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5037632BD4FDBD62962021D4 /* FridayIntents.swift */; };
@@ -125,6 +126,7 @@
 		C9F5733C699D437DA106C177 /* AIUsageSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29EA19B87E54AAF1C92A1ED /* AIUsageSection.swift */; };
 		CD09216F2C1EE4156864EA41 /* CoreConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = E777675127CE32774E70C230 /* CoreConnector.swift */; };
 		CDFB36C9BF569C3362D70D23 /* WhatsAppWebFallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49FD1CC60F198B7937659E29 /* WhatsAppWebFallbackTests.swift */; };
+		CE90C075ABAA8BEC4111AE2B /* AgentPromptSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79911771F15430E197421C9 /* AgentPromptSkill.swift */; };
 		D0A01F731F4F06358668CC39 /* DashboardShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4368F61ECD4B8E42E7CA29 /* DashboardShortcut.swift */; };
 		D25B31EEADB93773819CC608 /* CommandSuggester.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88DEC7BD4B3676D43FE4BC4D /* CommandSuggester.swift */; };
 		D8638AE9DDEAC95669E07C8B /* ConversationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0851D505DC0A11CC95EAEAAA /* ConversationController.swift */; };
@@ -277,6 +279,7 @@
 		B0492698DD4E4C100A147DEF /* OpenAppSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAppSkillTests.swift; sourceTree = "<group>"; };
 		B29EA19B87E54AAF1C92A1ED /* AIUsageSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIUsageSection.swift; sourceTree = "<group>"; };
 		B3D00D11EECA902B0AD9E0B2 /* WhatsAppConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppConnector.swift; sourceTree = "<group>"; };
+		B79911771F15430E197421C9 /* AgentPromptSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPromptSkill.swift; sourceTree = "<group>"; };
 		BB178DCD8C216A70C06A9732 /* DashboardShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardShortcutTests.swift; sourceTree = "<group>"; };
 		BF0E1EDF38458A0002E0DF88 /* OrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbView.swift; sourceTree = "<group>"; };
 		C56AC21A2E5A972026019440 /* RunningAppsSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningAppsSkill.swift; sourceTree = "<group>"; };
@@ -285,6 +288,7 @@
 		CDF4EF88DE54CFBA4F0516B3 /* CommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandTests.swift; sourceTree = "<group>"; };
 		CFCB40F41E8FB9246D4B1D80 /* OpenAppSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAppSkill.swift; sourceTree = "<group>"; };
 		D059FA4D739F88D013DAED8F /* OrbPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbPlacement.swift; sourceTree = "<group>"; };
+		D1D1389EB7F085A58BBDD69A /* AgentPromptSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPromptSkillTests.swift; sourceTree = "<group>"; };
 		D1D2D60DBEA5340244B38FCB /* SpeechTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTests.swift; sourceTree = "<group>"; };
 		D42E887BE2C6B5156E6BCB68 /* CommandSuggesterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSuggesterTests.swift; sourceTree = "<group>"; };
 		D4A226B4DB9FA299C456D95A /* AppUsageSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUsageSkill.swift; sourceTree = "<group>"; };
@@ -367,6 +371,7 @@
 		45423A9CD4005F1424266A9B /* Skills */ = {
 			isa = PBXGroup;
 			children = (
+				B79911771F15430E197421C9 /* AgentPromptSkill.swift */,
 				D4A226B4DB9FA299C456D95A /* AppUsageSkill.swift */,
 				27509C31942CB29C759AFBDC /* InstallSkill.swift */,
 				1F9EA2DC4830EFCD18DAD14E /* MediaSkill.swift */,
@@ -463,6 +468,7 @@
 		86AD9412778AB6B1541918B7 /* FridayTests */ = {
 			isa = PBXGroup;
 			children = (
+				D1D1389EB7F085A58BBDD69A /* AgentPromptSkillTests.swift */,
 				FDF4DB1BFD36240C2D8939D0 /* AIStatusTests.swift */,
 				0D17F3384E4838436BE10089 /* AIUsageTests.swift */,
 				5EE7BFD3FB9D744F2E7EDD5A /* AppUsageSkillTests.swift */,
@@ -825,6 +831,7 @@
 			files = (
 				FC39E76F3E3590E1C3588C10 /* AIStatusTests.swift in Sources */,
 				8DD62DB9BE3792E225525103 /* AIUsageTests.swift in Sources */,
+				18E256CF1C9683EA3FFD49B8 /* AgentPromptSkillTests.swift in Sources */,
 				6015DDF456785A6D58309E10 /* AppUsageSkillTests.swift in Sources */,
 				6B834B3DF069F77F64382730 /* AssistantLogTests.swift in Sources */,
 				F735CE93A42409283B2392DB /* BrainTests.swift in Sources */,
@@ -871,6 +878,7 @@
 				04D5E4C33B9C42F6C5DEF191 /* AIStatus.swift in Sources */,
 				05F8ECB17BC0D8C6F00AFC9B /* AIUsageMonitor.swift in Sources */,
 				C9F5733C699D437DA106C177 /* AIUsageSection.swift in Sources */,
+				CE90C075ABAA8BEC4111AE2B /* AgentPromptSkill.swift in Sources */,
 				80E8A211DC5F97930310607B /* AppDelegate.swift in Sources */,
 				7AAF93C69A91CC46D9A0B734 /* AppUsageSkill.swift in Sources */,
 				6C6243FFFF0223BC4E8EDA0B /* AppleScriptRunner.swift in Sources */,

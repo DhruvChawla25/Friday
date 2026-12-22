@@ -362,6 +362,9 @@ pub fn matches(listing: &str, name: &str, home: &Path) -> String {
 
 /// Does it, and returns the line for you. `None`: not an action Core has.
 pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
+    if skill == crate::agent_prompt::SKILL {
+        return Some(crate::agent_prompt::perform(args));
+    }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let read = |program: &str, args: &[&str]| {
         crate::models::run_with_timeout(Path::new(program), args, LIMIT)

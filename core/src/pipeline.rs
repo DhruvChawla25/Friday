@@ -179,7 +179,11 @@ pub fn run_existing(
     store
         .transition(task.id, State::Planning, None, now())
         .map_err(|e| e.to_string())?;
-    let ranked = router::route(request, candidates);
+    let mut ranked = router::route(request, candidates);
+    // You named the AI when you queued it ("ask Claude ... in the background").
+    if let Some(wanted) = &task.agent {
+        ranked.retain(|choice| choice.agent_id == wanted);
+    }
     let attempts: Vec<Attempt> = ranked
         .iter()
         .filter_map(|choice| {
@@ -194,6 +198,8 @@ pub fn run_existing(
     let Some(first) = ranked.first() else {
         let why = if request.private {
             "No local AI is installed, and this task is private. Install Ollama to run it."
+        } else if task.agent.is_some() {
+            "The AI you asked for cannot take this now. Run `fridayd status` to see why."
         } else {
             "No AI that Friday can run is installed. Run `fridayd status` to see why."
         };
@@ -554,6 +560,33 @@ mod tests {
             assert_eq!(report.state, State::Failed);
             assert!(lines[0].contains("Install Ollama"));
             assert_eq!(store.get(1).unwrap().state, State::Failed);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn a_task_for_a_named_ai_goes_to_no_other() {
+            let root = temp("named");
+            let store = Store::in_memory().unwrap();
+            let config = RunConfig {
+                tasks_root: root.join("home"),
+                timeout: Duration::from_secs(20),
+                secrets: vec![],
+                audit_dir: None,
+                notes: String::new(),
+            };
+            // OpenCode fits websites as well and costs nothing, but was not asked for.
+            let opencode = fake(&root, "opencode", "echo from-opencode", Limit::Unknown);
+            let claude = fake(&root, "claude-code", "echo from-claude", Limit::Unknown);
+            let go = |cands: &[Candidate]| {
+                let task = store.add("build a website", 1).unwrap();
+                let task = store.set_agent(task.id, "claude-code", 1).unwrap();
+                run_existing(&store, task, cands, &config, || 100, &mut |_| {}).unwrap()
+            };
+            let report = go(&[opencode.clone(), claude]);
+            assert!(report.plan.contains("Claude Code"), "{}", report.plan);
+            let report = go(&[opencode]);
+            assert_eq!(report.state, State::Failed);
+            assert!(report.plan.contains("you asked for"), "{}", report.plan);
             let _ = std::fs::remove_dir_all(&root);
         }
 
