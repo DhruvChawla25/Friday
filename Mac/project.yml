@@ -128,6 +128,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.dhruvchawla.friday.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  # Drives the real app, so it has its own scheme and stays out of `make test`.
+  FridayUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [FridayUITests]
+    dependencies:
+      - target: Friday
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dhruvchawla.friday.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   Friday:
     build:
@@ -137,3 +149,10 @@ schemes:
     test:
       targets: [FridayTests]
       gatherCoverageData: true
+  FridayUITests:
+    build:
+      targets:
+        Friday: [test]
+        FridayUITests: [test]
+    test:
+      targets: [FridayUITests]

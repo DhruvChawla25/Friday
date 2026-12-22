@@ -32,6 +32,7 @@
 		2B71AF4F34402FEC36047320 /* OrbPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = D059FA4D739F88D013DAED8F /* OrbPlacement.swift */; };
 		2B78968D7F3888D9F595B6B8 /* ConnectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EFF6C3C4C68F55218F00DE /* ConnectionsTests.swift */; };
 		2BBB29C892D9F447AB9AEDEC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 946B812805534760C5456E72 /* Assets.xcassets */; };
+		2C7830F134E91E4E81E93980 /* UITestHookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472CD4D493EF39D7A96A14CA /* UITestHookTests.swift */; };
 		2E533C5F2809AE694E665CA4 /* WhatsAppDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D39E2EC105AEE3EFB9187AA /* WhatsAppDatabase.swift */; };
 		2EB17DB6AA4691456746D3BA /* MemoryGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3184B758ECF5341DB456FCD4 /* MemoryGuard.swift */; };
 		305199C84107481B5F1F9BF2 /* DashboardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A99A8D5F21E5DC809B063D9 /* DashboardPanel.swift */; };
@@ -45,6 +46,7 @@
 		3E4956BAB3CCE955D47AD711 /* RoutingEvaluationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04229F413754603F41F430EA /* RoutingEvaluationTests.swift */; };
 		3ECB8A1A2E9139EC083636E8 /* CalendarSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66D832B06EE1C352AE2B128 /* CalendarSystem.swift */; };
 		41B023CE90F8340FFB21E91C /* RefreshScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F51F9A721AEC09C239AC1A /* RefreshScheduler.swift */; };
+		4436EAFDE970F92580568D9B /* DashboardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7FDC76C037BAFA138D726E /* DashboardUITests.swift */; };
 		45367CAE60BC6F8FAC66E673 /* MemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB996C209DE2B8912FD5E211 /* MemoryTests.swift */; };
 		4929D8403D5893753E72D062 /* CalendarConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4493456044D3C0E1FC373A95 /* CalendarConnector.swift */; };
 		49393E7F7133E6447A9A67AC /* MemorySkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98286E4BBCFEA9B59EF34CE4 /* MemorySkill.swift */; };
@@ -57,6 +59,7 @@
 		5F6FCDDC7E1D0365578D1C3A /* CommandSuggesterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42E887BE2C6B5156E6BCB68 /* CommandSuggesterTests.swift */; };
 		6015DDF456785A6D58309E10 /* AppUsageSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE7BFD3FB9D744F2E7EDD5A /* AppUsageSkillTests.swift */; };
 		65419276AC95629F95C82B1F /* OrbPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F948FBCEECC0E97CFDC17AF5 /* OrbPlacementTests.swift */; };
+		65507B2593A79C7C68A1C8B5 /* UITestHook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A590E4AF9E54D1D4D09BF8D /* UITestHook.swift */; };
 		6A18CBB7384300965BD0EDB2 /* OrbPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A453C3B03699998406DCC9 /* OrbPanel.swift */; };
 		6B834B3DF069F77F64382730 /* AssistantLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D96F33E6251A72C5B6F526DF /* AssistantLogTests.swift */; };
 		6C6243FFFF0223BC4E8EDA0B /* AppleScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5404F92A612ED68C12AAFB7E /* AppleScriptRunner.swift */; };
@@ -157,6 +160,13 @@
 			remoteGlobalIDString = 22CC170D56DBC8B6CDCFC579;
 			remoteInfo = FridayNowPlaying;
 		};
+		FC08D2BE8DF6EA5E99FFA6BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5D81125920C87ABC678B7C36 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FC4FC60C7F3B801CCB777098;
+			remoteInfo = Friday;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -200,9 +210,11 @@
 		4493456044D3C0E1FC373A95 /* CalendarConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarConnector.swift; sourceTree = "<group>"; };
 		45A453C3B03699998406DCC9 /* OrbPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbPanel.swift; sourceTree = "<group>"; };
 		45A79DD420EF8012D1EC36D9 /* Connections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connections.swift; sourceTree = "<group>"; };
+		472CD4D493EF39D7A96A14CA /* UITestHookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestHookTests.swift; sourceTree = "<group>"; };
 		47FF83ED1F4FB77902924860 /* FridayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayApp.swift; sourceTree = "<group>"; };
 		486782BAB8D19B308FA38AA6 /* MediaSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSection.swift; sourceTree = "<group>"; };
 		49FD1CC60F198B7937659E29 /* WhatsAppWebFallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppWebFallbackTests.swift; sourceTree = "<group>"; };
+		4A590E4AF9E54D1D4D09BF8D /* UITestHook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestHook.swift; sourceTree = "<group>"; };
 		4A99A8D5F21E5DC809B063D9 /* DashboardPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPanel.swift; sourceTree = "<group>"; };
 		4D4368F61ECD4B8E42E7CA29 /* DashboardShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardShortcut.swift; sourceTree = "<group>"; };
 		4F1D848EE8406F4279DD7C00 /* SystemNowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemNowPlaying.swift; sourceTree = "<group>"; };
@@ -223,6 +235,7 @@
 		69531FECBEC3769B7709219B /* LogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTests.swift; sourceTree = "<group>"; };
 		6BA5EEC764B2D6BA93149A91 /* ConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationTests.swift; sourceTree = "<group>"; };
 		6CA0BD30364E6798E9843718 /* FridayOnlineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayOnlineProvider.swift; sourceTree = "<group>"; };
+		6D7FDC76C037BAFA138D726E /* DashboardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardUITests.swift; sourceTree = "<group>"; };
 		6FF3FE7E38929A97A95CA266 /* AppleTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleTranscriber.swift; sourceTree = "<group>"; };
 		75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppSkillTests.swift; sourceTree = "<group>"; };
 		7700073E4AF2FE13AF3E575A /* CaptureButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureButtons.swift; sourceTree = "<group>"; };
@@ -240,6 +253,7 @@
 		885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppDatabaseTests.swift; sourceTree = "<group>"; };
 		88DCB72CE682799DDA3D1A08 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		88DEC7BD4B3676D43FE4BC4D /* CommandSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSuggester.swift; sourceTree = "<group>"; };
+		8B3121149805BD2379CC5CD8 /* FridayUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FridayUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8CCB9B91D4AC778F6E6AD9C1 /* CaptureSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureSkill.swift; sourceTree = "<group>"; };
 		8CF754F4F042760967D8C634 /* WhatsAppUnreadPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppUnreadPopup.swift; sourceTree = "<group>"; };
 		8E8F730BEE32E040FB212306 /* ChromeTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeTabs.swift; sourceTree = "<group>"; };
@@ -345,6 +359,7 @@
 				F3C99D8B127238FDB9F36D1B /* Friday */,
 				87A0ACC6DC3005A2E76860C6 /* FridayNowPlaying */,
 				86AD9412778AB6B1541918B7 /* FridayTests */,
+				6D9DC6E7F8715CBD177C33D3 /* FridayUITests */,
 				4A1B4EA29D7631AC0AB91B51 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -371,6 +386,7 @@
 				39A3B17108AF73EEF30F26A1 /* Friday.app */,
 				F744670B95F2C70E0FCDC121 /* FridayNowPlaying.dylib */,
 				F871AAA121CEF2AF95B49076 /* FridayTests.xctest */,
+				8B3121149805BD2379CC5CD8 /* FridayUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -398,8 +414,17 @@
 				6509ABA3593C379C08EF8504 /* HotKeyShortcut.swift */,
 				A87D36FC3D4F16DEB105DC67 /* Info.plist */,
 				3184B758ECF5341DB456FCD4 /* MemoryGuard.swift */,
+				4A590E4AF9E54D1D4D09BF8D /* UITestHook.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		6D9DC6E7F8715CBD177C33D3 /* FridayUITests */ = {
+			isa = PBXGroup;
+			children = (
+				6D7FDC76C037BAFA138D726E /* DashboardUITests.swift */,
+			);
+			path = FridayUITests;
 			sourceTree = "<group>";
 		};
 		7512F44C99854CA3E810BD50 /* Dashboard */ = {
@@ -471,6 +496,7 @@
 				1FBEF190CCC9D1199549BA03 /* SpeakerTests.swift */,
 				D1D2D60DBEA5340244B38FCB /* SpeechTests.swift */,
 				9039C31EA05E5C5CD732742A /* TimeSkillTests.swift */,
+				472CD4D493EF39D7A96A14CA /* UITestHookTests.swift */,
 				885006A668EF3592E87D3394 /* WhatsAppDatabaseTests.swift */,
 				75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */,
 				49FD1CC60F198B7937659E29 /* WhatsAppWebFallbackTests.swift */,
@@ -660,6 +686,24 @@
 			productReference = F744670B95F2C70E0FCDC121 /* FridayNowPlaying.dylib */;
 			productType = "com.apple.product-type.library.dynamic";
 		};
+		65550BE4A6D2755B4F95C90E /* FridayUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 13A0E85E50EB21356B5A03BC /* Build configuration list for PBXNativeTarget "FridayUITests" */;
+			buildPhases = (
+				C993C1765F60F7B67BAC4869 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				965273C60C9825E57FE71E54 /* PBXTargetDependency */,
+			);
+			name = FridayUITests;
+			packageProductDependencies = (
+			);
+			productName = FridayUITests;
+			productReference = 8B3121149805BD2379CC5CD8 /* FridayUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		FC4FC60C7F3B801CCB777098 /* Friday */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1DB4B19F19D791157FCFA6F8 /* Build configuration list for PBXNativeTarget "Friday" */;
@@ -697,6 +741,11 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
 					};
+					65550BE4A6D2755B4F95C90E = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = FC4FC60C7F3B801CCB777098;
+					};
 					FC4FC60C7F3B801CCB777098 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
@@ -720,6 +769,7 @@
 				FC4FC60C7F3B801CCB777098 /* Friday */,
 				22CC170D56DBC8B6CDCFC579 /* FridayNowPlaying */,
 				08C9231F401249A183FA0000 /* FridayTests */,
+				65550BE4A6D2755B4F95C90E /* FridayUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -807,6 +857,7 @@
 				95F3FDF14D977F2CB2CBCD38 /* SpeakerTests.swift in Sources */,
 				9630069B40AD4C8CAE5B36B9 /* SpeechTests.swift in Sources */,
 				5A0ED6E3FCD265656BC330D3 /* TimeSkillTests.swift in Sources */,
+				2C7830F134E91E4E81E93980 /* UITestHookTests.swift in Sources */,
 				2B0030C82799AB2FAFABA8C3 /* WhatsAppDatabaseTests.swift in Sources */,
 				98A4BD58A7C8D53B9FF28C7E /* WhatsAppSkillTests.swift in Sources */,
 				CDFB36C9BF569C3362D70D23 /* WhatsAppWebFallbackTests.swift in Sources */,
@@ -898,6 +949,7 @@
 				BC5784C57C6059AF8F73FDBF /* TimeSkill.swift in Sources */,
 				74900CC21BD6F44FE6AA3D35 /* TranscriptUsage.swift in Sources */,
 				7B0A27DBDE8912ED3DA88CBA /* Transcription.swift in Sources */,
+				65507B2593A79C7C68A1C8B5 /* UITestHook.swift in Sources */,
 				898F6E7FC5ADDDDA098EF77A /* UsageBar.swift in Sources */,
 				AC962BE8856C6CEAEC75DB3B /* UsageFormat.swift in Sources */,
 				27AF72630AC35A76DE356E76 /* UsageModel.swift in Sources */,
@@ -908,6 +960,14 @@
 				93A4D3EC5A4F34FC725F89BD /* WhatsAppUnreadPopup.swift in Sources */,
 				75AD49F2295A8BBF8436EADE /* WhatsAppWebFallback.swift in Sources */,
 				0C55B1DAAC18A5A76992B0F3 /* WisprFlowUsageProvider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C993C1765F60F7B67BAC4869 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4436EAFDE970F92580568D9B /* DashboardUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -931,6 +991,11 @@
 			isa = PBXTargetDependency;
 			target = 22CC170D56DBC8B6CDCFC579 /* FridayNowPlaying */;
 			targetProxy = A170684FAB9B50E1CDDD76F6 /* PBXContainerItemProxy */;
+		};
+		965273C60C9825E57FE71E54 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FC4FC60C7F3B801CCB777098 /* Friday */;
+			targetProxy = FC08D2BE8DF6EA5E99FFA6BA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1035,6 +1100,23 @@
 				SDKROOT = macosx;
 			};
 			name = Release;
+		};
+		2858B8831FDC359CE0A5E7FA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhruvchawla.friday.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Friday;
+			};
+			name = Debug;
 		};
 		43A8EC73AD4CE42EBD73EE45 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1184,9 +1266,35 @@
 			};
 			name = Release;
 		};
+		EF6485C64E4475438EE279EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dhruvchawla.friday.uitests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Friday;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		13A0E85E50EB21356B5A03BC /* Build configuration list for PBXNativeTarget "FridayUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2858B8831FDC359CE0A5E7FA /* Debug */,
+				EF6485C64E4475438EE279EC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		1DB4B19F19D791157FCFA6F8 /* Build configuration list for PBXNativeTarget "Friday" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

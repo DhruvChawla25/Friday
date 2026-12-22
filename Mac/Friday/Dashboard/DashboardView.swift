@@ -202,6 +202,7 @@ private struct LatestReply: View {
                     .font(.system(size: 15))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("dashboard.latestReply")
             }
             .padding(Theme.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -295,6 +296,7 @@ private struct CommandBar: View {
                 .onSubmit(send)
                 .accessibilityLabel("Command")
                 .accessibilityHint("Type a command and press Return. Try help.")
+                .accessibilityIdentifier("dashboard.command")
             if assistant.isWorking {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel("Working")

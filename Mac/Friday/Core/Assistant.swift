@@ -81,8 +81,9 @@ final class Assistant {
         exchanges.removeAll()
     }
 
-    static func makeDefault(connections: Connections, media: MediaCenter, speaker: Speaker) -> Assistant {
-        let memory = MemoryStore.standard
+    static func makeDefault(
+        connections: Connections, media: MediaCenter, speaker: Speaker, memory: MemoryStore = .standard
+    ) -> Assistant {
         let registry = SkillRegistry(
             skills: standardSkills(
                 capturer: ScreenCaptureCoordinator.shared,

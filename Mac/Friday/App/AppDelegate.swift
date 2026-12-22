@@ -19,7 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.connections = connections
         let media = MediaCenter()
         self.media = media
-        assistant = Assistant.makeDefault(connections: connections, media: media, speaker: speaker)
+        var memory = MemoryStore.standard
+        #if DEBUG
+            if UITestHook.isActive() { memory = UITestHook.throwawayMemory() }
+        #endif
+        assistant = Assistant.makeDefault(connections: connections, media: media, speaker: speaker, memory: memory)
         super.init()
     }
     private var orb: OrbController?
@@ -66,6 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             presence: DashboardPresence()
         )
         self.dashboard = dashboard
+        #if DEBUG
+            // UI tests get the dashboard and nothing else running.
+            if UITestHook.isActive() { return dashboard.show(from: nil) }
+        #endif
 
         let orb = OrbController()
         orb.onClick = { [weak self] in self?.toggleDashboard() }
