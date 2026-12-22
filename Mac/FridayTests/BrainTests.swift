@@ -16,6 +16,18 @@ private struct FakeBrainCore: CoreConnecting {
     }
 }
 
+/// Queues everything, and remembers the words it was sent.
+private actor RecordingCore: CoreConnecting {
+    private(set) var queued: [String] = []
+
+    func send(_ request: CoreLink.Request) async throws(CoreLink.Failure) -> Data {
+        queued.append(request.request ?? "")
+        return Data(
+            #"{"ok":true,"result":{"id":7,"request":"x","state":"queued","agent":null,"updated":1,"result":null}}"#.utf8
+        )
+    }
+}
+
 /// Repeats the command it got, so tests see what the brain chose.
 private struct ParrotSkill: Skill {
     let name = "Parrot"
@@ -141,6 +153,19 @@ struct BrainTests {
         #expect(await registry(["ask": ask, "tasks.add": add]).respond(to: "build me a site") == Persona.queued(7))
         // Not queued after all: never claim it was.
         #expect(await registry(["ask": ask]).respond(to: "build me a site").hasPrefix("Command not recognised."))
+    }
+
+    @Test func privateWorkIsQueuedAsPrivate() async throws {
+        let ask =
+            #"{"ok":true,"result":{"intent":"delegate","task_type":"private","skill":null,"args":{},"reply":""}}"#
+        #expect(
+            BrainRoute(try CoreLink.decode(BrainAnswer.self, from: Data(ask.utf8))) == .queue(isPrivate: true))
+        #expect(BrainRoute(try answer("delegate")) == .queue(isPrivate: false))
+        let core = RecordingCore()
+        _ = await Brain(connector: core).queue("sort the pictures", isPrivate: true)
+        _ = await Brain(connector: core).queue("build me a site", isPrivate: false)
+        // Core keeps a task with "Private" in it on local models.
+        #expect(await core.queued == ["Private: sort the pictures", "build me a site"])
     }
 
     @Test func withoutCoreNothingChanges() async {

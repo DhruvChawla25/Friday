@@ -156,8 +156,46 @@ impl Brain {
         let content = chat["message"]["content"]
             .as_str()
             .ok_or_else(|| Error::BadAnswer("no message.content".into()))?;
-        parse_intent(content).map(|intent| tidy(intent, message))
+        read_answer(content, message)
     }
+}
+
+/// The model's answer to `message`, after Core's own rules.
+pub fn read_answer(content: &str, message: &str) -> Result<Intent, Error> {
+    parse_intent(content).map(|intent| keep_private(tidy(intent, message), message))
+}
+
+/// Private words never become a web search, and private work is always marked
+/// so, whatever the model said. Goes last, so no other rule can undo it.
+fn keep_private(mut intent: Intent, message: &str) -> Intent {
+    let text = |name: &str| intent.args.get(name).and_then(|v| v.as_str());
+    let searches = intent.skill.as_deref() == Some("web_search")
+        // An address with a query in it is a search too.
+        || (intent.skill.as_deref() == Some("open_website")
+            && text("site").is_some_and(|site| site.contains('?')));
+    if !searches && intent.intent != "delegate" {
+        return intent;
+    }
+    let private = intent.task_type.as_deref() == Some("private")
+        || crate::privacy::is_private(message)
+        || intent
+            .args
+            .values()
+            .filter_map(|v| v.as_str())
+            .any(crate::privacy::is_private);
+    if !private {
+        return intent;
+    }
+    if searches {
+        intent.intent = "delegate".into();
+        intent.skill = None;
+        intent.args.clear();
+        intent.needs_approval = false;
+    }
+    intent.task_type = Some("private".into());
+    intent.agent_hint = None;
+    intent.reply = "That is private, so only an AI on your own devices will see it.".into();
+    intent
 }
 
 /// Puts right two slips the fine-tuned model makes, from the user's own words:
@@ -336,6 +374,62 @@ mod tests {
         assert_eq!(skill("stop the music app"), "quit_app");
         // Missing arguments must not crash it.
         assert_eq!(answer("set_volume", "{}", "mute").0, "set_volume");
+    }
+
+    fn understood(answer: serde_json::Value, message: &str) -> Intent {
+        read_answer(&answer.to_string(), message).unwrap()
+    }
+
+    #[test]
+    fn private_words_never_become_a_web_search() {
+        let search = |task: &str, query: &str| serde_json::json!({"intent": "system_action", "skill": "web_search", "task_type": task, "args": {"query": query}, "agent_hint": "gemini-cli", "reply": "Searching."});
+        for (answer, message) in [
+            (
+                search("research", "medical report analysis"),
+                "read my medical reports and explain them",
+            ),
+            // Only the query, only the message, or only the model's label gives it away.
+            (search("research", "my blood sugar 180"), "is that bad"),
+            (
+                search("research", "subscriptions"),
+                "check my bank statement",
+            ),
+            (search("private", "goa trip"), "sort the pictures from Goa"),
+            (
+                serde_json::json!({"intent": "system_action", "skill": "open_website", "args": {"site": "google.com/search?q=rash"}}),
+                "google my rash",
+            ),
+        ] {
+            let got = understood(answer, message);
+            assert_eq!(got.intent, "delegate", "{message}");
+            assert_eq!(got.skill, None, "{message}");
+            assert_eq!(got.task_type.as_deref(), Some("private"), "{message}");
+            assert_eq!(got.agent_hint, None, "{message}");
+            assert!(got.args.is_empty(), "{message}");
+        }
+        let fine = understood(
+            search("research", "best bank to work for in India"),
+            "best bank in India to work for",
+        );
+        assert_eq!(fine.skill.as_deref(), Some("web_search"));
+    }
+
+    #[test]
+    fn private_work_is_never_for_an_online_agent() {
+        let work = |task: &str| serde_json::json!({"intent": "delegate", "task_type": task, "agent_hint": "claude-code", "reply": "On it."});
+        let got = understood(work("research"), "summarise my blood test report");
+        assert_eq!(got.task_type.as_deref(), Some("private"));
+        assert_eq!(got.agent_hint, None);
+        let got = understood(work("coding"), "fix the login button");
+        assert_eq!(got.task_type.as_deref(), Some("coding"));
+        assert_eq!(got.agent_hint.as_deref(), Some("claude-code"));
+        // Other skills are carried out on this Mac and stay as they are.
+        let mail =
+            serde_json::json!({"intent": "system_action", "skill": "mail_unread", "args": {}});
+        assert_eq!(
+            understood(mail, "any new email for me").skill.as_deref(),
+            Some("mail_unread")
+        );
     }
 
     #[test]

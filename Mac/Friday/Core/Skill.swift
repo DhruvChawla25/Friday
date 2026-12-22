@@ -55,7 +55,8 @@ struct SkillRegistry: Sendable {
         case .core(let skill, let args): return await brain.act(skill, args)
         case .say(let reply): return reply
         case .notYet(let what): return Persona.notYet(what)
-        case .queue: return await brain.queue(command.raw).map(Persona.queued)
+        case .queue(let isPrivate):
+            return await brain.queue(command.raw, isPrivate: isPrivate).map(Persona.queued)
         }
     }
 }

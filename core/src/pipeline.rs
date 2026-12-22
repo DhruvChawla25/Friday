@@ -19,9 +19,7 @@ use std::time::Duration;
 pub fn classify(request: &str) -> Request {
     let text = format!(" {} ", request.to_lowercase());
     let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
-    let private = has(&[
-        " private", "password", "personal", "my files", "secret", "bank", "medical", " diary",
-    ]);
+    let private = crate::privacy::is_private(request);
     let task = if has(&[
         "website",
         " site ",
@@ -365,6 +363,10 @@ mod tests {
                 Coding,
                 true,
             ),
+            ("best bank in India to work for", QuickQuestion, false),
+            ("summarise my blood test report", Research, true),
+            // How the app queues work the model called private.
+            ("Private: sort the pictures from Goa", QuickQuestion, true),
         ];
         for (text, task, private) in cases {
             assert_eq!(classify(text), Request { task, private }, "{text}");

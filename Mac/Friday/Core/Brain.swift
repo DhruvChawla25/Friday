@@ -38,6 +38,7 @@ struct BrainAnswer: Decodable, Equatable, Sendable {
 
     var intent: String
     var skill: String?
+    var taskType: String?
     var args: [String: Argument]
     var reply: String
 
@@ -57,8 +58,8 @@ enum BrainRoute: Equatable, Sendable {
     /// Something Core does, because the app's sandbox cannot.
     case core(String, [String: BrainAnswer.Argument])
     case say(String)
-    /// Work for an AI agent: put it in Core's queue.
-    case queue
+    /// Work for an AI agent: put it in Core's queue. Private work stays on local models.
+    case queue(isPrivate: Bool)
     /// Understood, but Friday has no skill for it yet.
     case notYet(String)
 
@@ -69,7 +70,7 @@ enum BrainRoute: Equatable, Sendable {
             let reply = answer.reply.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reply.isEmpty else { return nil }
             self = .say(reply)
-        case "delegate": self = .queue
+        case "delegate": self = .queue(isPrivate: answer.taskType == "private")
         case "system_action":
             guard let skill = answer.skill, !skill.isEmpty else { return nil }
             self = Self.action(skill, answer)
@@ -160,9 +161,10 @@ struct Brain: Sendable {
         }
     }
 
-    /// Queues work for an AI agent. Returns the task's number.
-    func queue(_ text: String) async -> Int? {
-        guard let data = try? await connector.send(.add(text)),
+    /// Queues work for an AI agent. Returns the task's number. Core sees only
+    /// the text, and "Private" in it keeps the task off online AIs.
+    func queue(_ text: String, isPrivate: Bool) async -> Int? {
+        guard let data = try? await connector.send(.add(isPrivate ? "Private: \(text)" : text)),
             let task = try? CoreLink.decode(CoreTask.self, from: data)
         else { return nil }
         return task.id

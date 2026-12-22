@@ -43,6 +43,7 @@ pub mod pipeline;
 pub mod placement;
 pub mod planner;
 pub mod priorities;
+pub mod privacy;
 pub mod queue;
 pub mod redact;
 pub mod remote;
