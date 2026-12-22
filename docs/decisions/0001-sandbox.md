@@ -43,7 +43,8 @@ Checked on 2026-12-23 against `Mac/project.yml`, `Mac/Friday/App/Friday.entitlem
 | Memory (`memory.txt`) | None: it is in the app's own container | None |
 | Export memory | `files.user-selected.read-write` | You pick the file |
 | Screenshot and snip | Read-write exception for `/Desktop/` | Screen & System Audio Recording |
-| Calendar | `personal-information.calendars` | Calendars |
+| Calendar and reminders: read, add, tick off a reminder | `personal-information.calendars` | Calendars, Reminders |
+| Timers | None | None |
 | WhatsApp unread counts | Read-only exception for `ChatStorage.sqlite` and its two journal files | Access to WhatsApp's data, if macOS asks |
 | WhatsApp Web fallback | `automation.apple-events`, exception for Chrome | Automation: Chrome |
 | Playing media: Spotify, Chrome, Brave | `automation.apple-events`, exceptions for those three apps | Automation, for each app |
@@ -64,6 +65,13 @@ Checked on 2026-12-23 against `Mac/project.yml`, `Mac/Friday/App/Friday.entitlem
 | Battery, memory, disk, load, heat | `pmset`, `memory_pressure`, `sysctl` | None |
 | Find a file | `mdfind`, by name, in your home folder | None |
 | Open a folder, website, settings page or Spotify search | `open` | Folder access, if macOS asks |
+| Brightness, Bluetooth, Focus | `shortcuts run`, only shortcuts you made with fixed names | Whatever the shortcut needs |
+| Notes | Core adds a line to `~/Friday/notes.txt` | None |
+| Empty the Trash | Only after your exact sentence, never on the model's word | Finder or the Trash folder, if macOS asks |
+| Install a DMG (#8) | `hdiutil`, `codesign` and a copy into `/Applications`, after you approve it in the app | Downloads and App Management, if macOS asks |
+| Ask Claude, Antigravity or Stitch (#9, #10, #11) | Clipboard, then open the app or page; you paste and send | None |
+| Briefing, tasks, AI limits, server status, study mode | Inside Core | None |
+| Your own apps | The commands you wrote in `apps.txt` | Whatever they need |
 | Sums and conversions | Inside Core | None |
 | Understand free-form commands | Ollama on `127.0.0.1` | None |
 | Run an AI agent (Claude Code and others) | The agent's own command line, started with `fridayd run` | Whatever that agent needs |
@@ -73,9 +81,6 @@ Checked on 2026-12-23 against `Mac/project.yml`, `Mac/Friday/App/Friday.entitlem
 
 | Feature | Where it belongs |
 |---|---|
-| Install a DMG (#8) | Core, because the app cannot write to `/Applications`. Asks you in the app first. |
-| Send a prompt to Claude from the app (#9) | Core. The app can only queue a task today; it does not start by itself. |
-| Send a prompt to Antigravity or Stitch from the app (#10, #11) | Core, by clipboard and opening the app or page. No typing for you. |
 | Read WhatsApp from the screen (#21 to #24) | Dropped. Friday reads the unread counts from WhatsApp's own database instead. |
 
 ## Consequences

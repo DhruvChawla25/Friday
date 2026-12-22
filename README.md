@@ -78,7 +78,7 @@ Then open Friday, allow Screen Recording when macOS asks, and quit and reopen Fr
 | [`Mac/`](Mac) | The macOS app: orb, dashboard, skills, Connected tiles | Swift |
 | [`core/`](core) | **Friday Core**: the brain that runs outside the app sandbox. Detects AI agents, routes tasks, task queue, gatekeeper for everything going in and out | Rust |
 | [`ai/`](ai) | **Friday AI**: Friday's own model: prompts, prompt engineering, evaluation sets, training (Qwen 7B first, then our own) | Python + Markdown |
-| [`Android/`](Android) | The Android app (later, after the AI is done) | Kotlin |
+| [`Android/`](Android) | The Android app: tasks, approve and reject over Tailscale (not tried on a phone yet) | Kotlin |
 | [`docs/`](docs) | Design, privacy, roadmap, task list | Markdown |
 
 Plan for the AI: [docs/FRIDAY_AI_DESIGN.md](docs/FRIDAY_AI_DESIGN.md). Daily task list: [docs/TASKS.md](docs/TASKS.md).
@@ -91,7 +91,7 @@ Mac/Friday/
   Design/       Theme tokens, procedural 3D ribbon renderer (orb, dashboard, app icon)
   Orb/          orb window, placement rules, per-app positions, screen tracking
   Dashboard/    centred dashboard, connector tiles, command bar
-  Connections/  Dock badge reader, Calendar (EventKit), live counts, AIUsage/ (offline AI limit readers)
+  Connections/  Connector protocol, WhatsApp, Calendar (EventKit), AIUsage/ (offline AI limit readers)
   Core/      Command parsing, Skill protocol + registry, Persona, Assistant
   Skills/    one file per skill
   Capture/   screenshot + snip: command phrases, file naming, rect maths, ScreenCaptureKit, snip overlay
