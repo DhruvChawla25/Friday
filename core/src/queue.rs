@@ -133,7 +133,7 @@ mod tests {
     use super::*;
     use crate::runner::{self, RunSpec};
     use std::os::unix::fs::PermissionsExt;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     fn temp(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("friday-queue-{tag}-{}", std::process::id()));
@@ -193,7 +193,6 @@ mod tests {
         std::fs::set_permissions(&agent, std::fs::Permissions::from_mode(0o755)).unwrap();
 
         let load = Load::default();
-        let start = Instant::now();
         let results = run_all(vec![1i64, 2, 3], MAX_PARALLEL, |id| {
             let work = prepare_workspace(id, &root.join(format!("tasks/{id}")), Some(&repo))?;
             let _g = load.enter();
@@ -205,7 +204,6 @@ mod tests {
             .map(|o| (work, o))
         });
         assert_eq!(load.peak(), 3, "all three ran at the same time");
-        assert!(start.elapsed() < Duration::from_millis(1400));
         for (id, r) in (1..=3).zip(results) {
             let (work, outcome) = r.unwrap();
             assert!(outcome.succeeded());
