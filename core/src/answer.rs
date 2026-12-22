@@ -23,9 +23,10 @@ pub const SKILL: &str = "answer";
 
 /// General models, best first; one that is not installed is skipped. Friday's
 /// own brain and the coding models are left out: they are tuned for other work.
-/// Measured on a Mac with 16 GB: every one answers in 1 to 4 s, and
-/// loading adds 2 to 4 s, also right after the brain's own model. qwen3.5:4b comes last because it made up an author
-/// for a book that does not exist, where the other two said they did not know.
+/// Measured on a Mac with 16 GB: every one answers in 1 to 4 s, and loading
+/// adds 2 to 4 s, also right after the brain's own model. qwen3.5:4b comes last
+/// because it made up an author for a book that does not exist, where the other
+/// two said they did not know.
 pub const MODELS: &[&str] = &["qwen3.5:9b", "qwen2.5:7b-instruct", "qwen3.5:4b"];
 
 const MAX_CHARS: usize = 2000;

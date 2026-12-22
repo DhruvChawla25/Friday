@@ -72,6 +72,9 @@ Checked on 2026-12-23 against `Mac/project.yml`, `Mac/Friday/App/Friday.entitlem
 | Ask Claude, Antigravity or Stitch (#9, #10, #11) | Clipboard, then open the app or page; you paste and send | None |
 | Briefing, tasks, AI limits, server status, study mode | Inside Core | None |
 | Your own apps | The commands you wrote in `apps.txt` | Whatever they need |
+| New Terminal window, or an AI tool in it | `open` with a folder or the tool's own program, never a command line | None |
+| Project updates | `git`, read-only, in `~/Projects`, with the project's own programs switched off | None |
+| Answer a general question | A Qwen model in Ollama on `127.0.0.1` | None |
 | Sums and conversions | Inside Core | None |
 | Understand free-form commands | Ollama on `127.0.0.1` | None |
 | Run an AI agent (Claude Code and others) | The agent's own command line, started with `fridayd run` | Whatever that agent needs |
