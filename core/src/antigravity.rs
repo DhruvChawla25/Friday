@@ -154,6 +154,7 @@ pub fn cli_from_system(args: &[String]) -> Result<String, String> {
         Some(book) => crate::forge::forge(book, request).prompt,
         None => format!("Request: {}", request.trim()),
     };
+    brief = crate::knowledge::with_notes(&brief, &crate::knowledge::default_dir(), request);
     let notes = crate::memory::section_for(&crate::memory::default_dir(), &project);
     if !notes.is_empty() {
         brief = format!("{}\n\n{}", brief.trim_end(), notes.trim_end());

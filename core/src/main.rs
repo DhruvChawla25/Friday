@@ -7,9 +7,9 @@
 
 use friday_core::{
     agents, antigravity, api, appctl, approvals, apps, autopilot, brain, briefing, caddy, deploy,
-    eval, forge, language, limits, mac_actions, memory, models, pipeline, placement, planner,
-    remote, review, router, runner, server_info, spending, status, study, summary, task_cli, tasks,
-    training, vault,
+    eval, forge, knowledge, language, limits, mac_actions, memory, models, pipeline, placement,
+    planner, remote, review, router, runner, server_info, spending, status, study, summary,
+    task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -21,6 +21,7 @@ USAGE:
   fridayd task ...          add | list | show | cancel tasks (FRIDAY_DB overrides the store path)
   fridayd run [--on server] \"<request>\"  Pick the best AI, run it (here or on your server), print its output live
   fridayd forge \"<request>\" The full brief Friday would send for a request
+  fridayd knowledge [\"<request>\"]  Engineering notes added to that brief; without a request, all notes
   fridayd memory show|add|import|wipe [project]  Per-project facts (opt-in; import CLAUDE.md, AGENTS.md, QWEN.md, GEMINI.md)
   fridayd antigravity \"<request>\" [project]  Copy the brief, open Antigravity on the project; you paste
   fridayd secret ...        set | list | delete secrets (values are never printed)
@@ -251,6 +252,8 @@ fn main() {
             match forge::find(&books, &request) {
                 Some(book) => {
                     let mut brief = forge::forge(book, &request);
+                    brief.prompt =
+                        knowledge::with_notes(&brief.prompt, &knowledge::default_dir(), &request);
                     if let Ok(cwd) = std::env::current_dir() {
                         forge::attach_memory(
                             &mut brief,
@@ -262,6 +265,10 @@ fn main() {
                 None => println!("No playbook matches; the request goes to the agent as it is."),
             }
         }
+        Some("knowledge") => print!(
+            "{}",
+            knowledge::run_cli(&knowledge::default_dir(), &args[1..].join(" "))
+        ),
         Some("memory") => match memory::cli_from_system(&args[1..]) {
             Ok(text) => print!("{text}"),
             Err(e) => {

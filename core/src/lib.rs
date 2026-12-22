@@ -23,6 +23,7 @@ pub mod fallback;
 pub mod forge;
 pub mod habits;
 pub mod http;
+pub mod knowledge;
 pub mod language;
 pub mod limits;
 pub mod link;
