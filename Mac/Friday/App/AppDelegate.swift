@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The dashboard shortcut (⌃⌥Space unless changed in Settings).
     let shortcut = DashboardShortcut()
+    private lazy var welcome = WelcomeController(connections: connections, media: media, shortcut: shortcut)
 
     private var isHostingTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -83,7 +84,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         orb.start()
         self.orb = orb
 
-        connections.start()
+        let firstRun = FirstRun()
+        if firstRun.shouldShowWelcome {
+            firstRun.markShown()
+            // WhatsApp and the calendar are read only after the welcome has explained them.
+            welcome.show { [weak self] finished in
+                self?.connections.start()
+                if finished { self?.showDashboard() }
+            }
+        } else {
+            connections.start()
+        }
         aiUsage.start { [weak dashboard] in dashboard?.isVisible ?? false }
         core.start { [weak dashboard] in dashboard?.isVisible ?? false }
         media.start { [weak dashboard] in dashboard?.isVisible ?? false }
@@ -144,6 +155,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         media.refresh()
         dashboard?.show(from: orb?.frame)
     }
+
+    /// From Settings: the same welcome, any time.
+    func showWelcome() { welcome.show() }
 
     func resetAllOrbPositions() {
         orb?.resetAllPositions()

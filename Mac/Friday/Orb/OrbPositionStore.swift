@@ -8,7 +8,7 @@ import Foundation
 /// Remembers where the user dragged the orb, per frontmost app.
 struct OrbPositionStore: Sendable {
     static let desktopKey = "desktop"
-    private static let defaultsKey = "orbPositions"
+    static let defaultsKey = "orbPositions"
     private let suite: String?
 
     init(suite: String? = nil) { self.suite = suite }

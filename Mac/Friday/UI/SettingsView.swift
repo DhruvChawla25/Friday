@@ -9,6 +9,7 @@ struct SettingsView: View {
     let memory: MemoryStore
     let shortcut: DashboardShortcut
     var onResetOrb: () -> Void = {}
+    var onShowWelcome: () -> Void = {}
     @AppStorage(MemoryStore.enabledKey) private var memoryEnabled = false
     @AppStorage(Connections.showNamesKey) private var whatsappShowNames = true
     @AppStorage(TalkKeyWatcher.enabledKey) private var talkKey = true
@@ -27,6 +28,8 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, wanted in
                         launchAtLogin = LaunchAtLogin().set(wanted)
                     }
+                Button("Show the welcome again", action: onShowWelcome)
+                    .accessibilityHint("Explains Friday, its privacy promise and its permissions")
             } header: {
                 Text("General")
             }
