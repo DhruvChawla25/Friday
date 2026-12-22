@@ -40,6 +40,9 @@ struct BrainTests {
     @Test func actionsBecomeCommandsFridayKnows() throws {
         #expect(
             BrainRoute(try answer("system_action", "open_app", #"{"app":"Spotify"}"#)) == .command("open Spotify"))
+        #expect(
+            BrainRoute(try answer("system_action", "install_app", #"{"app":"Notion"}"#)) == .command("install Notion"))
+        #expect(BrainRoute(try answer("system_action", "install_app")) == .notYet("install app"))
         #expect(BrainRoute(try answer("system_action", "media_next")) == .command("next song"))
         #expect(
             BrainRoute(try answer("system_action", "capture", #"{"area":"selection"}"#)) == .command("snip"))

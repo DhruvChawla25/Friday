@@ -6,7 +6,8 @@
 //! mode, battery, finding files. The local model picks a skill from
 //! `ai/skills.json`; [`plan`] turns it into one fixed program with checked
 //! arguments. Nothing goes through a shell, and nothing here deletes, sends
-//! or installs: for the Trash it only says how you can empty it.
+//! or installs. For the Trash it only says how you can empty it, and
+//! `install_app` goes to [`crate::installer`], which asks you.
 
 use crate::mac_switches::{self, Switch};
 use crate::{limits, mac_health, notes, trash, units};
@@ -383,6 +384,9 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
     }
     if let Some(result) = crate::priorities::perform(skill, args) {
         return Some(result);
+    }
+    if skill == "install_app" {
+        return Some(crate::installer::request(args, None));
     }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let read = |program: &str, args: &[&str]| {

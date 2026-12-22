@@ -4,7 +4,9 @@
 
 import Foundation
 
-/// Answers "what can I install" / "list dmgs" by listing disk images in Downloads.
+/// Answers "what can I install" / "list dmgs" by listing disk images in Downloads,
+/// and hands "install Notion" to Core, which checks the disk image and then asks
+/// for your approval in the dashboard. Nothing is installed from here.
 struct InstallSkill: Skill {
     let name = "Install"
     let example = "what can I install"
@@ -14,14 +16,42 @@ struct InstallSkill: Skill {
         FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
     }
 
+    /// Nil when Core is off.
+    var install: @Sendable (_ app: String) async -> String? = {
+        await Brain.live.act("install_app", ["app": .text($0)])
+    }
+
     func canHandle(_ command: Command) -> Bool {
+        Self.listsDMGs(command) || Self.app(in: command) != nil
+    }
+
+    private static func listsDMGs(_ command: Command) -> Bool {
         let text = command.normalized
         return text.contains("what can i install") || text.contains("what could i install")
             || text == "list dmgs" || text == "list dmg" || text == "list dmg files"
             || text == "show dmgs" || text == "show dmg files"
     }
 
+    /// The app in "install Notion". Nil for longer requests such as "install
+    /// ffmpeg with homebrew" or "install updates", which are not about a disk image.
+    static func app(in command: Command) -> String? {
+        guard command.normalized.hasPrefix("install "), let app = command.argument(after: "install ") else {
+            return nil
+        }
+        if app.lowercased().hasSuffix(".dmg") { return app }
+        let words = Command(app).words
+        let other: Set<String> = [
+            "with", "via", "using", "on", "in", "from", "for", "and", "to", "it", "this", "that", "update", "updates",
+            "dependencies", "package", "packages", "homebrew", "brew", "npm", "pip",
+        ]
+        return (1...5).contains(words.count) && other.isDisjoint(with: words) ? app : nil
+    }
+
     func handle(_ command: Command) async -> String {
+        if let app = Self.app(in: command) {
+            return await install(app)
+                ?? String(localized: "Friday Core did not answer. It has to be running to install an app.")
+        }
         guard let folder = downloads() else { return "I cannot find your Downloads folder." }
         return Self.reply(for: Self.listDMGs(in: folder))
     }

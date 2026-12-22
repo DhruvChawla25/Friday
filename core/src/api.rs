@@ -164,7 +164,7 @@ pub fn handle(
             404,
             json!({"error": format!("no task {id} (or nothing to answer)")}),
         ),
-        TaskError::IllegalMove { .. } | TaskError::EmptyRequest => {
+        TaskError::IllegalMove { .. } | TaskError::EmptyRequest | TaskError::OnlyInApp(_) => {
             (409, json!({"error": e.to_string()}))
         }
         other => (500, json!({"error": other.to_string()})),

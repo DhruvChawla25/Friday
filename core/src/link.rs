@@ -178,7 +178,9 @@ pub fn serve_or_exit() -> ! {
 #[cfg(target_os = "macos")]
 mod xpc {
     use super::{answer, answer_act, answer_ask};
-    use crate::{audit, brain, language, limits, mac_actions, models, status, tasks, trash};
+    use crate::{
+        audit, brain, installer, language, limits, mac_actions, models, status, tasks, trash,
+    };
     use serde_json::json;
     use std::ffi::{CStr, CString, c_char, c_void};
 
@@ -237,7 +239,10 @@ mod xpc {
 
     /// Does it and notes which action it was in the audit log, without the details.
     fn act(skill: &str, args: &serde_json::Value) -> Option<Result<String, String>> {
-        let result = mac_actions::perform(skill, args)?;
+        let result = match skill {
+            "install_app" => installer::request(args, Some(installer::REPLY_WITHIN)),
+            _ => mac_actions::perform(skill, args)?,
+        };
         note_action(skill, result.is_ok());
         Some(result)
     }
@@ -277,12 +282,12 @@ mod xpc {
             .map(std::path::PathBuf::from)
             .unwrap_or_else(tasks::default_db_path);
         let reply = match tasks::Store::open(&path) {
-            Ok(store) => answer(
-                &store,
-                message,
-                &|| json!(status::collect_system()),
-                limits::now(),
-            ),
+            Ok(store) => {
+                let now = limits::now();
+                installer::answer_approve(&store, message, now, &installer::start).unwrap_or_else(
+                    || answer(&store, message, &|| json!(status::collect_system()), now),
+                )
+            }
             Err(e) => json!({"ok": false, "error": e.to_string()}),
         };
         send(ctx, &reply);

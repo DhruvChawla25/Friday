@@ -116,6 +116,8 @@ enum BrainRoute: Equatable, Sendable {
         case "running_apps": return .command("what apps are running")
         case "open_app": return with("open", "app")
         case "quit_app": return with("quit", "app")
+        // Only asks: Core installs after you approve that exact file in the dashboard.
+        case "install_app": return with("install", "app")
         case "media_play": return answer.text("query") == nil ? .command("play music") : .core(skill, answer.args)
         case "media_pause": return .command("pause music")
         case "media_next": return .command("next song")
