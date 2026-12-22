@@ -151,6 +151,8 @@ final class Assistant {
         [
             // Before all others: the prompt may hold any of their words. It has to name the AI.
             AgentPromptSkill(),
+            // After it, so "ask Claude to update me about …" stays Claude's. Strict, and before Time ("… today").
+            ProjectSkill(),
             // Before opening apps, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
             CaptureSkill(capturer: capturer),
             // Before Time, which takes every sentence with "time" in it.

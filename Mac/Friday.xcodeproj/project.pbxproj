@@ -114,6 +114,7 @@
 		98A4BD58A7C8D53B9FF28C7E /* WhatsAppSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F7D49E7201B4DC25713CB9 /* WhatsAppSkillTests.swift */; };
 		9982A88B38AC2B970734C54E /* Permission.swift in Sources */ = {isa = PBXBuildFile; fileRef = B42B253C5823EE90A5753B5B /* Permission.swift */; };
 		9B0D060CDD6812725E585348 /* Persona.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3374CF421836A4DBFFF715AA /* Persona.swift */; };
+		9BDA6D0E2ABEB939584A219D /* ProjectSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C436145BFEE2BD17750F4FE /* ProjectSkill.swift */; };
 		9D686FAE2AD202543E43B96B /* Connections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A79DD420EF8012D1EC36D9 /* Connections.swift */; };
 		A1763777CAD8640E7180D900 /* WhatsAppConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D00D11EECA902B0AD9E0B2 /* WhatsAppConnector.swift */; };
 		A6768B7D08C5B4FD67FC6D4B /* RibbonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9A06BBEE6F26F2A79A0D02 /* RibbonView.swift */; };
@@ -124,6 +125,7 @@
 		ADCBB748CD6F3D81CFD01DEC /* ClaudeUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAABAEF55B59579C582A9309 /* ClaudeUsageProvider.swift */; };
 		AE8F1D1243BD98F0DCC91BBA /* SystemPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BDB7BBCAA6E991D6BC3D10F /* SystemPermissions.swift */; };
 		AF1C9671A44832F360DAD0E3 /* LogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69531FECBEC3769B7709219B /* LogTests.swift */; };
+		B01F502ED222832C920778F2 /* ProjectSkillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D3391DB1DB1025AF32F612 /* ProjectSkillTests.swift */; };
 		B3F7D8266C51D7B0E2E6715C /* MicrophoneListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC9D922A3FD114800AD49E2 /* MicrophoneListener.swift */; };
 		B4F6E91A1CD02B0B0596E852 /* RibbonModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA395BB71D264924177972E7 /* RibbonModelTests.swift */; };
 		B603A0D09050A5DE255D1E7C /* OrbController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AB0D307216B165DF37302F5 /* OrbController.swift */; };
@@ -272,6 +274,7 @@
 		682F6486CAE6E9C5CCA126BE /* ClaudeStatusLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeStatusLine.swift; sourceTree = "<group>"; };
 		68E0081ABBC07871FDE3344A /* FollowUp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowUp.swift; sourceTree = "<group>"; };
 		69531FECBEC3769B7709219B /* LogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogTests.swift; sourceTree = "<group>"; };
+		69D3391DB1DB1025AF32F612 /* ProjectSkillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSkillTests.swift; sourceTree = "<group>"; };
 		6BA5EEC764B2D6BA93149A91 /* ConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationTests.swift; sourceTree = "<group>"; };
 		6CA0BD30364E6798E9843718 /* FridayOnlineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FridayOnlineProvider.swift; sourceTree = "<group>"; };
 		6D7FDC76C037BAFA138D726E /* DashboardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardUITests.swift; sourceTree = "<group>"; };
@@ -295,6 +298,7 @@
 		88DEC7BD4B3676D43FE4BC4D /* CommandSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandSuggester.swift; sourceTree = "<group>"; };
 		8B3121149805BD2379CC5CD8 /* FridayUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FridayUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8BDB7BBCAA6E991D6BC3D10F /* SystemPermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemPermissions.swift; sourceTree = "<group>"; };
+		8C436145BFEE2BD17750F4FE /* ProjectSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectSkill.swift; sourceTree = "<group>"; };
 		8CCB9B91D4AC778F6E6AD9C1 /* CaptureSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureSkill.swift; sourceTree = "<group>"; };
 		8CF754F4F042760967D8C634 /* WhatsAppUnreadPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsAppUnreadPopup.swift; sourceTree = "<group>"; };
 		8E8F730BEE32E040FB212306 /* ChromeTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeTabs.swift; sourceTree = "<group>"; };
@@ -435,6 +439,7 @@
 				98286E4BBCFEA9B59EF34CE4 /* MemorySkill.swift */,
 				CFCB40F41E8FB9246D4B1D80 /* OpenAppSkill.swift */,
 				6575D9A81135A65E0508D647 /* OpenRequest.swift */,
+				8C436145BFEE2BD17750F4FE /* ProjectSkill.swift */,
 				3CFAF802FFE137CD4779EC89 /* QuitAppSkill.swift */,
 				C56AC21A2E5A972026019440 /* RunningAppsSkill.swift */,
 				2027B8EB9281D6A961D651D2 /* TimeSkill.swift */,
@@ -568,6 +573,7 @@
 				FCB930C11904A47D85718F65 /* OrbEnergyTests.swift */,
 				F948FBCEECC0E97CFDC17AF5 /* OrbPlacementTests.swift */,
 				3A12D130F3EDA527C905FF67 /* OrbPositionStoreTests.swift */,
+				69D3391DB1DB1025AF32F612 /* ProjectSkillTests.swift */,
 				601C0E004D40AD615319D7CF /* QuitAppSkillTests.swift */,
 				A2E1C23188CE93CBA74B59BA /* RefreshSchedulerTests.swift */,
 				DA395BB71D264924177972E7 /* RibbonModelTests.swift */,
@@ -952,6 +958,7 @@
 				527230652E8E55BE158637FC /* OrbEnergyTests.swift in Sources */,
 				65419276AC95629F95C82B1F /* OrbPlacementTests.swift in Sources */,
 				045D0AF92A2D88A12FAE4E33 /* OrbPositionStoreTests.swift in Sources */,
+				B01F502ED222832C920778F2 /* ProjectSkillTests.swift in Sources */,
 				BDE826542CF6C1A20EF0F8EA /* QuitAppSkillTests.swift in Sources */,
 				712B844795F5A1453FB54618 /* RefreshSchedulerTests.swift in Sources */,
 				B4F6E91A1CD02B0B0596E852 /* RibbonModelTests.swift in Sources */,
@@ -1044,6 +1051,7 @@
 				9B0D060CDD6812725E585348 /* Persona.swift in Sources */,
 				798D8DC09FFA2DDE2AA221B6 /* PrerenderedRibbon.swift in Sources */,
 				88EAC9EA6D7BCF181F1316AA /* ProcessList.swift in Sources */,
+				9BDA6D0E2ABEB939584A219D /* ProjectSkill.swift in Sources */,
 				3ABF6754844B8F367ED3F0C2 /* QuitAppSkill.swift in Sources */,
 				41B023CE90F8340FFB21E91C /* RefreshScheduler.swift in Sources */,
 				F6B1BD0305E6DBCA64CCAD97 /* RibbonModel.swift in Sources */,
