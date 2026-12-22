@@ -83,6 +83,7 @@ enum BrainRoute: Equatable, Sendable {
         "open_folder", "find_file", "calculate", "convert", "set_brightness", "set_bluetooth", "set_focus", "note_add",
         // Only counts: emptying it takes your own words (TrashSkill).
         "empty_trash",
+        "prioritize", "course_profile",
     ]
 
     /// "Tomorrow is Tuesday, 22 December 2026."

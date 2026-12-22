@@ -82,6 +82,16 @@ struct BrainTests {
         #expect(String(decoding: sent, as: UTF8.self).contains(#""on":false"#))
     }
 
+    @Test func prioritiesAndCoursesAreCoresWork() throws {
+        #expect(
+            BrainRoute(try answer("system_action", "prioritize", #"{"range":"this_week"}"#))
+                == .core("prioritize", ["range": .text("this_week")]))
+        #expect(
+            BrainRoute(
+                try answer("system_action", "course_profile", #"{"course":"Maths","credits":4,"exam_date":null}"#))
+                == .core("course_profile", ["course": .text("Maths"), "credits": .number(4), "exam_date": .other]))
+    }
+
     @Test func wipingMemoryIsNeverAGuess() throws {
         guard case .say? = BrainRoute(try answer("system_action", "memory_wipe")) else {
             Issue.record("must only explain how to wipe memory")
