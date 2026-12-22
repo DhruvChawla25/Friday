@@ -60,6 +60,9 @@ enum BrainRoute: Equatable, Sendable {
     /// The calendar or Reminders. `AgendaSkill` checks it against what was said.
     case agenda(AgendaRequest)
     case say(String)
+    /// The brain's own answer to a question. It is trained to pick commands and
+    /// is often wrong about the world, so a general model is asked first.
+    case answer(String)
     /// Work for an AI agent: put it in Core's queue. Private work stays on local models.
     case queue(isPrivate: Bool)
     /// Handled by TimerSkill, which checks it against the message itself.
@@ -73,7 +76,7 @@ enum BrainRoute: Equatable, Sendable {
         case "answer", "ask_user", "refuse":
             let reply = answer.reply.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !reply.isEmpty else { return nil }
-            self = .say(reply)
+            self = answer.intent == "answer" ? .answer(reply) : .say(reply)
         case "delegate": self = .queue(isPrivate: answer.taskType == "private")
         case "system_action":
             guard let skill = answer.skill, !skill.isEmpty else { return nil }

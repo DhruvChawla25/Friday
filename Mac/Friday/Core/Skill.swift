@@ -93,6 +93,12 @@ struct SkillRegistry: Sendable {
         case .agenda(let request):
             return await skills.lazy.compactMap { $0 as? AgendaSkill }.first?.perform(request, said: command.raw)
         case .say(let reply): return reply
+        case .answer(let reply):
+            // "How are you" is for Friday itself.
+            guard command.isQuestion, Set(command.words).isDisjoint(with: ["you", "your", "friday"]) else {
+                return reply
+            }
+            return await brain.answer(command.raw) ?? reply
         case .notYet("web search"): return Persona.offerInsteadOfSearch
         case .notYet(let what): return Persona.notYet(what)
         case .queue(let isPrivate):

@@ -228,6 +228,20 @@ struct BrainTests {
         #expect(await registry(["act": act]).respond(to: "why is the sky blue").hasPrefix("Light scatters."))
     }
 
+    @Test func theBrainsOwnAnswerIsOnlyTheSecondChoice() async {
+        let ask =
+            #"{"ok":true,"result":{"intent":"answer","skill":null,"args":{},"reply":"William Shakespeare, sir."}}"#
+        let act = #"{"ok":true,"result":"Jane Austen."}"#
+        let both = registry(["ask": ask, "act": act])
+        #expect(await both.respond(to: "who wrote Pride and Prejudice") == "Jane Austen.")
+        #expect(await both.respond(to: "how are you") == "William Shakespeare, sir.")
+        #expect(await both.respond(to: "good morning") == "William Shakespeare, sir.")
+        #expect(await registry(["ask": ask]).respond(to: "who wrote it") == "William Shakespeare, sir.")
+        // A refusal stays one.
+        let refuse = #"{"ok":true,"result":{"intent":"refuse","skill":null,"args":{},"reply":"Blocked."}}"#
+        #expect(await registry(["ask": refuse, "act": act]).respond(to: "can Instagram be shown") == "Blocked.")
+    }
+
     @Test func theAnswerIsNeverCarriedOut() async {
         let act = #"{"ok":true,"result":"open Safari"}"#
         #expect(await registry(["ask": Self.unknown, "act": act]).respond(to: "what now") == "open Safari")
