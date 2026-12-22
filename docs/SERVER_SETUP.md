@@ -35,6 +35,14 @@ It asks before every step, and is safe to run again: steps that are already done
 - Every request needs the API token in `~/.local/share/friday/api-token` (readable only by you). Copy it to your Mac once, over Tailscale, and never paste it into chat.
 - Deploying, deleting and restarting still go through Friday's approval gates.
 
+## Link your Mac (once)
+
+```sh
+fridayd server connect http://<laptop tailscale address>:7341
+```
+
+It asks for the token from `~/.local/share/friday/api-token` on the laptop (typing is hidden), checks the server answers, then saves the address in `server.txt` and the token in your Keychain as `vault:friday-server`. Nothing is saved if the check fails.
+
 ## Useful commands (on the laptop)
 
 ```sh

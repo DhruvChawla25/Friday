@@ -36,6 +36,7 @@ USAGE:
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
   fridayd export-training [dir] [--with-history]  MLX training files from ai/eval (+ your past requests, masked)
   fridayd app \"<request>\"  Open, start, stop or check one of your apps (apps.txt)
+  fridayd server connect <url>  Link this Mac to the server (asks for its token, hidden)
   fridayd server status     Is the Friday server online: load, memory, disk, models, apps
   fridayd caddy [ip]        Caddyfile for your apps, bound to the Tailscale address
   fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]
@@ -632,6 +633,24 @@ fn main() {
                     },
                 });
             match result {
+                Ok(msg) => println!("{msg}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("server") if args.get(1).map(String::as_str) == Some("connect") => {
+            let Some(url) = args.get(2) else {
+                eprintln!("USAGE: fridayd server connect http://<server tailscale address>:7341");
+                std::process::exit(1);
+            };
+            let token = vault::read_hidden(
+                "Server token (from ~/.local/share/friday/api-token on the server, hidden): ",
+            )
+            .unwrap_or_default();
+            let v = vault::Vault::new(vault::KeychainStore, vault::default_names_file());
+            match remote::connect(url, &token, &remote::default_file(), &v) {
                 Ok(msg) => println!("{msg}"),
                 Err(e) => {
                     eprintln!("{e}");
