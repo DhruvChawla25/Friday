@@ -163,8 +163,14 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → Generate a Caddyfile that serves each app at `http://<server>:<port>` on the Tailscale interface only. **Done when** the generated file is tested.
 - [x] **T65** Deploy a project to the server · `area: core`, `size: M`
   → Copy the task folder to the server over Tailscale SSH, `docker compose up -d`, add it to `apps.txt`, check it responds. Always asks you first (`deploy` gate). **Done when** tested with a local fake server folder.
-- [ ] **T66** Set up the Arch laptop for real · `size: S` · needs you
-  → Run `server/setup-arch.sh` on the laptop, join Tailscale, then from the Mac: `fridayd server status`, `fridayd run --on server "what is 2+2?"`, open one app. ⏸ until you are at the laptop.
+- [ ] **T66** ⏸ Set up the Arch laptop for real · `size: S` · needs you
+  → Run `server/setup-arch.sh` on the laptop, join Tailscale, then from the Mac: `fridayd server connect http://<address>:7341`, `fridayd server status`, `fridayd run --on server "what is 2+2?"`, open one app. ⏸ until you are at the laptop.
+
+## Tue 22 Dec: extras
+- [x] **T67** `fridayd server connect` · `area: core`, `size: S`
+  → One command on the Mac to link it to the server: saves the address in `server.txt`, asks for the token without showing it and stores it in the vault as `vault:friday-server`, then checks the server answers. Makes T66 two steps shorter. **Done when** tested against a local server.
+- [x] **T68** Haryanvi training examples · `area: ai`, `size: S`
+  → `fridayd export-training` also writes each phrase with a Haryanvi reply (system prompt + "Reply language: Haryanvi"), so the fine-tuned model learns both reply styles. **Done when** the Haryanvi rows are tested.
 
 ---
 

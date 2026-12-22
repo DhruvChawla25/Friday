@@ -83,6 +83,43 @@ pub fn find_tool(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Links this machine to the server: checks the address and token work,
+/// then saves the address in `server_file` and the token in the vault as
+/// `vault:friday-server`. Nothing is saved if the server does not answer.
+pub fn connect<S: crate::vault::SecretStore>(
+    url: &str,
+    token: &str,
+    server_file: &std::path::Path,
+    vault: &crate::vault::Vault<S>,
+) -> Result<String, String> {
+    let (host, port) = parse_url(url).ok_or("the address must look like http://100.x.y.z:7341")?;
+    let token = token.trim();
+    if token.len() < 32 {
+        return Err(
+            "that token is too short; copy all of ~/.local/share/friday/api-token from the server"
+                .into(),
+        );
+    }
+    let server = Server {
+        host: host.clone(),
+        port,
+        token: token.into(),
+    };
+    server
+        .call("GET", "/status", None)
+        .map_err(|e| format!("not saved: {e}"))?;
+    if let Some(dir) = server_file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(server_file, format!("http://{host}:{port}\n")).map_err(|e| e.to_string())?;
+    vault
+        .set("friday-server", token)
+        .map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Connected to the Friday server at {host}:{port}. Try: fridayd server status"
+    ))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RemoteResult {
     pub task_id: i64,
@@ -313,6 +350,39 @@ mod tests {
                 "almost there",
                 "Site ready"
             ]
+        );
+    }
+
+    #[test]
+    fn connect_saves_only_when_the_server_answers() {
+        use crate::vault::{MemoryStore, Vault};
+        let port = mock_server(temp_db("connect"));
+        let dir = temp_db("connect-mac").with_file_name("");
+        let file = dir.join("server.txt");
+        let vault = Vault::new(MemoryStore::default(), dir.join("vault-names.txt"));
+        let url = format!("http://127.0.0.1:{port}");
+        assert!(
+            connect(&url, &"x".repeat(32), &file, &vault)
+                .unwrap_err()
+                .starts_with("not saved")
+        );
+        assert!(
+            !file.exists() && vault.names().is_empty(),
+            "nothing saved on failure"
+        );
+        assert!(
+            connect(&url, "short", &file, &vault)
+                .unwrap_err()
+                .contains("too short")
+        );
+        assert!(connect("arch-laptop", TOKEN, &file, &vault).is_err());
+        let msg = connect(&format!("{url}/"), &format!("{TOKEN}\n"), &file, &vault).unwrap();
+        assert!(msg.starts_with("Connected to the Friday server at 127.0.0.1:"));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), format!("{url}\n"));
+        assert_eq!(vault.get("friday-server").unwrap(), TOKEN);
+        assert!(
+            !std::fs::read_to_string(&file).unwrap().contains(TOKEN),
+            "the token is not in server.txt"
         );
     }
 

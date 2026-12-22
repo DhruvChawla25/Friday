@@ -32,4 +32,4 @@ Round 3: 5,559 examples, 14 rounds, about 2 s per answer. To compare before repl
 - **One example at a time.** Batches of 2 or more run out of memory on 16 GB.
 - **Short prompt.** The trained model gets `ai/prompts/friday-4b.md`; every other model gets the full `system.md`. Core picks by model name, and training uses the same text as Core.
 - **No JSON mode.** Ollama's MLX engine can answer 501 to `format: json`, so Core leaves it out for `friday-4b`.
-- `fridayd export-training` turns the eval phrases, and your own past requests if you ask, into the same chat format.
+- `fridayd export-training` turns the eval phrases, and your own past requests if you ask, into the same chat format. Each phrase is written twice, with an English and a Haryanvi reply.
