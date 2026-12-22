@@ -59,6 +59,7 @@ pub mod study;
 pub mod summary;
 pub mod task_cli;
 pub mod tasks;
+pub mod terminal;
 pub mod training;
 pub mod trash;
 pub mod units;

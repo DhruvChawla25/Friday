@@ -382,6 +382,9 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
     if skill == crate::agent_prompt::SKILL {
         return Some(crate::agent_prompt::perform(args));
     }
+    if skill == crate::terminal::SKILL {
+        return Some(crate::terminal::perform(args));
+    }
     if let Some(result) = crate::priorities::perform(skill, args) {
         return Some(result);
     }
