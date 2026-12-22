@@ -62,7 +62,7 @@ final class Assistant {
         case .say(let line)?: reply = line
         case .run(let command)?: reply = await registry.respond(to: command)
         case nil:
-            reply = await registry.respond(to: request)
+            reply = await registry.respond(to: FollowUp.filledIn(request, earlier: exchanges.last?.request))
             pending = FollowUp.question(after: request, reply: reply).map { ($0, now()) }
         }
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
@@ -155,9 +155,8 @@ final class Assistant {
             ProjectSkill(),
             // Before opening apps, so "open snipping tool" is a snip, not an app launch. Its phrases are strict.
             CaptureSkill(capturer: capturer),
-            // Before Time, which takes every sentence with "time" in it.
             TimerSkill(store: timers),
-            // Before TimeSkill, which takes any sentence with "today" or "time" in it. Strict too.
+            // Its phrases are strict too.
             AgendaSkill(store: agenda),
             WhatsAppSkill(check: whatsapp),
             MediaSkill(perform: media),
