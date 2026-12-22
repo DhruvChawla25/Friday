@@ -179,7 +179,8 @@ pub fn serve_or_exit() -> ! {
 mod xpc {
     use super::{answer, answer_act, answer_ask};
     use crate::{
-        audit, brain, installer, language, limits, mac_actions, models, status, tasks, trash,
+        answer, audit, brain, installer, language, limits, mac_actions, models, status, tasks,
+        trash,
     };
     use serde_json::json;
     use std::ffi::{CStr, CString, c_char, c_void};
@@ -240,6 +241,8 @@ mod xpc {
     /// Does it and notes which action it was in the audit log, without the details.
     fn act(skill: &str, args: &serde_json::Value) -> Option<Result<String, String>> {
         let result = match skill {
+            // Only talk, like `ask`: it does nothing to the Mac, so nothing is noted.
+            answer::SKILL => return mac_actions::perform(skill, args),
             "install_app" => installer::request(args, Some(installer::REPLY_WITHIN)),
             _ => mac_actions::perform(skill, args)?,
         };

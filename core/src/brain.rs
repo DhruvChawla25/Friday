@@ -137,27 +137,35 @@ impl Brain {
 
     /// Asks the model what `message` means.
     pub fn understand(&self, message: &str) -> Result<Intent, Error> {
-        let response = http::post_json(
+        let chat = chat(
             &self.host,
             self.port,
-            "/api/chat",
             &self.request_body(message),
             self.timeout,
-        )
-        .map_err(|e| Error::Unreachable(e.to_string()))?;
-        if response.status != 200 {
-            return Err(Error::Ollama(
-                response.status,
-                response.body.trim().to_string(),
-            ));
-        }
-        let chat: serde_json::Value = serde_json::from_str(&response.body)
-            .map_err(|e| Error::BadAnswer(format!("Ollama reply: {e}")))?;
+        )?;
         let content = chat["message"]["content"]
             .as_str()
             .ok_or_else(|| Error::BadAnswer("no message.content".into()))?;
         read_answer(content, message)
     }
+}
+
+/// Sends one `/api/chat` request and returns Ollama's whole reply.
+pub fn chat(
+    host: &str,
+    port: u16,
+    body: &str,
+    timeout: Duration,
+) -> Result<serde_json::Value, Error> {
+    let response = http::post_json(host, port, "/api/chat", body, timeout)
+        .map_err(|e| Error::Unreachable(e.to_string()))?;
+    if response.status != 200 {
+        return Err(Error::Ollama(
+            response.status,
+            response.body.trim().to_string(),
+        ));
+    }
+    serde_json::from_str(&response.body).map_err(|e| Error::BadAnswer(format!("Ollama reply: {e}")))
 }
 
 /// The model's answer to `message`, after Core's own rules.
