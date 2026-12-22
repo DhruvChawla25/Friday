@@ -385,6 +385,9 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
     if skill == crate::terminal::SKILL {
         return Some(crate::terminal::perform(args));
     }
+    if skill == crate::project_status::SKILL {
+        return Some(crate::project_status::perform(args));
+    }
     if let Some(result) = crate::priorities::perform(skill, args) {
         return Some(result);
     }

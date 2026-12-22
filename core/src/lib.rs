@@ -45,6 +45,7 @@ pub mod placement;
 pub mod planner;
 pub mod priorities;
 pub mod privacy;
+pub mod project_status;
 pub mod queue;
 pub mod redact;
 pub mod remote;
