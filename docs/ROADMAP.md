@@ -1,17 +1,19 @@
 # Roadmap
 
-Each phase ships as its own tested GitHub release.
+Each phase ships as its own tested GitHub release. The newest release is v0.2.0. Much of the later phases is already in the code but not released yet.
+
+✅ released · 🔨 partly built, not released · ⬜ not started
 
 | Phase | Release | Scope |
 |---|---|---|
 | **1. Foundation** ✅ | v0.1.0 | Skill system, time/date, open apps, opt-in `memory.txt`, offline sandbox, DMG, CI |
-| **2. UI/UX** ✅ | v0.2.0 | Rotating 3D ribbon orb (JARVIS orange). Draggable with per-app positions; avoids toolbars and desktop icons; follows the cursor's screen; moves away or hides in full screen. Click to open the centred dashboard with **Connected** tiles: WhatsApp (Mac app, Dock badge), Calendar (EventKit), and Mail (placeholder until the new mail app). App icon in the Dock with an unread badge. |
-| **3. Commands** | v0.3.0 | Install DMGs for you. Send prompts to agents: Claude (app/CLI), Antigravity, Stitch and other Chrome web apps. |
-| **4. AI & backend** | v0.4.0 | On-device AI understands normal sentences; WhatsApp read visually; self-rechecks every 10 min, on notifications and on wake; list and close running apps. |
-| **5. Voice** | v0.5.0 | Double-tap Right Option to talk; on-device speech in and out. |
-| **6. UI refresh** | v0.6.0 | A more seamless orb and dashboard design. |
-| **v1.0** | v1.0.0 | Release quality: onboarding, notarization, accessibility, energy, launch at login. |
+| **2. UI/UX** ✅ | v0.2.0 | Rotating 3D ribbon orb (JARVIS orange). Draggable with per-app positions; avoids toolbars and desktop icons; follows the cursor's screen; moves away or hides in full screen. Click to open the centred dashboard with **Connected** tiles: WhatsApp and Calendar (EventKit). Since v0.2.0, WhatsApp counts come from its own database on this Mac, and the Mail placeholder is gone. App icon in the Dock with an unread badge. |
+| **3. Commands** 🔨 | v0.3.0 | Built: list the DMGs in Downloads, screenshot and snip, Now Playing controls. From the command line, `fridayd run` sends a prompt to the best AI and `fridayd antigravity` copies one for you to paste. Open: install a DMG, and send prompts from the app itself. |
+| **4. AI & backend** 🔨 | v0.4.0 | Built: Friday Core with its own local model (`friday-4b`, in Ollama) for sentences the app does not know; Mac actions such as volume, dark mode, Wi-Fi and finding files; Core's tasks and approvals in the dashboard; WhatsApp unread chats from its database; rechecks every 10 minutes, on wake and when the count changes; list and close running apps. Open: the model knows more commands than Friday can carry out. |
+| **5. Voice** 🔨 | v0.5.0 | Built: double-tap Right Option for a hands-free conversation; speech recognition and spoken replies on this Mac. |
+| **6. UI refresh** ⬜ | v0.6.0 | A more seamless orb and dashboard design. |
+| **v1.0** 🔨 | v1.0.0 | Built: launch at login, VoiceOver labels, Reduce Motion and Reduce Transparency, pausing animations nobody can see, changeable shortcut, Shortcuts and Spotlight actions, privacy manifest. A UI test for the dashboard is written. Open: first-run onboarding, notarization, a styled DMG window. |
 
-Details and the Swift-vs-Python decision: [PLANNED_UPDATES.md](PLANNED_UPDATES.md).
+Details and decisions: [PLANNED_UPDATES.md](PLANNED_UPDATES.md).
 
-Out of scope: Instagram and other private social apps, and Android phone linking, because it would need the internet.
+Out of scope: Instagram and Snapchat, and any network access in the Mac app. An Android app that talks to Friday Core over Tailscale is planned (T44 in [TASKS.md](TASKS.md)); only its README exists.
