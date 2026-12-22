@@ -17,6 +17,7 @@ pub mod autopilot;
 pub mod brain;
 pub mod briefing;
 pub mod caddy;
+pub mod core_skills;
 pub mod courses;
 pub mod deploy;
 pub mod devices;

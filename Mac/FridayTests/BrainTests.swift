@@ -74,6 +74,15 @@ struct BrainTests {
         // Emptying the Trash cannot be undone: this one only counts, and the one that does it is no skill.
         #expect(BrainRoute(try answer("system_action", "empty_trash")) == .core("empty_trash", [:]))
         #expect(BrainRoute(try answer("system_action", "trash.empty")) == .notYet("trash.empty"))
+            BrainRoute(try answer("system_action", "my_app", #"{"app":"blog","action":"restart"}"#))
+                == .core("my_app", ["app": .text("blog"), "action": .text("restart")]))
+        for skill in ["briefing", "tasks_list", "server_status", "usage", "agents_list", "study_mode"] {
+            #expect(BrainRoute(try answer("system_action", skill)) == .core(skill, [:]))
+        }
+        // These need a new permission from you first.
+        for skill in ["steam_friends", "web_search", "mail_unread", "whatsapp_draft"] {
+            #expect(BrainRoute(try answer("system_action", skill)) == .notYet(skill.replacing("_", with: " ")))
+        }
         // An action without its argument is not guessed at.
         #expect(BrainRoute(try answer("system_action", "quit_app")) == .notYet("quit app"))
     }

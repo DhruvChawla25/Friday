@@ -150,7 +150,7 @@ fn main() {
                 .cloned()
                 .collect::<Vec<_>>()
                 .join(" ");
-            let server = configured_server();
+            let server = remote::configured();
             if on_server && server.is_none() {
                 eprintln!(
                     "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
@@ -699,7 +699,7 @@ fn main() {
                 );
                 return;
             }
-            let Some(server) = configured_server() else {
+            let Some(server) = remote::configured() else {
                 eprintln!(
                     "No Friday server set up. Put its address in {} and its token in the vault: fridayd secret set friday-server",
                     remote::default_file().display()
@@ -726,20 +726,6 @@ fn main() {
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
-}
-
-/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
-fn configured_server() -> Option<remote::Server> {
-    let url = std::env::var("FRIDAY_SERVER")
-        .ok()
-        .or_else(|| std::fs::read_to_string(remote::default_file()).ok())?;
-    let (host, port) = remote::parse_url(&url)?;
-    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
-        vault::Vault::new(vault::KeychainStore, vault::default_names_file())
-            .get("friday-server")
-            .ok()
-    })?;
-    Some(remote::Server { host, port, token })
 }
 
 /// Starts a queued task on this machine in the background (server side).

@@ -57,6 +57,20 @@ pub fn configured_url() -> Option<String> {
         .map(|s| s.trim().to_string())
 }
 
+/// The Friday server from `server.txt` and `vault:friday-server`, if set up.
+pub fn configured() -> Option<Server> {
+    let (host, port) = parse_url(&configured_url()?)?;
+    let token = std::env::var("FRIDAY_SERVER_TOKEN").ok().or_else(|| {
+        crate::vault::Vault::new(
+            crate::vault::KeychainStore,
+            crate::vault::default_names_file(),
+        )
+        .get("friday-server")
+        .ok()
+    })?;
+    Some(Server { host, port, token })
+}
+
 /// The SSH destination: `FRIDAY_SERVER_SSH` (e.g. `dhruv@arch-laptop`) or the
 /// server's host from its URL.
 pub fn ssh_target(url: &str) -> Result<String, String> {

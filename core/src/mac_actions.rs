@@ -388,6 +388,9 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
     if skill == "install_app" {
         return Some(crate::installer::request(args, None));
     }
+    if let Some(result) = crate::core_skills::perform(skill, args) {
+        return Some(result);
+    }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let read = |program: &str, args: &[&str]| {
         crate::models::run_with_timeout(Path::new(program), args, LIMIT)
