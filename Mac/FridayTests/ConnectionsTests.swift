@@ -41,35 +41,36 @@ final class ConnectionsHarness {
         scheduler: watchesUnread ? scheduler : nil)
     var watchesUnread = false
 
+    // Held strongly on purpose: a refresh that a click started may still run when the test ends.
     private var whatsappSystem: WhatsAppSystem {
         WhatsAppSystem(
-            isInstalled: { [unowned self] in installed },
-            read: { [unowned self] names in await read(names) },
-            readWeb: { [unowned self] in
+            isInstalled: { [self] in installed },
+            read: { [self] names in await read(names) },
+            readWeb: { [self] in
                 log.append("web")
                 return web
             },
-            isChromeInstalled: { [unowned self] in web != .noChrome },
-            openWhatsApp: { [unowned self] in log.append("open") },
-            openWhatsAppWeb: { [unowned self] in log.append("open web") },
-            askForChrome: { [unowned self] in
+            isChromeInstalled: { [self] in web != .noChrome },
+            openWhatsApp: { [self] in log.append("open") },
+            openWhatsAppWeb: { [self] in log.append("open web") },
+            askForChrome: { [self] in
                 log.append("ask chrome")
                 return chromeAnswer
             },
-            openSettings: { [unowned self] in log.append("settings \($0)") },
-            showsNames: { [unowned self] in names },
-            now: { [unowned self] in clock })
+            openSettings: { [self] in log.append("settings \($0)") },
+            showsNames: { [self] in names },
+            now: { [self] in clock })
     }
 
     lazy var calendarConnector = CalendarConnector(
         system: CalendarSystem(
-            access: { [unowned self] in access },
-            summary: { [unowned self] in summary },
-            requestAccess: { [unowned self] in
+            access: { [self] in access },
+            summary: { [self] in summary },
+            requestAccess: { [self] in
                 log.append("ask calendar")
                 access = .granted
             },
-            openSettings: { [unowned self] in log.append("settings calendars") }))
+            openSettings: { [self] in log.append("settings calendars") }))
 
     private func read(_ names: Bool) -> Result<WhatsAppDatabase.Report, WhatsAppDatabase.Failure> {
         log.append(names ? "read names" : "read")
