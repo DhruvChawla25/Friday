@@ -80,7 +80,9 @@ enum BrainRoute: Equatable, Sendable {
     /// The actions in core/src/mac_actions.rs. Core checks every argument.
     static let coreSkills: Set<String> = [
         "set_volume", "set_dark_mode", "set_wifi", "system_status", "lock_screen", "open_settings", "open_website",
-        "open_folder", "find_file", "calculate", "convert",
+        "open_folder", "find_file", "calculate", "convert", "set_brightness", "set_bluetooth", "set_focus", "note_add",
+        // Only counts: emptying it takes your own words (TrashSkill).
+        "empty_trash",
     ]
 
     /// "Tomorrow is Tuesday, 22 December 2026."

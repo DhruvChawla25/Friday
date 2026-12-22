@@ -126,6 +126,7 @@ final class Assistant {
             MediaSkill(perform: media),
             TimeSkill(),
             InstallSkill(),
+            TrashSkill(),
             OpenAppSkill(launcher: launcher),
             RunningAppsSkill(lister: lister),
             AppUsageSkill(sampler: sampler),

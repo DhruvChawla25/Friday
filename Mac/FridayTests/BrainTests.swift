@@ -50,8 +50,15 @@ struct BrainTests {
             BrainRoute(try answer("system_action", "set_dark_mode", #"{"on":true}"#))
                 == .core("set_dark_mode", ["on": .flag(true)]))
         #expect(BrainRoute(try answer("system_action", "steam_library")) == .notYet("steam library"))
-        // Emptying the Trash cannot be undone, so it is not done on the model's word.
-        #expect(BrainRoute(try answer("system_action", "empty_trash")) == .notYet("empty trash"))
+        #expect(
+            BrainRoute(try answer("system_action", "set_focus", #"{"mode":"study","minutes":25}"#))
+                == .core("set_focus", ["mode": .text("study"), "minutes": .number(25)]))
+        for skill in ["set_brightness", "set_bluetooth", "note_add"] {
+            #expect(BrainRoute(try answer("system_action", skill)) == .core(skill, [:]))
+        }
+        // Emptying the Trash cannot be undone: this one only counts, and the one that does it is no skill.
+        #expect(BrainRoute(try answer("system_action", "empty_trash")) == .core("empty_trash", [:]))
+        #expect(BrainRoute(try answer("system_action", "trash.empty")) == .notYet("trash.empty"))
         // An action without its argument is not guessed at.
         #expect(BrainRoute(try answer("system_action", "quit_app")) == .notYet("quit app"))
     }

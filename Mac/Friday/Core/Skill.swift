@@ -45,11 +45,13 @@ struct SkillRegistry: Sendable {
     }
 
     /// Nil when it led nowhere, so the usual "not recognised" reply follows.
-    private func follow(_ route: BrainRoute, _ command: Command, _ brain: Brain) async -> String? {
+    func follow(_ route: BrainRoute, _ command: Command, _ brain: Brain) async -> String? {
         switch route {
         case .command(let text):
             let known = Command(text)
-            return await skill(for: known)?.handle(known)
+            // What cannot be undone takes your own words, not the model's.
+            guard let skill = skill(for: known), !(skill is TrashSkill) else { return nil }
+            return await skill.handle(known)
         case .core(let skill, let args): return await brain.act(skill, args)
         case .say(let reply): return reply
         case .notYet(let what): return Persona.notYet(what)
