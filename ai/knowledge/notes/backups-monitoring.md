@@ -1,7 +1,7 @@
 ---
 note: backups-monitoring
 topic: Backups, monitoring and logs
-triggers: ["backup", "back up", "restore", "monitoring", "uptime", "logging", "health check", "alerting", "disk space"]
+triggers: ["backup", "back up", "restore", "monitoring", "uptime", "logging", "alerting", "disk space"]
 roadmap: Part 6, topic 342; Part 8, topics 403, 409-411; Part 17, topics 780-781
 ---
 **Decide**
