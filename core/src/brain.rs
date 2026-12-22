@@ -198,8 +198,31 @@ fn keep_private(mut intent: Intent, message: &str) -> Intent {
     intent
 }
 
-/// Puts right two slips the fine-tuned model makes, from the user's own words:
-/// "mute" heard as volume down, and "stop the music" as quitting Music.
+/// Whether these words name the server itself, not an app on it.
+fn is_the_server(name: &str) -> bool {
+    let mut words = name
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty() && !["my", "the"].contains(w))
+        .peekable();
+    words.peek().is_some()
+        && words.all(|w| ["friday", "home", "arch", "linux", "server", "laptop"].contains(&w))
+}
+
+/// "is my blog running on the server" → "blog".
+fn app_on_server(message: &str) -> Option<String> {
+    static ASKED: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let asked = ASKED.get_or_init(|| {
+        regex::Regex::new(r"\bis (?:my |the )?([\w -]+?) (?:still )?(?:up|down|running|working|live)(?: and running)? on (?:my |the )[\w ]*?(?:server|laptop)\b")
+            .expect("valid pattern")
+    });
+    let app = asked.captures(message)?[1].trim().to_string();
+    let vague = ["it", "that", "this", "everything", "anything", "what"].contains(&app.as_str());
+    (!vague && !is_the_server(&app)).then_some(app)
+}
+
+/// Puts right slips the fine-tuned model makes, from the user's own words:
+/// "mute" heard as volume down, "stop the music" as quitting Music, the server
+/// taken for an app on it, and comparing or researching as one web search.
 fn tidy(mut intent: Intent, message: &str) -> Intent {
     let message = message.to_lowercase();
     let said = |word: &str| {
@@ -228,6 +251,63 @@ fn tidy(mut intent: Intent, message: &str) -> Intent {
             intent.skill = Some("media_pause".into());
             intent.args.clear();
             intent.reply = "Pausing.".into();
+        }
+        Some("my_app")
+            if intent.args.get("action").is_none_or(|a| a == "status")
+                && intent
+                    .args
+                    .get("app")
+                    .and_then(|app| app.as_str())
+                    .is_some_and(|app| is_the_server(&app.to_lowercase()))
+                && !["start", "stop", "restart", "open"].into_iter().any(said) =>
+        {
+            intent.skill = Some("server_status".into());
+            intent.args.clear();
+            intent.reply = "Checking the server.".into();
+        }
+        Some("server_status") => {
+            if let Some(app) = app_on_server(&message) {
+                intent.skill = Some("my_app".into());
+                intent.args.clear();
+                intent.args.insert("app".into(), app.into());
+                intent.args.insert("action".into(), "status".into());
+                intent.reply = "Checking it.".into();
+            }
+        }
+        // Who is using it up, not how much is left or what is open.
+        Some("system_status" | "running_apps")
+            if ["eating", "hogging", "using", "draining", "slowing"]
+                .into_iter()
+                .any(said)
+                && ["what", "which", "who", "something"].into_iter().any(said)
+                && [
+                    "ram",
+                    "memory",
+                    "cpu",
+                    "processor",
+                    "battery",
+                    "mac",
+                    "laptop",
+                ]
+                .into_iter()
+                .any(said)
+                && !said("percent")
+                && !said("percentage") =>
+        {
+            intent.skill = Some("app_usage".into());
+            intent.args.clear();
+            intent.reply = "Checking what is using your Mac.".into();
+        }
+        // One fact is a search; comparing and researching is work for an agent.
+        Some("web_search")
+            if ["research", "compare", "comparison"].into_iter().any(said)
+                && !["search", "google"].into_iter().any(said) =>
+        {
+            intent.intent = "delegate".into();
+            intent.task_type = Some("research".into());
+            intent.skill = None;
+            intent.args.clear();
+            intent.reply = "I will have that researched.".into();
         }
         _ => {}
     }
@@ -374,6 +454,103 @@ mod tests {
         assert_eq!(skill("stop the music app"), "quit_app");
         // Missing arguments must not crash it.
         assert_eq!(answer("set_volume", "{}", "mute").0, "set_volume");
+    }
+
+    #[test]
+    fn close_skills_are_told_apart() {
+        let pick = |skill: &str, args: serde_json::Value, message: &str| {
+            let answer = serde_json::json!({"intent": "system_action", "skill": skill, "args": args, "reply": ""});
+            let got = understood(answer, message);
+            (got.skill.unwrap_or(got.intent), got.args)
+        };
+        let none = || serde_json::json!({});
+        let app = |name: &str| serde_json::json!({"app": name, "action": "status"});
+        for (skill, args, message, expected) in [
+            (
+                "my_app",
+                app("Arch server"),
+                "is the arch server online",
+                "server_status",
+            ),
+            ("my_app", app("tracker"), "is the tracker up", "my_app"),
+            (
+                "my_app",
+                serde_json::json!({"app": "server", "action": "restart"}),
+                "restart the server",
+                "my_app",
+            ),
+            (
+                "server_status",
+                none(),
+                "is the coffee site up on my server",
+                "my_app",
+            ),
+            ("server_status", none(), "is the server up", "server_status"),
+            (
+                "server_status",
+                none(),
+                "is everything running on the server",
+                "server_status",
+            ),
+            (
+                "running_apps",
+                none(),
+                "which app is using the most memory",
+                "app_usage",
+            ),
+            (
+                "system_status",
+                none(),
+                "what is draining my battery",
+                "app_usage",
+            ),
+            (
+                "system_status",
+                none(),
+                "how much memory am I using",
+                "system_status",
+            ),
+            (
+                "running_apps",
+                none(),
+                "which apps are open",
+                "running_apps",
+            ),
+            (
+                "web_search",
+                none(),
+                "research budget headphones",
+                "delegate",
+            ),
+            (
+                "web_search",
+                none(),
+                "compare the iPad and the Galaxy Tab",
+                "delegate",
+            ),
+            (
+                "web_search",
+                none(),
+                "search the web for research jobs",
+                "web_search",
+            ),
+            ("web_search", none(), "weather in Delhi", "web_search"),
+        ] {
+            assert_eq!(pick(skill, args, message).0, expected, "{message}");
+        }
+        let args = pick(
+            "server_status",
+            none(),
+            "Is my habit tracker still running on the arch laptop?",
+        )
+        .1;
+        assert_eq!(args["app"], "habit tracker");
+        assert_eq!(args["action"], "status");
+        // Research about private matters is still private.
+        let answer =
+            serde_json::json!({"intent": "system_action", "skill": "web_search", "args": {}});
+        let got = understood(answer, "research my symptoms");
+        assert_eq!(got.task_type.as_deref(), Some("private"));
     }
 
     fn understood(answer: serde_json::Value, message: &str) -> Intent {
