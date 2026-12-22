@@ -35,11 +35,11 @@ struct ConnectedSection: View {
         }
     }
 
-    private var whatsappValue: String? {
+    var whatsappValue: String? {
         connections.whatsappUnread.map(String.init)
     }
 
-    private var whatsappAction: ConnectorTile.Action? {
+    var whatsappAction: ConnectorTile.Action? {
         if connections.isWhatsAppInstalled {
             switch connections.whatsappStatus {
             case .denied: return .init(title: "Allow access") { connections.openPrivacySettings() }
@@ -55,7 +55,7 @@ struct ConnectedSection: View {
         }
     }
 
-    private var whatsappCaption: String {
+    var whatsappCaption: String {
         if let report = connections.whatsappReport {
             return Self.caption(for: report, names: connections.showsNames)
         }
@@ -82,7 +82,7 @@ struct ConnectedSection: View {
         return "\(label): " + latest.joined(separator: ", ") + more
     }
 
-    private var calendarAction: ConnectorTile.Action? {
+    var calendarAction: ConnectorTile.Action? {
         switch connections.calendarStatus {
         case .connected: nil
         case .denied: .init(title: "Allow in Settings") { openCalendarSettings() }
@@ -90,7 +90,7 @@ struct ConnectedSection: View {
         }
     }
 
-    private var calendarCaption: String {
+    var calendarCaption: String {
         guard let summary = connections.calendar else {
             return connections.calendarStatus == .denied ? "Calendar access denied" : "Today's events"
         }

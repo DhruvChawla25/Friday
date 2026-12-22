@@ -41,15 +41,19 @@ final class Connections {
     private(set) var calendarStatus: Status = .notConnected
     private(set) var calendar: CalendarSource.Summary?
 
-    private let calendarSource = CalendarSource()
+    private let whatsappSystem: WhatsAppSystem
+    private let calendarSystem: CalendarSystem
     private var timer: Timer?
     /// The heavier checks (today's calendar): every 10 minutes, on wake and on new messages.
     private var scheduler: RefreshScheduler?
     private var isReadingDatabase = false
 
-    var showsNames: Bool {
-        UserDefaults.standard.object(forKey: Self.showNamesKey) as? Bool ?? true
+    init(whatsapp: WhatsAppSystem = .live, calendar: CalendarSystem = .live()) {
+        whatsappSystem = whatsapp
+        calendarSystem = calendar
     }
+
+    var showsNames: Bool { whatsappSystem.showsNames() }
 
     /// Unread chats: from WhatsApp's database, else WhatsApp Web's title.
     var whatsappUnread: Int? {
@@ -62,9 +66,7 @@ final class Connections {
 
     var totalUnread: Int { whatsappUnread ?? 0 }
 
-    var isWhatsAppInstalled: Bool {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.whatsappBundleID) != nil
-    }
+    var isWhatsAppInstalled: Bool { whatsappSystem.isInstalled() }
 
     func start() {
         Task { await refreshWhatsApp() }
@@ -128,7 +130,7 @@ final class Connections {
     }
 
     func connectCalendar() async {
-        _ = await calendarSource.requestAccess()
+        await calendarSystem.requestAccess()
         refreshCalendar()
     }
 
@@ -139,13 +141,13 @@ final class Connections {
     func checkWhatsApp(staysInFront: Bool) async -> String {
         guard isWhatsAppInstalled else {
             let state = refreshWhatsAppWeb()
-            if staysInFront, ChromeTabs.isInstalled, state == .chromeClosed || state == .noTab {
-                ChromeTabs.openWhatsAppWeb()
+            if staysInFront, whatsappSystem.isChromeInstalled(), state == .chromeClosed || state == .noTab {
+                whatsappSystem.openWhatsAppWeb()
                 return "WhatsApp is not installed. Opened WhatsApp Web in Chrome."
             }
             return WhatsAppWebFallback.reply(for: state)
         }
-        if staysInFront { launchWhatsApp() }
+        if staysInFront { whatsappSystem.openWhatsApp() }
         let prefix = staysInFront ? "Opened WhatsApp. " : ""
         await refreshWhatsApp()
         guard let report = whatsappReport else {
@@ -172,23 +174,16 @@ final class Connections {
         return reply
     }
 
-    private func launchWhatsApp() {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.whatsappBundleID) else {
-            return
-        }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-    }
-
     private var lastWebRefresh = Date.distantPast
 
-    private func refreshWhatsApp() async {
+    func refreshWhatsApp() async {
         let unreadBefore = whatsappUnread
         defer { noteUnreadChange(from: unreadBefore) }
         guard isWhatsAppInstalled else {
             whatsappReport = nil
             // Asking Chrome is an Apple Event; every 15 s is plenty.
-            if Date.now.timeIntervalSince(lastWebRefresh) >= 15 {
-                lastWebRefresh = .now
+            if whatsappSystem.now().timeIntervalSince(lastWebRefresh) >= 15 {
+                lastWebRefresh = whatsappSystem.now()
                 refreshWhatsAppWeb()
             }
             return
@@ -197,14 +192,11 @@ final class Connections {
         guard !isReadingDatabase else { return }
         isReadingDatabase = true
         defer { isReadingDatabase = false }
-        let names = showsNames
-        let result = await Task.detached(priority: .utility) {
-            WhatsAppDatabase.read(home: AIUsageMonitor.realHome, readsNames: names)
-        }.value
+        let result = await whatsappSystem.read(showsNames)
         switch result {
         case .success(let report):
             whatsappReport = report
-            whatsappReadDate = .now
+            whatsappReadDate = whatsappSystem.now()
             whatsappStatus = .connected
         case .failure(.notFound):
             whatsappReport = nil
@@ -221,10 +213,7 @@ final class Connections {
     /// Fallback: reads the unread number from a WhatsApp Web tab title in Chrome.
     @discardableResult
     private func refreshWhatsAppWeb() -> WhatsAppWebFallback.State {
-        let access = ChromeTabs.isRunning ? ChromeTabs.access(askIfNeeded: false) : .chromeNotRunning
-        let state = WhatsAppWebFallback.state(
-            chromeInstalled: ChromeTabs.isInstalled, access: access,
-            titles: access == .granted ? ChromeTabs.titles() : nil)
+        let state = whatsappSystem.readWeb()
         whatsappWeb = state
         switch state {
         case .unread: whatsappStatus = .connected
@@ -237,12 +226,13 @@ final class Connections {
         return state
     }
 
-    private func refreshCalendar() {
-        if calendarSource.isAuthorized {
+    func refreshCalendar() {
+        let access = calendarSystem.access()
+        if access == .granted {
             calendarStatus = .connected
-            calendar = calendarSource.summary()
+            calendar = calendarSystem.summary()
         } else {
-            calendarStatus = calendarSource.isDenied ? .denied : .notConnected
+            calendarStatus = access == .denied ? .denied : .notConnected
             calendar = nil
         }
     }
