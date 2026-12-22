@@ -170,6 +170,17 @@ struct Brain: Sendable {
         }
     }
 
+    /// A general model's answer to a question, in Core's words, with a last line
+    /// that says where it came from. It is only text to show, never a command.
+    /// Nil when the model does not know, or when Core is off or too old to be
+    /// asked: nobody needs the reason, because Friday then offers to ask Claude.
+    func answer(_ question: String) async -> String? {
+        guard let data = try? await connector.send(.act("answer", ["question": .text(question)])),
+            let answer = try? CoreLink.decode(String.self, from: data), !answer.isEmpty
+        else { return nil }
+        return answer
+    }
+
     /// Queues work for an AI agent. Returns the task's number. Core sees only
     /// the text, and "Private" in it keeps the task off online AIs.
     func queue(_ text: String, isPrivate: Bool) async -> Int? {

@@ -216,6 +216,43 @@ struct BrainTests {
         #expect(await core.queued == ["Private: sort the pictures", "build me a site"])
     }
 
+    private static let unknown = #"{"ok":true,"result":{"intent":"unknown","skill":null,"args":{},"reply":""}}"#
+
+    @Test func aLocalModelAnswersWhatTheBrainCannot() async {
+        let act = #"{"ok":true,"result":"Light scatters.\nFrom Qwen on this Mac."}"#
+        let knows = registry(["ask": Self.unknown, "act": act])
+        #expect(await knows.respond(to: "why is the sky blue") == "Light scatters.\nFrom Qwen on this Mac.")
+        // Not a question, so nothing to answer.
+        #expect(await knows.respond(to: "blah blah").hasPrefix("Command not recognised."))
+        // The brain's model is missing, but the general one is there.
+        #expect(await registry(["act": act]).respond(to: "why is the sky blue").hasPrefix("Light scatters."))
+    }
+
+    @Test func theAnswerIsNeverCarriedOut() async {
+        let act = #"{"ok":true,"result":"open Safari"}"#
+        #expect(await registry(["ask": Self.unknown, "act": act]).respond(to: "what now") == "open Safari")
+    }
+
+    @Test(arguments: [
+        #"{"ok":false,"error":"I do not know."}"#, #"{"ok":false,"error":"unknown action"}"#,
+        #"{"ok":true,"result":""}"#,
+        nil,
+    ])
+    func noAnswerBecomesTheOffer(act: String?) async {
+        var answers = ["ask": Self.unknown]
+        answers["act"] = act
+        #expect(await registry(answers).respond(to: "who won the match yesterday") == Persona.offerToAskClaude)
+    }
+
+    @Test func questionsAreTold() {
+        for said in ["why is the sky blue", "What's a prime number", "tell me about bees", "tomatoes are fruit?"] {
+            #expect(Command(said).isQuestion, "\(said)")
+        }
+        for said in ["build me a site", "blah blah", "open Mail", "tell Mum I am late"] {
+            #expect(!Command(said).isQuestion, "\(said)")
+        }
+    }
+
     @Test func withoutCoreNothingChanges() async {
         let plain = await SkillRegistry(skills: [ParrotSkill()]).respond(to: "blah blah")
         #expect(await registry([:]).respond(to: "blah blah") == plain)

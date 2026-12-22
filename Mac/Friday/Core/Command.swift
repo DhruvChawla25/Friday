@@ -30,6 +30,15 @@ struct Command: Sendable, Equatable {
 
     var isEmpty: Bool { raw.isEmpty }
 
+    /// Whether these words ask something, going by how they start or end.
+    var isQuestion: Bool {
+        let openers: Set = [
+            "what", "whats", "why", "how", "who", "whos", "when", "where", "which", "whose", "is", "are", "was", "were",
+            "do", "does", "did", "can", "could", "should", "would", "will", "explain", "define", "describe",
+        ]
+        return raw.hasSuffix("?") || normalized.hasPrefix("tell me ") || openers.contains(words.first ?? "")
+    }
+
     func contains(word: String) -> Bool { words.contains(word) }
 
     /// Returns the user's original text that follows `prefix` (case-insensitive),

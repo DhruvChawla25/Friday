@@ -80,6 +80,14 @@ struct FollowUpTests {
         #expect(await heard.prompts.count == 1)
     }
 
+    @Test func yesAlsoWorksWhenTheLocalModelDidNotKnow() async {
+        // This Core refuses `answer`, as an old one does.
+        let friday = assistant(model: #"{"intent":"unknown","skill":null,"args":{},"reply":""}"#)
+        #expect(await friday.submit("Who invented the zip?") == Persona.offerToAskClaude)
+        #expect(await friday.submit("yes") == "Copied.")
+        #expect(await heard.prompts == ["Who invented the zip?"])
+    }
+
     @Test func aCommandOrALongPauseIsNotAnAnswer() async {
         var clock = Date(timeIntervalSinceReferenceDate: 0)
         let friday = assistant(now: { clock })

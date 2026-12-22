@@ -59,13 +59,18 @@ struct SkillRegistry: Sendable {
             }
             return await skill.handle(core)
         }
-        if let brain, let route = await brain.route(command.raw) {
-            if let reply = await follow(route, command, brain) { return reply }
-            if case .command = route, command.words.count >= 4 { return Persona.offerToAskClaude }
+        let suggestion = CommandSuggester.suggest(for: text, examples: skills.map(\.example))
+        if let brain {
+            let route = await brain.route(command.raw)
+            if let route, let reply = await follow(route, command, brain) { return reply }
+            var isLongGuess = false
+            if case .command? = route { isLongGuess = command.words.count >= 4 }
+            if isLongGuess || command.isQuestion {
+                if let answer = await brain.answer(command.raw) { return answer }
+                if isLongGuess || suggestion == nil { return Persona.offerToAskClaude }
+            }
         }
-        let examples = skills.map(\.example)
-        let suggestion = CommandSuggester.suggest(for: text, examples: examples)
-        return Persona.unrecognised(examples: examples, suggestion: suggestion)
+        return Persona.unrecognised(examples: skills.map(\.example), suggestion: suggestion)
     }
 
     /// Nil when it led nowhere, so the usual "not recognised" reply follows.
