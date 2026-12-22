@@ -165,7 +165,8 @@ struct Brain: Sendable {
             return try CoreLink.decode(String.self, from: try await connector.send(.act(skill, args)))
         } catch {
             guard case .refused(let why) = error else { return nil }
-            return why
+            // The app only sends actions that its own version of Core knows.
+            return why == "unknown action" ? Persona.coreIsOld : why
         }
     }
 

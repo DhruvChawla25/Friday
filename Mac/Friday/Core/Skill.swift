@@ -27,6 +27,14 @@ struct SkillRegistry: Sendable {
         skills.first { $0.canHandle(command) }
     }
 
+    /// Whether these words are clearly a command of their own, not an answer to
+    /// a question. TimeSkill takes any sentence with "today" in it, so it has to be asked.
+    func isCommand(_ command: Command) -> Bool {
+        if command.normalized == "help" { return true }
+        guard let skill = skill(for: command) else { return false }
+        return !(skill is TimeSkill) || ["what", "what's", "whats", "tell"].contains(command.words.first ?? "")
+    }
+
     func respond(to text: String) async -> String {
         let command = Command(text)
         guard !command.isEmpty else { return Persona.emptyCommand }
@@ -34,10 +42,21 @@ struct SkillRegistry: Sendable {
             return Persona.help(examples: skills.map(\.example))
         }
         if let skill = skill(for: command) {
+            if let opener = skill as? OpenAppSkill, let brain {
+                if let reply = await opener.open(command) { return reply }
+                // Not an app: "open my downloads folder", "open Bluetooth settings".
+                if case .core(let action, let args)? = await brain.route(command.raw),
+                    let reply = await brain.act(action, args)
+                {
+                    return reply
+                }
+                return opener.notFound(command)
+            }
             return await skill.handle(command)
         }
-        if let brain, let route = await brain.route(command.raw), let reply = await follow(route, command, brain) {
-            return reply
+        if let brain, let route = await brain.route(command.raw) {
+            if let reply = await follow(route, command, brain) { return reply }
+            if case .command = route, command.words.count >= 4 { return Persona.offerToAskClaude }
         }
         let examples = skills.map(\.example)
         let suggestion = CommandSuggester.suggest(for: text, examples: examples)
@@ -51,6 +70,9 @@ struct SkillRegistry: Sendable {
             let known = Command(text)
             // What cannot be undone takes your own words, not the model's.
             guard let skill = skill(for: known), !(skill is TrashSkill) else { return nil }
+            if skill is MediaSkill, !Self.soundsLikeMedia(command) { return nil }
+            // A long sentence is rarely about an app, so a wrong name there is the model's guess.
+            if let opener = skill as? OpenAppSkill, command.words.count > 6 { return await opener.open(known) }
             return await skill.handle(known)
         case .core(let skill, let args): return await brain.act(skill, args)
         case .timer(let request):
@@ -59,9 +81,19 @@ struct SkillRegistry: Sendable {
         case .agenda(let request):
             return await skills.lazy.compactMap { $0 as? AgendaSkill }.first?.perform(request, said: command.raw)
         case .say(let reply): return reply
+        case .notYet("web search"): return Persona.offerInsteadOfSearch
         case .notYet(let what): return Persona.notYet(what)
         case .queue(let isPrivate):
             return await brain.queue(command.raw, isPrivate: isPrivate).map(Persona.queued)
         }
+    }
+
+    /// The model sometimes hears "the question I asked before" as "previous song".
+    private static func soundsLikeMedia(_ command: Command) -> Bool {
+        let media: Set = [
+            "song", "songs", "track", "music", "video", "audio", "spotify", "youtube", "playlist", "album", "tune",
+            "play", "playing", "pause", "resume", "skip", "next", "previous", "listening",
+        ]
+        return command.words.count <= 4 || !media.isDisjoint(with: command.words)
     }
 }

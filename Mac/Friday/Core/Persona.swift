@@ -28,6 +28,11 @@ enum Persona {
         String(localized: "I understood, but I cannot do that yet: \(what).", comment: "A skill name, e.g. set volume")
     }
 
+    static let offerToAskClaude = String(localized: "I did not understand that. Should I ask Claude?")
+    static let offerInsteadOfSearch = String(localized: "I cannot search the web. Should I ask Claude?")
+    static let coreIsOld = String(
+        localized: "Friday Core is older than this app and does not know that yet. Run Scripts/core-agent.sh on.")
+
     static func queued(_ task: Int) -> String {
         String(localized: "That needs an AI agent. It is in the queue as task \(task), not started yet.")
     }

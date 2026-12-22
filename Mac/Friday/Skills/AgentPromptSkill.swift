@@ -55,10 +55,11 @@ struct AgentPromptSkill: Skill {
     /// and "ask Claudia to call" are left alone.
     static func parse(_ command: Command) -> Request? {
         let opening =
-            /^(?:please\s+)?(?<early>in the background,?\s+)?(?:ask|tell)\s+(?<agent>claude(?:\s+code)?|antigravity|stitch)(?=$|[\s,:?!.])[\s,:?!.]*/
+            /^(?:please\s+)?(?<early>in the background,?\s+)?(?:ask|tell)\s+(?<agent>(?:claude|claud|clot|clod|cloud)(?:\s+code)?|antigravity|stitch)(?=$|[\s,:?!.])[\s,:?!.]*/
             .ignoresCase()
         guard let start = command.raw.prefixMatch(of: opening),
-            let agent = Agent.allCases.first(where: { start.agent.lowercased().hasPrefix($0.rawValue) })
+            // Speech recognition writes Claude as "clot" or "cloud".
+            let agent = start.agent.lowercased().hasPrefix("cl") ? .claude : Agent(rawValue: start.agent.lowercased())
         else { return nil }
         var request = Request(agent: agent, prompt: "", background: start.early != nil)
         var rest = command.raw[start.range.upperBound...]

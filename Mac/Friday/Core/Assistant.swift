@@ -30,6 +30,8 @@ final class Assistant {
     private let now: @MainActor () -> Date
     private let speaker: (any ReplySpeaking)?
     private var pruneTimer: Timer?
+    /// The question Friday asked last, and when.
+    private var pending: (question: FollowUp, date: Date)?
 
     init(
         memory: MemoryStore, registry: SkillRegistry, speaker: (any ReplySpeaking)? = nil,
@@ -55,11 +57,26 @@ final class Assistant {
         guard !request.isEmpty, !isWorking else { return nil }
         isWorking = true
         defer { isWorking = false }
-        let reply = await registry.respond(to: request)
+        let reply: String
+        switch answerToQuestion(request) {
+        case .say(let line)?: reply = line
+        case .run(let command)?: reply = await registry.respond(to: command)
+        case nil:
+            reply = await registry.respond(to: request)
+            pending = FollowUp.question(after: request, reply: reply).map { ($0, now()) }
+        }
         exchanges.append(Exchange(request: request, reply: reply, date: now()))
         speaker?.speak(reply, source: source)
         pruneExpired()
         return reply
+    }
+
+    /// Reads `request` as the answer to Friday's last question, if it is one.
+    private func answerToQuestion(_ request: String) -> FollowUp.Answer? {
+        guard let (question, date) = pending else { return nil }
+        pending = nil
+        guard now().timeIntervalSince(date) < FollowUp.lifetime else { return nil }
+        return question.answer(request, earlier: exchanges.dropLast().last?.request) { registry.isCommand($0) }
     }
 
     /// Logs something Friday says by itself, such as a timer that ended.
@@ -87,6 +104,7 @@ final class Assistant {
 
     func clearLog() {
         exchanges.removeAll()
+        pending = nil
     }
 
     static func makeDefault(
