@@ -6,9 +6,10 @@
 //! mode, battery, finding files. The local model picks a skill from
 //! `ai/skills.json`; [`plan`] turns it into one fixed program with checked
 //! arguments. Nothing goes through a shell, and nothing here deletes, sends
-//! or installs.
+//! or installs: for the Trash it only says how you can empty it.
 
-use crate::units;
+use crate::mac_switches::{self, Switch};
+use crate::{limits, mac_health, notes, trash, units};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -28,7 +29,12 @@ pub enum Plan {
     Run(Run),
     /// `networksetup` needs the Wi-Fi port's name first.
     Wifi(bool),
-    /// battery, memory, disk, cpu, thermal; empty means all.
+    /// Brightness, Bluetooth or Focus: your shortcut, or System Settings.
+    Switch(Switch),
+    Note(String),
+    /// Counts what is in the Trash. Emptying it takes your own words.
+    OfferTrash,
+    /// battery, memory, disk, cpu, network, thermal; empty means all.
     Status(String),
     Find(String),
     Say(String),
@@ -67,6 +73,11 @@ pub fn plan(skill: &str, args: &Value, home: &Path) -> Option<Result<Plan, Strin
             )
         }),
         "set_wifi" => on.ok_or("On or off?".into()).map(Plan::Wifi),
+        "set_brightness" => mac_switches::brightness(&args["level"]).map(Plan::Switch),
+        "set_bluetooth" => mac_switches::bluetooth(on).map(Plan::Switch),
+        "set_focus" => mac_switches::focus(&args["mode"], &args["minutes"]).map(Plan::Switch),
+        "note_add" => notes::tidy(args["text"].as_str().unwrap_or_default()).map(Plan::Note),
+        "empty_trash" => Ok(Plan::OfferTrash),
         "system_status" => Ok(Plan::Status(text("what").unwrap_or_default())),
         "lock_screen" => Ok(run(
             "/usr/bin/pmset",
@@ -137,12 +148,21 @@ fn volume(level: &Value) -> Result<Plan, String> {
     }
 }
 
+/// The program and arguments that open a System Settings pane.
+pub fn open_pane(pane: &str) -> Option<Run> {
+    match settings(pane) {
+        Plan::Run(run) => Some(run),
+        _ => None,
+    }
+}
+
 fn settings(pane: &str) -> Plan {
     let name = pane.to_lowercase().replace([' ', '-', '_'], "");
     let id = match name.as_str() {
         "wifi" => "com.apple.wifi-settings-extension",
         "bluetooth" => "com.apple.BluetoothSettings",
         "display" | "displays" => "com.apple.Displays-Settings.extension",
+        "focus" => "com.apple.Focus-Settings.extension",
         "battery" => "com.apple.Battery-Settings.extension",
         "sound" => "com.apple.Sound-Settings.extension",
         "notifications" => "com.apple.Notifications-Settings.extension",
@@ -311,15 +331,11 @@ pub fn status(what: &str, home: &Path, read: &dyn Fn(&str, &[&str]) -> Option<St
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         lines.push(format!("Processor: load {load:.1} on {cores} cores."));
     }
-    if wants("thermal")
-        && let Some(t) = read("/usr/bin/pmset", &["-g", "therm"])
-    {
-        let cool = t.contains("No thermal warning");
-        lines.push(if cool {
-            "No heat warning.".into()
-        } else {
-            "macOS reports a heat warning.".to_string()
-        });
+    if wants("network") {
+        lines.extend(mac_health::network(read));
+    }
+    if wants("thermal") {
+        lines.extend(mac_health::heat(read));
     }
     if lines.is_empty() {
         return "I cannot read that on this Mac.".into();
@@ -379,6 +395,11 @@ pub fn perform(skill: &str, args: &Value) -> Option<Result<String, String>> {
         Err(e) => Err(e),
         Ok(Plan::Say(text)) => Ok(text),
         Ok(Plan::Run(r)) => act(r),
+        Ok(Plan::Switch(s)) => mac_switches::flip(&s, &std::env::temp_dir(), &read),
+        Ok(Plan::Note(line)) => {
+            notes::add(&notes::file(&home), &line, &notes::stamp(limits::now()))
+        }
+        Ok(Plan::OfferTrash) => trash::offer(),
         Ok(Plan::Status(what)) => Ok(status(&what, &home, &read)),
         Ok(Plan::Find(name)) => {
             let name = name.trim_start_matches('-');
@@ -510,7 +531,16 @@ mod tests {
             )
             .contains("rates")
         );
-        assert_eq!(plan("empty_trash", &json!({}), Path::new("/")), None);
+        // Whatever the model adds, this only counts.
+        assert_eq!(
+            plan(
+                "empty_trash",
+                &json!({"confirm": trash::SENTENCE}),
+                Path::new("/")
+            ),
+            Some(Ok(Plan::OfferTrash))
+        );
+        assert_eq!(plan("trash.empty", &json!({}), Path::new("/")), None);
     }
 
     #[test]

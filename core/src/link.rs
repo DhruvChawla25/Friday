@@ -178,7 +178,7 @@ pub fn serve_or_exit() -> ! {
 #[cfg(target_os = "macos")]
 mod xpc {
     use super::{answer, answer_act, answer_ask};
-    use crate::{audit, brain, language, limits, mac_actions, models, status, tasks};
+    use crate::{audit, brain, language, limits, mac_actions, models, status, tasks, trash};
     use serde_json::json;
     use std::ffi::{CStr, CString, c_char, c_void};
 
@@ -238,14 +238,18 @@ mod xpc {
     /// Does it and notes which action it was in the audit log, without the details.
     fn act(skill: &str, args: &serde_json::Value) -> Option<Result<String, String>> {
         let result = mac_actions::perform(skill, args)?;
+        note_action(skill, result.is_ok());
+        Some(result)
+    }
+
+    fn note_action(skill: &str, ok: bool) {
         let _ = audit::AuditLog::new(audit::default_dir(), Vec::new()).record(audit::Entry {
             ts: limits::now(),
             task_id: None,
             actor: "you".into(),
             action: format!("mac_{skill}"),
-            detail: if result.is_ok() { "ok" } else { "failed" }.into(),
+            detail: if ok { "ok" } else { "failed" }.into(),
         });
-        Some(result)
     }
 
     /// Called by the shim for checked callers only. Messages on one connection
@@ -257,6 +261,16 @@ mod xpc {
             return send(ctx, &reply);
         }
         if let Some(reply) = answer_act(message, &act) {
+            return send(ctx, &reply);
+        }
+        let empty_trash = |words: &str| {
+            let result = trash::confirm(words);
+            // Being asked again is an answer too, but nothing was emptied.
+            let done = result.as_deref() == Ok(trash::EMPTIED);
+            note_action("empty_trash_confirmed", done);
+            result
+        };
+        if let Some(reply) = trash::answer(message, &empty_trash) {
             return send(ctx, &reply);
         }
         let path = std::env::var_os("FRIDAY_DB")
