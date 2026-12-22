@@ -40,7 +40,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Calendar no longer asks to connect again when access is already granted.
 - Private requests never become a web search, and private tasks stay on local models.
 - WhatsApp and Calendar are now connectors behind one protocol, so a new app is one small type.
-
 - Say it naturally: "okay, can you open Safari for me please" works. Erasing still needs the exact sentence.
 - When you speak, names that are often misheard (Claude, OpenCode, Ollama, Qwen, Realme) are put right when the sentence makes them clear.
 - "open code" opens OpenCode, not Xcode. Say "open VS Code" for Visual Studio Code.

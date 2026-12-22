@@ -65,7 +65,9 @@ extension Command {
     /// keep their ending, and so do the sentences that erase something.
     var core: Command {
         var said = raw.replacing(Self.openers, "").replacing(Self.stutter, "$1")
-            .trimmingCharacters(in: CharacterSet(charactersIn: "?!.,;").union(.whitespacesAndNewlines))
+        // A prompt for an AI is passed on as you said it, question mark included.
+        if said.matches("^(?:ask|tell(?! me\\b))\\b") { return Command(said) }
+        said = said.trimmingCharacters(in: CharacterSet(charactersIn: "?!.,;").union(.whitespacesAndNewlines))
         if !said.matches(Self.keepsEnding) {
             said = said.replacing(said.matches(Self.namesDays) ? "[\\s,.!]+please$" : Self.endings, "")
         }
@@ -85,7 +87,7 @@ extension Command {
     /// not "close", so that nothing quits on a sentence that was not clear.
     private static let stutter =
         "^(what['’]?s|what|remind me|remind|remember|set|check|show|ask|play|pause)(?:[\\s,]+\\1\\b)+"
-    private static let keepsEnding = "^(?:remember|ask|tell(?! me\\b)|forget|wipe|clear)\\b|\\bfor good\\b"
+    private static let keepsEnding = "^(?:remember|forget|wipe|clear)\\b|\\bfor good\\b"
     /// Here "Friday" is a day, and "thank you" may be part of a title.
     private static let namesDays =
         "^(?:remind|add|put|book|schedule|create|set|mark|tick)\\b"
