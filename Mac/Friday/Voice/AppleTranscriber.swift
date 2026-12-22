@@ -9,6 +9,10 @@ import Speech
 ///
 /// It has no server mode at all, unlike the older `SFSpeechRecognizer`, so
 /// audio cannot leave the Mac. macOS itself stores and downloads the models.
+///
+/// It cannot be told which names to expect: `AnalysisContext.contextualStrings`
+/// is for `DictationTranscriber`, and here it is accepted but changes nothing
+/// (tried on macOS 27.3). `SpokenNames` puts the names right afterwards.
 struct AppleTranscriber: SpeechTranscribing {
     func readiness(for language: SpokenLanguage) async -> SpeechReadiness {
         guard SpeechTranscriber.isAvailable, let locale = await Self.supported(language) else { return .unsupported }

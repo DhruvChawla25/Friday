@@ -70,7 +70,8 @@ struct Conversation: Equatable {
         case (.listening, .hearing(let words)):
             caption = words
             return []
-        case (.listening, .said(let words)):
+        case (.listening, .said(let heard)):
+            let words = SpokenNames.corrected(heard)
             caption = words
             if Self.isGoodbye(words) { return [.stopListening] + speak(Self.goodbye, thenEnds: true) }
             phase = .thinking

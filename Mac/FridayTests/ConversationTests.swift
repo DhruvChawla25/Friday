@@ -195,6 +195,21 @@ struct ConversationControllerTests {
         #expect(!controller.isOpen)
     }
 
+    @Test func aMisheardNameIsPutRightBeforeItRuns() async {
+        let parts = FakeParts()
+        parts.turns = [[.partial("open clot"), .finished("open clot code")]]
+        var submitted: [String] = []
+        let controller = ConversationController(
+            listener: parts, speaker: parts, stage: parts,
+            respond: {
+                submitted.append($0)
+                return nil
+            })
+        controller.toggle()
+        await waitUntil { !submitted.isEmpty }
+        #expect(submitted == ["open Claude Code"])
+    }
+
     @Test func endingWhileACommandRunsStaysQuiet() async {
         let parts = FakeParts()
         parts.turns = [[.finished("slow")]]
