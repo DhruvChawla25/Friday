@@ -17,6 +17,7 @@ pub mod briefing;
 pub mod caddy;
 pub mod deploy;
 pub mod devices;
+pub mod doctor;
 pub mod eval;
 pub mod fallback;
 pub mod forge;

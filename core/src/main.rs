@@ -6,9 +6,9 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, eval,
-    forge, language, limits, models, pipeline, placement, planner, remote, review, router, runner,
-    server_info, spending, status, study, summary, task_cli, tasks, training, vault,
+    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, doctor,
+    eval, forge, language, limits, models, pipeline, placement, planner, remote, review, router,
+    runner, server_info, spending, status, study, summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -41,6 +41,7 @@ USAGE:
   fridayd caddy [ip]        Caddyfile for your apps, bound to the Tailscale address
   fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]
                             Copy a project to the server and start it (asks you first)
+  fridayd doctor            Check Friday's setup and say what to fix
   fridayd version
 ";
 
@@ -779,6 +780,43 @@ fn main() {
                     eprintln!("{e}");
                     std::process::exit(1);
                 }
+            }
+        }
+        Some("doctor") => {
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let (books, book_errors) = forge::load_dir(&forge::default_dir());
+            let apps_text = std::fs::read_to_string(apps::default_file()).unwrap_or_default();
+            let (app_list, app_errors) = apps::parse(&apps_text);
+            let exam_text = std::fs::read_to_string(planner::default_file()).unwrap_or_default();
+            let (exam_list, exam_errors) = planner::parse(&exam_text);
+            let facts = doctor::Facts {
+                store: Some(
+                    tasks::Store::open(&path)
+                        .and_then(|s| s.list())
+                        .map(|l| l.len())
+                        .map_err(|e| e.to_string()),
+                ),
+                playbooks: (books.len(), book_errors),
+                apps: (app_list.len(), app_errors),
+                exams: (exam_list.len(), exam_errors),
+                agents: agents::detect(&agents::Environment::from_system())
+                    .into_iter()
+                    .filter(|a| a.headless)
+                    .map(|a| a.name.to_string())
+                    .collect(),
+                ollama_up: std::net::TcpStream::connect_timeout(
+                    &([127, 0, 0, 1], brain::OLLAMA_PORT).into(),
+                    std::time::Duration::from_millis(500),
+                )
+                .is_ok(),
+                server: configured_server().map(|s| (format!("{}:{}", s.host, s.port), s.online())),
+            };
+            let checks = doctor::run(&facts);
+            print!("{}", doctor::render(&checks));
+            if checks.iter().any(|c| c.level == doctor::Level::Fail) {
+                std::process::exit(1);
             }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
