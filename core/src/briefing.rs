@@ -77,6 +77,7 @@ pub fn build(tasks: &[Task], limits: &[LimitLine<'_>], exams: &[Exam], now: i64)
             .collect();
         out.push_str(&format!("Limits: {}\n", parts.join(" · ")));
     }
+    out.push_str(&crate::habits::offers_text(tasks, now));
     out
 }
 
@@ -128,6 +129,18 @@ mod tests {
              Waiting for you: 1 (fridayd approvals)\n  task 4 install ffmpeg\n\
              Study: revise Physics (exam tomorrow)\n\
              Limits: Ollama unlimited\n"
+        );
+    }
+
+    #[test]
+    fn briefing_offers_shortcuts() {
+        let now = planner::parse_date("2026-12-15").unwrap() * 86_400 + 8 * 3600;
+        let tasks: Vec<Task> = (1..=3)
+            .map(|i| task(i, State::Done, now - i * 86_400, "check my limits"))
+            .collect();
+        assert!(
+            build(&tasks, &[], &[], now)
+                .contains("Shortcut idea: You asked \"check my limits\" 3 times")
         );
     }
 

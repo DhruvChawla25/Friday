@@ -75,6 +75,15 @@ fn shortcut_name(key: &str) -> String {
     key.split(' ').take(4).collect::<Vec<_>>().join("-")
 }
 
+/// Up to two shortcut offers, one per line, for the summary and briefing.
+pub fn offers_text(tasks: &[Task], now: i64) -> String {
+    find(tasks, now)
+        .iter()
+        .take(2)
+        .map(|h| format!("Shortcut idea: {}\n", offer(h)))
+        .collect()
+}
+
 /// The offer shown to you (in the daily summary or the app).
 pub fn offer(h: &Habit) -> String {
     format!(
@@ -136,6 +145,23 @@ mod tests {
             offer(&habits[0]),
             "You asked \"fix failing tests!\" 3 times this month. Save it as the shortcut \"fix-failing-tests\"?"
         );
+    }
+
+    #[test]
+    fn offers_text_shows_at_most_two() {
+        let mut tasks = Vec::new();
+        for (n, req) in ["check limits", "fix failing tests", "deploy site"]
+            .iter()
+            .enumerate()
+        {
+            for i in 0..3 {
+                tasks.push(task((n * 10 + i) as i64, req, NOW - i as i64));
+            }
+        }
+        let text = offers_text(&tasks, NOW);
+        assert_eq!(text.lines().count(), 2);
+        assert!(text.starts_with("Shortcut idea: You asked"));
+        assert_eq!(offers_text(&[], NOW), "");
     }
 
     #[test]
