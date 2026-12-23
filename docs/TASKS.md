@@ -172,6 +172,12 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T68** Haryanvi training examples · `area: ai`, `size: S`
   → `fridayd export-training` also writes each phrase with a Haryanvi reply (system prompt + "Reply language: Haryanvi"), so the fine-tuned model learns both reply styles. **Done when** the Haryanvi rows are tested.
 
+## Wed 23 Dec: extras
+- [x] **T69** `fridayd doctor` · `area: core`, `size: S`
+  → One command that checks Friday's setup and says what to fix: task store, playbooks, apps.txt, exams.txt, AIs found, Ollama, the Friday server. **Done when** the checks and their text are tested.
+- [ ] **T70** Habits in the summary · `area: core`, `size: S`
+  → The daily summary and the morning briefing offer to save repeated requests as shortcuts (T48). **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
