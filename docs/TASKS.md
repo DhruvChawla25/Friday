@@ -175,7 +175,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Wed 23 Dec: extras
 - [x] **T69** `fridayd doctor` · `area: core`, `size: S`
   → One command that checks Friday's setup and says what to fix: task store, playbooks, apps.txt, exams.txt, AIs found, Ollama, the Friday server. **Done when** the checks and their text are tested.
-- [ ] **T70** Habits in the summary · `area: core`, `size: S`
+- [x] **T70** Habits in the summary · `area: core`, `size: S`
   → The daily summary and the morning briefing offer to save repeated requests as shortcuts (T48). **Done when** tested.
 
 ---

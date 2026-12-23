@@ -77,6 +77,7 @@ pub fn build(tasks: &[Task], limits: &[LimitLine<'_>], since: i64, now: i64) -> 
     if tasks.iter().filter(recent).count() == 0 && waiting.is_empty() {
         out.push_str("A quiet day: no tasks.\n");
     }
+    out.push_str(&crate::habits::offers_text(tasks, now));
     out
 }
 
@@ -147,6 +148,21 @@ mod tests {
              Done:\n  task 1: request 1\n\
              Limits: Claude Code 34% 5h · Ollama unlimited\n"
         );
+    }
+
+    #[test]
+    fn repeated_requests_become_a_shortcut_offer() {
+        let tasks: Vec<Task> = (1..=3)
+            .map(|i| {
+                let mut t = task(i, State::Done, NOW - i * 60, None);
+                t.request = "Please fix the failing tests".into();
+                t
+            })
+            .collect();
+        let text = build(&tasks, &[], NOW - DAY, NOW);
+        assert!(text.ends_with(
+            "Shortcut idea: You asked \"Please fix the failing tests\" 3 times this month. Save it as the shortcut \"fix-failing-tests\"?\n"
+        ), "{text}");
     }
 
     #[test]
