@@ -214,7 +214,7 @@ mod tests {
                 _ => n[2] += 1,
             }
         }
-        assert_eq!(n.iter().sum::<usize>(), 100);
+        assert_eq!(n.iter().sum::<usize>(), phrases.lines().count());
         assert!(n[0] >= 65 && n[1] >= 3 && n[2] >= 3, "{n:?}");
     }
 
@@ -280,7 +280,7 @@ mod tests {
         let c = export(&phrases, "SYS", Some(&history), &[], &out).unwrap();
         assert_eq!(
             c.train + c.valid + c.test,
-            200,
+            2 * phrases.lines().count(),
             "English + Haryanvi per phrase"
         );
         assert_eq!(c.unlabelled, 1);

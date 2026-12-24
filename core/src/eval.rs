@@ -137,10 +137,10 @@ mod tests {
     }
 
     #[test]
-    fn repo_set_has_100_valid_phrases_in_three_languages() {
+    fn repo_set_has_120_valid_phrases_in_four_languages() {
         let phrases = load(&default_path()).unwrap();
-        assert_eq!(phrases.len(), 100);
-        for lang in ["en", "hi", "hinglish"] {
+        assert_eq!(phrases.len(), 120);
+        for lang in ["en", "hi", "hinglish", "haryanvi"] {
             assert!(phrases.iter().any(|p| p.lang == lang), "{lang}");
         }
         for p in &phrases {
@@ -186,10 +186,10 @@ mod tests {
         // A fake brain that always says "unknown": only the "unknown" phrases pass.
         let score = run(&phrases, |_| Ok::<_, String>(intent("unknown", None, None)));
         let expected = phrases.iter().filter(|p| p.intent == "unknown").count();
-        assert_eq!((score.passed, score.total), (expected, 100));
+        assert_eq!((score.passed, score.total), (expected, phrases.len()));
         assert_eq!(score.failures.len(), 10);
         let report = score.report("fake");
-        assert!(report.starts_with(&format!("Model fake: {expected}/100 passed")));
+        assert!(report.starts_with(&format!("Model fake: {expected}/{} passed", phrases.len())));
         assert!(report.contains("hinglish"));
         // Errors count as failures.
         let errors = run(&phrases[..3], |_| Err::<Intent, _>("down"));
