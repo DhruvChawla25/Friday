@@ -178,6 +178,12 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T70** Habits in the summary · `area: core`, `size: S`
   → The daily summary and the morning briefing offer to save repeated requests as shortcuts (T48). **Done when** tested.
 
+## Thu 24 Dec: extras
+- [x] **T71** Haryanvi phrases in the eval · `area: ai`, `size: S`
+  → Add 20 phrases written in Haryanvi (`lang: haryanvi`) to `ai/eval/phrases.jsonl`, so the brain is scored on understanding Haryanvi too, not only replying in it. **Done when** the set loads and every language is present.
+- [ ] **T72** `fridayd task retry <id>` · `area: core`, `size: S`
+  → Re-run a failed or cancelled task as a new task with the same request (the old one stays for the record). **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

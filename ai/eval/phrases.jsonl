@@ -98,3 +98,23 @@
 {"text": "ऐप का लॉगिन बग ठीक करो", "lang": "hi", "intent": "delegate", "task_type": "coding"}
 {"text": "सबसे अच्छे फोन पर रिसर्च करो", "lang": "hi", "intent": "delegate", "task_type": "research"}
 {"text": "रिवर्स प्रॉक्सी क्या है", "lang": "hi", "intent": "answer", "task_type": "quick_question"}
+{"text": "whatsapp khol de bhai", "lang": "haryanvi", "intent": "system_action", "skill": "open_app", "args": {"app": "WhatsApp"}}
+{"text": "spotify chala de re", "lang": "haryanvi", "intent": "system_action", "skill": "open_app", "args": {"app": "Spotify"}}
+{"text": "chrome band kar de", "lang": "haryanvi", "intent": "system_action", "skill": "quit_app", "args": {"app": "Chrome"}, "needs_approval": true}
+{"text": "ke time hoya se", "lang": "haryanvi", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "kitne baj gye", "lang": "haryanvi", "intent": "system_action", "skill": "time", "args": {}}
+{"text": "aaj ke taareek se", "lang": "haryanvi", "intent": "system_action", "skill": "date", "args": {"day_offset": 0}}
+{"text": "kaal ke taareek hogi", "lang": "haryanvi", "intent": "system_action", "skill": "date", "args": {"day_offset": 1}}
+{"text": "yaad rakhiye mera paper 19 ne khatam se", "lang": "haryanvi", "intent": "system_action", "skill": "memory_add", "args": {"fact": "mera paper 19 ne khatam se"}}
+{"text": "tanne mere baare mein ke yaad se", "lang": "haryanvi", "intent": "system_action", "skill": "memory_list", "args": {}}
+{"text": "claude ki limit kitni bachri se", "lang": "haryanvi", "intent": "system_action", "skill": "usage", "args": {"agent": "claude-code"}}
+{"text": "padhai mode chalu kar de", "lang": "haryanvi", "intent": "system_action", "skill": "study_mode", "args": {"on": true}}
+{"text": "study mode band kar de bhai", "lang": "haryanvi", "intent": "system_action", "skill": "study_mode", "args": {"on": false}}
+{"text": "mere dhabe ki website bana de", "lang": "haryanvi", "intent": "delegate", "task_type": "website"}
+{"text": "app mein login aala bug theek kar de", "lang": "haryanvi", "intent": "delegate", "task_type": "coding"}
+{"text": "ek script likh de jo photuaan ne date te naam de de", "lang": "haryanvi", "intent": "delegate", "task_type": "coding"}
+{"text": "sabte badhiya laptop dhoondh ke bata 1 lakh tak", "lang": "haryanvi", "intent": "delegate", "task_type": "research"}
+{"text": "mere bank aale kaagaj dekh ke subscription dhoondh", "lang": "haryanvi", "intent": "delegate", "task_type": "private", "agent_hint": "ollama"}
+{"text": "reverse proxy ke hove se", "lang": "haryanvi", "intent": "answer", "task_type": "quick_question"}
+{"text": "site ne vercel pe chadha de", "lang": "haryanvi", "intent": "delegate", "task_type": "website", "needs_approval": true}
+{"text": "bhai roti bana de", "lang": "haryanvi", "intent": "unknown"}
