@@ -25,7 +25,7 @@ Limits per agent → task queue (SQLite) → headless runs → router → Prompt
 Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, headless arguments, strengths, cost) and a test.
 
 - `fridayd status [--json]`: every AI with installed, headless, limit used and cost.
-- `fridayd task add|list|show|cancel`: the task store (`FRIDAY_DB` overrides its path).
+- `fridayd task add|list|show|cancel|retry`: the task store (`FRIDAY_DB` overrides its path).
 - `fridayd run "<request>"`: picks the best AI, runs it with fallback, prints its output live.
 - `fridayd secret set|list|delete`: secrets in the system keychain; prompts refer to them as `vault:<name>`.
 - `fridayd forge "<request>"`: the full brief Prompt Forge builds from `ai/playbooks/`.

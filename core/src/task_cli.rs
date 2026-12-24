@@ -5,13 +5,14 @@
 //! `fridayd task add | list | show | cancel`: the command line over the task
 //! store. Returns the text to print so it can be tested without a terminal.
 
-use crate::tasks::{Error, Store, Task};
+use crate::tasks::{Error, State, Store, Task};
 
 pub const USAGE: &str = "USAGE:
   fridayd task add \"<request>\"
   fridayd task list [--json]
   fridayd task show <id> [--json]
   fridayd task cancel <id>
+  fridayd task retry <id>
 ";
 
 /// Runs one `task` subcommand. `args` excludes `task` itself and `--json`.
@@ -63,6 +64,21 @@ pub fn run(store: &Store, args: &[String], json: bool, now: i64) -> Result<Strin
         Some("cancel") => {
             let task = store.cancel(id()?, now).map_err(err)?;
             Ok(format!("Cancelled task {}.\n", task.id))
+        }
+        Some("retry") => {
+            let old = store.get(id()?).map_err(err)?;
+            if !matches!(old.state, State::Failed | State::Cancelled) {
+                return Err(format!(
+                    "task {} is {}; only failed or cancelled tasks can be retried",
+                    old.id,
+                    old.state.as_str()
+                ));
+            }
+            let task = store.add(&old.request, now).map_err(err)?;
+            Ok(format!(
+                "Task {} queued again as task {} (task {} stays for the record).\n",
+                old.id, task.id, old.id
+            ))
         }
         _ => Err(USAGE.into()),
     }
@@ -124,6 +140,32 @@ mod tests {
             run(&store, &args(&["cancel", "1"]), false, 4)
                 .unwrap_err()
                 .contains("cannot go from cancelled")
+        );
+    }
+
+    #[test]
+    fn retry_requeues_failed_or_cancelled_tasks_only() {
+        let store = Store::in_memory().unwrap();
+        run(&store, &args(&["add", "build", "the", "site"]), false, 1).unwrap();
+        assert!(
+            run(&store, &args(&["retry", "1"]), false, 2)
+                .unwrap_err()
+                .contains("only failed or cancelled")
+        );
+        run(&store, &args(&["cancel", "1"]), false, 3).unwrap();
+        assert_eq!(
+            run(&store, &args(&["retry", "1"]), false, 4).unwrap(),
+            "Task 1 queued again as task 2 (task 1 stays for the record).\n"
+        );
+        let new = store.get(2).unwrap();
+        assert_eq!(
+            (new.state, new.request.as_str()),
+            (State::Queued, "build the site")
+        );
+        assert_eq!(store.get(1).unwrap().state, State::Cancelled);
+        assert_eq!(
+            run(&store, &args(&["retry", "9"]), false, 5).unwrap_err(),
+            "no task 9"
         );
     }
 
