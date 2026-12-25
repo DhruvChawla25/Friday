@@ -184,6 +184,12 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T72** `fridayd task retry <id>` · `area: core`, `size: S`
   → Re-run a failed or cancelled task as a new task with the same request (the old one stays for the record). **Done when** tested.
 
+## Fri 25 Dec: extras
+- [x] **T73** `fridayd audit` · `area: core`, `area: privacy`, `size: S`
+  → Read the audit log: the last actions, or only one task's (`--task 7`), or the last N days (`--days 3`). **Done when** filtering and the text are tested.
+- [ ] **T74** Shortcuts · `area: core`, `size: S`
+  → `fridayd shortcut add <name> "<request>"`, `fridayd shortcut list|remove`, and `fridayd do <name>` runs it. Completes the habits offer (T48, T70). **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

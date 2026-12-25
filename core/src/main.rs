@@ -42,6 +42,7 @@ USAGE:
   fridayd deploy <name> <folder> --url http://host:port [--upstream 127.0.0.1:port] [--server host]
                             Copy a project to the server and start it (asks you first)
   fridayd doctor            Check Friday's setup and say what to fix
+  fridayd audit [--task N] [--days N]  What Friday did, from the audit log
   fridayd version
 ";
 
@@ -819,6 +820,25 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        Some("audit") => match friday_core::audit::parse_args(&args[1..]) {
+            Ok(f) => {
+                let log =
+                    friday_core::audit::AuditLog::new(friday_core::audit::default_dir(), vec![]);
+                let entries = log.read_all();
+                print!(
+                    "{}",
+                    friday_core::audit::render(&friday_core::audit::filter(
+                        &entries,
+                        f,
+                        limits::now()
+                    ))
+                );
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        },
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
