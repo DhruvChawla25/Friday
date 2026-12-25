@@ -103,6 +103,80 @@ impl AuditLog {
     }
 }
 
+/// Which entries `fridayd audit` shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Filter {
+    pub task_id: Option<i64>,
+    /// Only the last N days.
+    pub days: Option<i64>,
+    /// At most this many, newest kept (default 20).
+    pub limit: Option<usize>,
+}
+
+/// Applies the filter; keeps time order, newest last.
+pub fn filter(entries: &[Entry], f: Filter, now: i64) -> Vec<&Entry> {
+    let since = f.days.map(|d| now - d * 86_400);
+    let picked: Vec<&Entry> = entries
+        .iter()
+        .filter(|e| f.task_id.is_none_or(|id| e.task_id == Some(id)))
+        .filter(|e| since.is_none_or(|s| e.ts >= s))
+        .collect();
+    let limit = f.limit.unwrap_or(20);
+    picked[picked.len().saturating_sub(limit)..].to_vec()
+}
+
+/// One line per entry: `2026-12-11 14:03  task 7  claude-code  agent_ran  finished`.
+pub fn render(entries: &[&Entry]) -> String {
+    if entries.is_empty() {
+        return "Nothing in the audit log for that.\n".into();
+    }
+    entries
+        .iter()
+        .map(|e| {
+            let secs = e.ts.rem_euclid(86_400);
+            let task = e
+                .task_id
+                .map(|t| format!("task {t}"))
+                .unwrap_or_else(|| "-".into());
+            format!(
+                "{} {:02}:{:02}  {:<8} {:<12} {:<14} {}\n",
+                date(e.ts),
+                secs / 3600,
+                (secs % 3600) / 60,
+                task,
+                e.actor,
+                e.action,
+                e.detail.replace('\n', " ")
+            )
+        })
+        .collect()
+}
+
+/// `fridayd audit [--task N] [--days N] [--limit N]`.
+pub fn parse_args(args: &[String]) -> Result<Filter, String> {
+    let mut f = Filter::default();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut value = |name: &str| -> Result<i64, String> {
+            it.next()
+                .and_then(|v| v.parse().ok())
+                .filter(|v: &i64| *v > 0)
+                .ok_or(format!("{name} needs a positive number"))
+        };
+        match a.as_str() {
+            "--task" => f.task_id = Some(value("--task")?),
+            "--days" => f.days = Some(value("--days")?),
+            "--limit" => f.limit = Some(value("--limit")? as usize),
+            other => {
+                return Err(format!(
+                    "unknown option {other}. USAGE: fridayd audit [--task N] [--days N] [--limit N]"
+                ));
+            }
+        }
+    }
+    Ok(f)
+}
+
 fn read_file(path: &Path) -> Vec<Entry> {
     std::fs::read_to_string(path)
         .unwrap_or_default()
@@ -172,6 +246,42 @@ mod tests {
         assert_eq!(all[0].detail, "export TOKEN=[secret]");
         assert_eq!(all[1].actor, "claude-code");
         let _ = std::fs::remove_dir_all(&log.dir);
+    }
+
+    #[test]
+    fn filtering_and_text() {
+        let mk = |ts, task, action: &str| Entry {
+            ts,
+            task_id: task,
+            actor: "friday".into(),
+            action: action.into(),
+            detail: "multi\nline".into(),
+        };
+        let all = vec![
+            mk(T - 3 * DAY, Some(1), "task_added"),
+            mk(T - DAY + 3600 * 14 + 60 * 3, Some(7), "routed"),
+            mk(T + 60, None, "deploy"),
+            mk(T + 120, Some(7), "done"),
+        ];
+        let f = |args: &[&str]| {
+            parse_args(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>()).unwrap()
+        };
+        let picked = filter(&all, f(&["--task", "7"]), T + 200);
+        assert_eq!(
+            picked.iter().map(|e| e.action.as_str()).collect::<Vec<_>>(),
+            vec!["routed", "done"]
+        );
+        assert_eq!(filter(&all, f(&["--days", "2"]), T + 200).len(), 3);
+        let last = filter(&all, f(&["--limit", "1"]), T + 200);
+        assert_eq!(last[0].action, "done");
+        assert_eq!(
+            render(&filter(&all, f(&["--task", "7", "--limit", "1"]), T + 200)),
+            "2026-12-11 00:02  task 7   friday       done           multi line\n"
+        );
+        assert_eq!(render(&[]), "Nothing in the audit log for that.\n");
+        assert!(parse_args(&["--task".into()]).is_err());
+        assert!(parse_args(&["--days".into(), "-1".into()]).is_err());
+        assert!(parse_args(&["--oops".into()]).is_err());
     }
 
     #[test]
