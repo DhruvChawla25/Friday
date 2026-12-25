@@ -8,7 +8,8 @@
 use friday_core::{
     agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, doctor,
     eval, forge, language, limits, models, pipeline, placement, planner, remote, review, router,
-    runner, server_info, spending, status, study, summary, task_cli, tasks, training, vault,
+    runner, server_info, shortcuts, spending, status, study, summary, task_cli, tasks, training,
+    vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -43,6 +44,8 @@ USAGE:
                             Copy a project to the server and start it (asks you first)
   fridayd doctor            Check Friday's setup and say what to fix
   fridayd audit [--task N] [--days N]  What Friday did, from the audit log
+  fridayd shortcut ...      add | list | remove short names for requests you repeat
+  fridayd do <name>         Run a shortcut
   fridayd version
 ";
 
@@ -839,6 +842,34 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("shortcut") => match shortcuts::run_cli(&shortcuts::default_file(), &args[1..]) {
+            Ok(text) => print!("{text}"),
+            Err(e) => {
+                eprintln!("{}", e.trim_end());
+                std::process::exit(1);
+            }
+        },
+        Some("do") => {
+            let name = args.get(1).map(String::as_str).unwrap_or("");
+            let Some(request) = shortcuts::get(&shortcuts::default_file(), name) else {
+                eprintln!("No shortcut called \"{name}\". See: fridayd shortcut list");
+                std::process::exit(1);
+            };
+            println!("{name}: {request}");
+            let status = std::env::current_exe().and_then(|exe| {
+                std::process::Command::new(exe)
+                    .arg("run")
+                    .arg(&request)
+                    .status()
+            });
+            match status {
+                Ok(s) => std::process::exit(s.code().unwrap_or(1)),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }

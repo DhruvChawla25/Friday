@@ -187,7 +187,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Fri 25 Dec: extras
 - [x] **T73** `fridayd audit` · `area: core`, `area: privacy`, `size: S`
   → Read the audit log: the last actions, or only one task's (`--task 7`), or the last N days (`--days 3`). **Done when** filtering and the text are tested.
-- [ ] **T74** Shortcuts · `area: core`, `size: S`
+- [x] **T74** Shortcuts · `area: core`, `size: S`
   → `fridayd shortcut add <name> "<request>"`, `fridayd shortcut list|remove`, and `fridayd do <name>` runs it. Completes the habits offer (T48, T70). **Done when** tested.
 
 ---

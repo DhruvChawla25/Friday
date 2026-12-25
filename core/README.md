@@ -37,6 +37,7 @@ Add one `AgentSpec` to `CATALOG` in `src/agents.rs` (binary name, app name, head
 - `fridayd serve [port]`: the local API on 127.0.0.1 (token in `api-token`).
 - `fridayd language [english|haryanvi]`: the language Friday replies in (it understands English, Hindi and Hinglish either way).
 - `fridayd plan`, `fridayd briefing`, `fridayd budget`: study plan, morning briefing, monthly spending guard.
+- `fridayd shortcut add|list|remove`, `fridayd do <name>`, `fridayd audit`, `fridayd doctor`: shortcuts, the audit log, a setup check.
 - `fridayd review [repo] [--ask]`: quick checks on changes not on main; `--ask` has a free or local AI review them.
 - Server: `server/setup-arch.sh` sets up the Arch laptop (see `docs/SERVER_SETUP.md`).
 - `fridayd server status`, `fridayd run --on server "<request>"`, `fridayd app "<request>"`: use the Friday server and your apps.

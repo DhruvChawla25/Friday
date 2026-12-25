@@ -39,6 +39,7 @@ pub mod router;
 pub mod runner;
 pub mod second_opinion;
 pub mod server_info;
+pub mod shortcuts;
 pub mod spending;
 pub mod status;
 pub mod study;
