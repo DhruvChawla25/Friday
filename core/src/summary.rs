@@ -70,7 +70,7 @@ pub fn build(tasks: &[Task], limits: &[LimitLine<'_>], since: i64, now: i64) -> 
     if !limits.is_empty() {
         let parts: Vec<String> = limits
             .iter()
-            .map(|l| format!("{} {}", l.name, crate::status::limit_text(l.limit)))
+            .map(|l| format!("{} {}", l.name, crate::status::limit_text_at(l.limit, now)))
             .collect();
         out.push_str(&format!("Limits: {}\n", parts.join(" · ")));
     }
