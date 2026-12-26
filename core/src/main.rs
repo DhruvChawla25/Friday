@@ -6,10 +6,10 @@
 //! on this machine; later it becomes the background daemon.
 
 use friday_core::{
-    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, deploy, doctor,
-    eval, forge, language, limits, models, pipeline, placement, planner, remote, review, router,
-    runner, server_info, shortcuts, spending, status, study, summary, task_cli, tasks, training,
-    vault,
+    agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, completions,
+    deploy, doctor, eval, forge, language, limits, models, pipeline, placement, planner, remote,
+    review, router, runner, server_info, shortcuts, spending, status, study, summary, task_cli,
+    tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -46,6 +46,7 @@ USAGE:
   fridayd audit [--task N] [--days N]  What Friday did, from the audit log
   fridayd shortcut ...      add | list | remove short names for requests you repeat
   fridayd do <name>         Run a shortcut
+  fridayd completions bash|zsh  Tab completion script
   fridayd version
 ";
 
@@ -870,6 +871,14 @@ fn main() {
                 }
             }
         }
+        Some("completions") => match args.get(1).map(String::as_str) {
+            Some("bash") => print!("{}", completions::bash()),
+            Some("zsh") => print!("{}", completions::zsh()),
+            _ => {
+                eprintln!("USAGE: fridayd completions bash|zsh");
+                std::process::exit(1);
+            }
+        },
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }

@@ -15,6 +15,7 @@ pub mod autopilot;
 pub mod brain;
 pub mod briefing;
 pub mod caddy;
+pub mod completions;
 pub mod deploy;
 pub mod devices;
 pub mod doctor;

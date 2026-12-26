@@ -193,7 +193,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Sat 26 Dec: extras
 - [x] **T75** Reset times in `fridayd status` · `area: core`, `size: S`
   → Show when each limit resets ("34% 5h, resets in 2h 10m"), so you know when Claude is free again. **Done when** the text is tested.
-- [ ] **T76** Shell completions · `area: core`, `size: S`
+- [x] **T76** Shell completions · `area: core`, `size: S`
   → `fridayd completions bash|zsh` prints a completion script for every command. **Done when** both scripts are tested to list the commands.
 
 ---
