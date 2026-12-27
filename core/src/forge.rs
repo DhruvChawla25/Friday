@@ -416,6 +416,11 @@ mod tests {
             ("research the best laptops and compare them", "research"),
             ("deploy my site to vercel", "deploy"),
             ("put it online on my arch laptop over tailscale", "deploy"),
+            (
+                "make flashcards and practice questions for thermodynamics",
+                "study",
+            ),
+            ("revise operating systems chapter 3 for my exam", "study"),
         ];
         for (request, id) in cases {
             assert_eq!(

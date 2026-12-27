@@ -199,7 +199,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Sun 27 Dec: extras
 - [x] **T77** Log tail in `fridayd task show` · `area: core`, `size: S`
   → Show the last 15 readable lines of the task's output (Claude Code JSON shown as text), so you see what happened without opening `task.log`. **Done when** tested.
-- [ ] **T78** Study playbook · `area: ai`, `size: S`
+- [x] **T78** Study playbook · `area: ai`, `size: S`
   → `ai/playbooks/study.md`: notes, flashcards and practice questions for a chapter or topic, at your exam's level, with sources. **Done when** routing and filling are tested.
 
 ---
