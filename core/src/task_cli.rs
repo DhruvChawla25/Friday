@@ -59,7 +59,16 @@ pub fn run(store: &Store, args: &[String], json: bool, now: i64) -> Result<Strin
         }
         Some("show") => {
             let task = store.get(id()?).map_err(err)?;
-            Ok(if json { to_json(&task) } else { detail(&task) })
+            Ok(if json {
+                to_json(&task)
+            } else {
+                let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+                let mut text = detail(&task);
+                if let Some(home) = home {
+                    text.push_str(&log_section(&crate::runner::task_dir(&home, task.id)));
+                }
+                text
+            })
         }
         Some("cancel") => {
             let task = store.cancel(id()?, now).map_err(err)?;
@@ -95,6 +104,34 @@ fn detail(t: &Task) -> String {
         t.updated,
         t.result.as_deref().unwrap_or("-"),
     )
+}
+
+/// The last `n` readable lines of a task's output: Friday's own runner lines
+/// and Claude Code's raw JSON are left out; assistant text is kept.
+pub fn log_tail(log: &str, n: usize) -> Vec<String> {
+    let lines: Vec<String> = log
+        .lines()
+        .filter_map(crate::output::live_text)
+        .map(|l| l.trim_end().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    lines[lines.len().saturating_sub(n)..].to_vec()
+}
+
+/// "  output (last lines):" plus the tail, or nothing when there is no log.
+fn log_section(task_dir: &std::path::Path) -> String {
+    let Ok(log) = std::fs::read_to_string(task_dir.join(crate::runner::LOG_FILE)) else {
+        return String::new();
+    };
+    let tail = log_tail(&crate::redact::redact(&log, &[]), 15);
+    if tail.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("  output (last lines):\n");
+    for l in tail {
+        out.push_str(&format!("    {}\n", short(&l, 120)));
+    }
+    out
 }
 
 fn short(text: &str, max: usize) -> String {
@@ -167,6 +204,37 @@ mod tests {
             run(&store, &args(&["retry", "9"]), false, 5).unwrap_err(),
             "no task 9"
         );
+    }
+
+    #[test]
+    fn log_tail_keeps_only_readable_lines() {
+        let log = "== friday: starting /bin/claude (5 args)\n\
+            {\"type\":\"system\",\"subtype\":\"init\"}\n\
+            {\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Built it.\"}]}}\n\
+            plain line 1\n\n\
+            == friday: exited with exit status: 0\n";
+        assert_eq!(log_tail(log, 15), vec!["Built it.", "plain line 1"]);
+        assert_eq!(log_tail(log, 1), vec!["plain line 1"]);
+        let many: String = (0..40).map(|i| format!("line {i}\n")).collect();
+        let tail = log_tail(&many, 15);
+        assert_eq!((tail.len(), tail[0].as_str()), (15, "line 25"));
+    }
+
+    #[test]
+    fn log_section_reads_the_task_folder_and_masks_secrets() {
+        let dir = std::env::temp_dir().join(format!("friday-tail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(log_section(&dir), "");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(crate::runner::LOG_FILE),
+            "done\ntoken ghp_0123456789abcdefABCDEF0123456789abcd\n",
+        )
+        .unwrap();
+        let text = log_section(&dir);
+        assert!(text.starts_with("  output (last lines):\n    done\n"));
+        assert!(text.contains("[secret]") && !text.contains("ghp_0123"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

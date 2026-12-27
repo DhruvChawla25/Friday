@@ -196,6 +196,12 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T76** Shell completions · `area: core`, `size: S`
   → `fridayd completions bash|zsh` prints a completion script for every command. **Done when** both scripts are tested to list the commands.
 
+## Sun 27 Dec: extras
+- [x] **T77** Log tail in `fridayd task show` · `area: core`, `size: S`
+  → Show the last 15 readable lines of the task's output (Claude Code JSON shown as text), so you see what happened without opening `task.log`. **Done when** tested.
+- [ ] **T78** Study playbook · `area: ai`, `size: S`
+  → `ai/playbooks/study.md`: notes, flashcards and practice questions for a chapter or topic, at your exam's level, with sources. **Done when** routing and filling are tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)
