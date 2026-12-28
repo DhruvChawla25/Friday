@@ -9,7 +9,7 @@ use crate::tasks::{Error, State, Store, Task};
 
 pub const USAGE: &str = "USAGE:
   fridayd task add \"<request>\"
-  fridayd task list [--json]
+  fridayd task list [--state <state>] [--limit N] [--json]
   fridayd task show <id> [--json]
   fridayd task cancel <id>
   fridayd task retry <id>
@@ -35,12 +35,47 @@ pub fn run(store: &Store, args: &[String], json: bool, now: i64) -> Result<Strin
             })
         }
         Some("list") => {
-            let tasks = store.list().map_err(err)?;
+            let mut state = None;
+            let mut limit = None;
+            let mut it = args[1..].iter();
+            while let Some(a) = it.next() {
+                match a.as_str() {
+                    "--state" => {
+                        let v = it.next().map(String::as_str).unwrap_or("");
+                        state = Some(State::parse(v).ok_or_else(|| {
+                            let all: Vec<&str> = State::ALL.iter().map(|s| s.as_str()).collect();
+                            format!("unknown state \"{v}\"; use one of: {}", all.join(", "))
+                        })?);
+                    }
+                    "--limit" => {
+                        limit = Some(
+                            it.next()
+                                .and_then(|v| v.parse::<usize>().ok())
+                                .filter(|n| *n > 0)
+                                .ok_or("--limit needs a positive number")?,
+                        );
+                    }
+                    other => return Err(format!("unknown option {other}\n{USAGE}")),
+                }
+            }
+            let mut tasks: Vec<Task> = store
+                .list()
+                .map_err(err)?
+                .into_iter()
+                .filter(|t| state.is_none_or(|s| t.state == s))
+                .collect();
+            if let Some(n) = limit {
+                tasks.truncate(n);
+            }
             if json {
                 return Ok(to_json(&tasks));
             }
             if tasks.is_empty() {
-                return Ok("No tasks yet. Add one with: fridayd task add \"<request>\"\n".into());
+                return Ok(if state.is_some() {
+                    "No tasks match that filter.\n".into()
+                } else {
+                    "No tasks yet. Add one with: fridayd task add \"<request>\"\n".into()
+                });
             }
             let mut out = format!(
                 "{:<5} {:<16} {:<12} {}\n",
@@ -235,6 +270,38 @@ mod tests {
         assert!(text.starts_with("  output (last lines):\n    done\n"));
         assert!(text.contains("[secret]") && !text.contains("ghp_0123"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn list_filters_by_state_and_limit() {
+        let store = Store::in_memory().unwrap();
+        for r in ["one", "two", "three"] {
+            run(&store, &args(&["add", r]), false, 1).unwrap();
+        }
+        run(&store, &args(&["cancel", "2"]), false, 2).unwrap();
+        let cancelled = run(&store, &args(&["list", "--state", "cancelled"]), false, 3).unwrap();
+        assert_eq!(cancelled.lines().count(), 2, "{cancelled}");
+        assert!(cancelled.contains("two") && !cancelled.contains("three"));
+        let newest = run(&store, &args(&["list", "--limit", "1"]), false, 3).unwrap();
+        assert!(newest.contains("three") && !newest.contains("one"));
+        let queued = run(&store, &args(&["list", "--state", "queued"]), true, 3).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&queued)
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+        let none = run(&store, &args(&["list", "--state", "failed"]), false, 3).unwrap();
+        assert_eq!(none, "No tasks match that filter.\n");
+        assert!(
+            run(&store, &args(&["list", "--state", "bogus"]), false, 3)
+                .unwrap_err()
+                .contains("use one of")
+        );
+        assert!(run(&store, &args(&["list", "--limit", "0"]), false, 3).is_err());
+        assert!(run(&store, &args(&["list", "--wat"]), false, 3).is_err());
     }
 
     #[test]
