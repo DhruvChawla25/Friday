@@ -205,7 +205,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Mon 28 Dec: extras
 - [x] **T79** Focus timer · `area: core`, `size: S`
   → `fridayd focus 25`: study mode for 25 minutes, then it switches itself off; `fridayd focus` shows the time left (design §11.9). **Done when** tested.
-- [ ] **T80** Filter the task list · `area: core`, `size: S`
+- [x] **T80** Filter the task list · `area: core`, `size: S`
   → `fridayd task list --state failed` (or any state) and `--limit N`. **Done when** tested.
 
 ---
