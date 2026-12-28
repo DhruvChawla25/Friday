@@ -47,6 +47,7 @@ USAGE:
   fridayd shortcut ...      add | list | remove short names for requests you repeat
   fridayd do <name>         Run a shortcut
   fridayd completions bash|zsh  Tab completion script
+  fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
   fridayd version
 ";
 
@@ -879,6 +880,15 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Some("focus") => {
+            match study::run_focus_cli(&study::default_flag(), &args[1..], limits::now()) {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
     }
