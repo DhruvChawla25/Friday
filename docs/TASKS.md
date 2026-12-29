@@ -211,7 +211,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Tue 29 Dec: extras
 - [x] **T81** `fridayd paths` · `area: core`, `size: S`
   → Lists where every Friday file lives (task store, task folders, audit log, vault names, settings files, playbooks) and whether it exists, so you can find, back up or delete them. **Done when** tested.
-- [ ] **T82** Writing playbook · `area: ai`, `size: S`
+- [x] **T82** Writing playbook · `area: ai`, `size: S`
   → `ai/playbooks/writing.md`: emails, applications, cover letters and messages in your voice: short, clear, correct; drafts only, never sent. **Done when** routing and filling are tested.
 
 ---
