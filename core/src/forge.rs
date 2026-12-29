@@ -421,6 +421,11 @@ mod tests {
                 "study",
             ),
             ("revise operating systems chapter 3 for my exam", "study"),
+            (
+                "write an email to my professor asking for an extension",
+                "writing",
+            ),
+            ("draft a cover letter for a rust internship", "writing"),
         ];
         for (request, id) in cases {
             assert_eq!(
