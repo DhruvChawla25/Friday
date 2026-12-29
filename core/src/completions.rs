@@ -27,6 +27,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("forge", &[]),
     ("language", &["english", "haryanvi"]),
     ("models", &["--json"]),
+    ("paths", &[]),
     ("plan", &[]),
     ("reject", &[]),
     ("review", &["--ask"]),
