@@ -7,9 +7,9 @@
 
 use friday_core::{
     agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, completions,
-    deploy, doctor, eval, forge, language, limits, models, pipeline, placement, planner, remote,
-    review, router, runner, server_info, shortcuts, spending, status, study, summary, task_cli,
-    tasks, training, vault,
+    deploy, doctor, eval, forge, language, limits, models, paths, pipeline, placement, planner,
+    remote, review, router, runner, server_info, shortcuts, spending, status, study, summary,
+    task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -48,6 +48,7 @@ USAGE:
   fridayd do <name>         Run a shortcut
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
+  fridayd paths             Where every Friday file lives
   fridayd version
 ";
 
@@ -888,6 +889,12 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        Some("paths") => {
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_default();
+            print!("{}", paths::render(&paths::all(&home)));
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
