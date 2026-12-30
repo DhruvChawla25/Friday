@@ -217,7 +217,7 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Wed 30 Dec: extras
 - [x] **T83** `fridayd run` sends the Prompt Forge brief · `area: core`, `area: ai`, `size: S`
   → When a playbook matches the request, the agent gets the full brief (T19) instead of the one-line request, and the plan line names the playbook. **Done when** tested with a fake agent.
-- [ ] **T84** Cost in `fridayd task show` · `area: core`, `size: S`
+- [x] **T84** Cost in `fridayd task show` · `area: core`, `size: S`
   → Show what a task cost, from the spending ledger (T47), when the AI reported a cost. **Done when** tested.
 
 ---

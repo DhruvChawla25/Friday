@@ -82,6 +82,15 @@ impl<'a> Ledger<'a> {
         )?)
     }
 
+    /// Total recorded for one task (all its attempts).
+    pub fn task_total(&self, task_id: i64) -> Result<f64, Error> {
+        Ok(self.store.conn().query_row(
+            "SELECT COALESCE(SUM(usd), 0) FROM spend WHERE task_id = ?1",
+            [task_id],
+            |r| r.get(0),
+        )?)
+    }
+
     pub fn check(&self, budget: Option<f64>, now: i64) -> Result<Check, Error> {
         let Some(budget) = budget.filter(|b| *b > 0.0) else {
             return Ok(Check::NoBudget);
@@ -181,6 +190,8 @@ mod tests {
             .record(Some(4), "opencode", Some(f64::NAN), DEC_12)
             .unwrap();
         assert_eq!(ledger.month_total(DEC_12).unwrap(), 3.0);
+        assert_eq!(ledger.task_total(1).unwrap(), 3.0);
+        assert_eq!(ledger.task_total(2).unwrap(), 0.0);
         assert!(matches!(
             ledger.check(Some(10.0), DEC_12).unwrap(),
             Check::Ok { .. }
