@@ -223,6 +223,7 @@ fn main() {
                             )
                             .values(),
                             audit_dir: Some(friday_core::audit::default_dir()),
+                            playbooks: forge::load_dir(&forge::default_dir()).0,
                         },
                         limits::now,
                         &mut |line| println!("{line}"),
@@ -554,6 +555,8 @@ fn main() {
                                 )
                                 .values(),
                                 audit_dir: Some(friday_core::audit::default_dir()),
+                                // A review request is sent as written, never reshaped by a playbook.
+                                playbooks: vec![],
                             },
                             limits::now,
                             &mut |line| println!("{line}"),
@@ -952,6 +955,7 @@ fn start_on_this_machine(db: std::path::PathBuf, id: i64) -> Result<(), String> 
                         )
                         .values(),
                         audit_dir: Some(friday_core::audit::default_dir()),
+                        playbooks: forge::load_dir(&forge::default_dir()).0,
                     },
                     limits::now,
                     &mut |_| {},
