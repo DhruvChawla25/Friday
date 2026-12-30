@@ -94,6 +94,9 @@ pub struct RunConfig {
     pub secrets: Vec<String>,
     /// Where the audit log goes; `None` turns it off (tests).
     pub audit_dir: Option<PathBuf>,
+    /// Prompt Forge playbooks; when one matches, the agent gets its brief.
+    /// Empty: the request is sent as it is.
+    pub playbooks: Vec<crate::forge::Playbook>,
 }
 
 /// Runs a request end to end. `print` receives every line to show the user,
@@ -172,11 +175,16 @@ pub fn run_existing(
         .transition(task.id, State::Planning, None, now())
         .map_err(|e| e.to_string())?;
     let ranked = router::route(request, candidates);
+    // Prompt Forge (T19): a matching playbook turns the one-line request
+    // into a full brief for the agent.
+    let brief = crate::forge::find(&config.playbooks, request_text)
+        .map(|book| crate::forge::forge(book, request_text));
+    let prompt = brief.as_ref().map_or(request_text, |b| b.prompt.as_str());
     let attempts: Vec<Attempt> = ranked
         .iter()
         .filter_map(|choice| {
             let c = candidates.iter().find(|c| c.agent.id == choice.agent_id)?;
-            let spec = RunSpec::for_agent(&c.agent, request_text, None, PathBuf::new())?;
+            let spec = RunSpec::for_agent(&c.agent, prompt, None, PathBuf::new())?;
             Some(Attempt {
                 agent_id: choice.agent_id.to_string(),
                 spec,
@@ -202,7 +210,13 @@ pub fn run_existing(
             state: State::Failed,
         });
     };
-    let plan = format!("Task {}: using {}", task.id, first.reason);
+    let plan = match &brief {
+        Some(b) => format!(
+            "Task {}: using {} · playbook: {}",
+            task.id, first.reason, b.playbook
+        ),
+        None => format!("Task {}: using {}", task.id, first.reason),
+    };
     print(&plan);
     note("friday", "routed", &first.reason);
     store
@@ -407,6 +421,7 @@ mod tests {
                     timeout: Duration::from_secs(20),
                     secrets: vec!["hunter2-secret".to_string()],
                     audit_dir: Some(root.join("audit")),
+                    playbooks: vec![],
                 },
                 || 100,
                 &mut |l| lines.push(l.to_string()),
@@ -443,6 +458,52 @@ mod tests {
             let audit = crate::audit::AuditLog::new(root.join("audit"), vec![]).read_all();
             let actions: Vec<&str> = audit.iter().map(|e| e.action.as_str()).collect();
             assert_eq!(actions, vec!["task_added", "routed", "agent_ran", "done"]);
+            let _ = std::fs::remove_dir_all(&root);
+        }
+
+        #[test]
+        fn a_matching_playbook_sends_the_full_brief() {
+            let root = temp("forge");
+            let store = Store::in_memory().unwrap();
+            let book = crate::forge::parse(
+                "---\nplaybook: site\ntriggers: [website]\nfields:\n  kind: What → a business\n---\n## 2. Brief\nBuild a website for {{kind}}. Done means: it builds.\n",
+            )
+            .unwrap();
+            let agent = fake(
+                &root,
+                "opencode",
+                r#"printf '%s\n' "$2" > prompt.txt; echo ok"#,
+                Limit::Unknown,
+            );
+            let mut lines = Vec::new();
+            run(
+                &store,
+                "build a website for a bakery",
+                &[agent],
+                &RunConfig {
+                    tasks_root: root.join("home"),
+                    timeout: Duration::from_secs(20),
+                    secrets: vec![],
+                    audit_dir: None,
+                    playbooks: vec![book],
+                },
+                || 100,
+                &mut |l| lines.push(l.to_string()),
+            )
+            .unwrap();
+            assert!(lines[0].ends_with("· playbook: site"), "{lines:?}");
+            let sent =
+                std::fs::read_to_string(root.join("home/Friday/tasks/1/prompt.txt")).unwrap();
+            assert!(
+                sent.starts_with("Request: build a website for a bakery"),
+                "{sent}"
+            );
+            assert!(sent.contains("Build a website for bakery. Done means: it builds."));
+            assert_eq!(
+                store.get(1).unwrap().request,
+                "build a website for a bakery",
+                "the task keeps your words"
+            );
             let _ = std::fs::remove_dir_all(&root);
         }
 
