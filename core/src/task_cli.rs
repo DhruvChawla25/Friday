@@ -99,6 +99,7 @@ pub fn run(store: &Store, args: &[String], json: bool, now: i64) -> Result<Strin
             } else {
                 let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
                 let mut text = detail(&task);
+                text.push_str(&cost_line(store, task.id));
                 if let Some(home) = home {
                     text.push_str(&log_section(&crate::runner::task_dir(&home, task.id)));
                 }
@@ -139,6 +140,14 @@ fn detail(t: &Task) -> String {
         t.updated,
         t.result.as_deref().unwrap_or("-"),
     )
+}
+
+/// "  cost:    $0.09" when the AI reported a cost for this task.
+fn cost_line(store: &Store, id: i64) -> String {
+    match crate::spending::Ledger::new(store).and_then(|l| l.task_total(id)) {
+        Ok(usd) if usd > 0.0 => format!("  cost:    ${usd:.2}\n"),
+        _ => String::new(),
+    }
 }
 
 /// The last `n` readable lines of a task's output: Friday's own runner lines
@@ -302,6 +311,27 @@ mod tests {
         );
         assert!(run(&store, &args(&["list", "--limit", "0"]), false, 3).is_err());
         assert!(run(&store, &args(&["list", "--wat"]), false, 3).is_err());
+    }
+
+    #[test]
+    fn show_includes_the_cost_when_known() {
+        let store = Store::in_memory().unwrap();
+        run(&store, &args(&["add", "x"]), false, 1).unwrap();
+        run(&store, &args(&["add", "y"]), false, 1).unwrap();
+        crate::spending::Ledger::new(&store)
+            .unwrap()
+            .record(Some(1), "claude-code", Some(0.0904), 2)
+            .unwrap();
+        assert!(
+            run(&store, &args(&["show", "1"]), false, 3)
+                .unwrap()
+                .contains("  cost:    $0.09\n")
+        );
+        assert!(
+            !run(&store, &args(&["show", "2"]), false, 3)
+                .unwrap()
+                .contains("cost:")
+        );
     }
 
     #[test]
