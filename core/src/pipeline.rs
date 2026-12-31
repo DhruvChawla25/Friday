@@ -218,6 +218,17 @@ pub fn run_existing(
         None => format!("Task {}: using {}", task.id, first.reason),
     };
     print(&plan);
+    if let Some(b) = brief.as_ref().filter(|b| !b.missing.is_empty()) {
+        let used: Vec<String> = b
+            .missing
+            .iter()
+            .map(|f| format!("{} = {}", f.name, f.default))
+            .collect();
+        print(&format!(
+            "Defaults (not in your request; cancel and ask again to change them): {}",
+            used.join(" · ")
+        ));
+    }
     note("friday", "routed", &first.reason);
     store
         .set_agent(task.id, first.agent_id, now())
@@ -466,7 +477,7 @@ mod tests {
             let root = temp("forge");
             let store = Store::in_memory().unwrap();
             let book = crate::forge::parse(
-                "---\nplaybook: site\ntriggers: [website]\nfields:\n  kind: What → a business\n---\n## 2. Brief\nBuild a website for {{kind}}. Done means: it builds.\n",
+                "---\nplaybook: site\ntriggers: [website]\nfields:\n  kind: What → a business\n  pages: Pages → Home, Contact\n---\n## 2. Brief\nBuild a website for {{kind}} with {{pages}}. Done means: it builds.\n",
             )
             .unwrap();
             let agent = fake(
@@ -498,7 +509,15 @@ mod tests {
                 sent.starts_with("Request: build a website for a bakery"),
                 "{sent}"
             );
-            assert!(sent.contains("Build a website for bakery. Done means: it builds."));
+            assert!(
+                sent.contains(
+                    "Build a website for bakery with Home, Contact. Done means: it builds."
+                )
+            );
+            assert_eq!(
+                lines[1],
+                "Defaults (not in your request; cancel and ask again to change them): pages = Home, Contact"
+            );
             assert_eq!(
                 store.get(1).unwrap().request,
                 "build a website for a bakery",
