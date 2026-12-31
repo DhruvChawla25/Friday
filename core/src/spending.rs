@@ -82,6 +82,15 @@ impl<'a> Ledger<'a> {
         )?)
     }
 
+    /// Total recorded since `ts` (Unix seconds).
+    pub fn total_since(&self, ts: i64) -> Result<f64, Error> {
+        Ok(self.store.conn().query_row(
+            "SELECT COALESCE(SUM(usd), 0) FROM spend WHERE ts >= ?1",
+            [ts],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Total recorded for one task (all its attempts).
     pub fn task_total(&self, task_id: i64) -> Result<f64, Error> {
         Ok(self.store.conn().query_row(

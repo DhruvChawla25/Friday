@@ -43,6 +43,7 @@ pub mod second_opinion;
 pub mod server_info;
 pub mod shortcuts;
 pub mod spending;
+pub mod stats;
 pub mod status;
 pub mod study;
 pub mod summary;

@@ -220,6 +220,12 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T84** Cost in `fridayd task show` · `area: core`, `size: S`
   → Show what a task cost, from the spending ledger (T47), when the AI reported a cost. **Done when** tested.
 
+## Thu 31 Dec: extras
+- [x] **T85** `fridayd stats` · `area: core`, `size: S`
+  → Totals for a period (default: this month; `--year` for the year): tasks done and failed, per AI, success rate, and money spent. **Done when** the numbers and text are tested.
+- [ ] **T86** Say which defaults the brief used · `area: core`, `area: ai`, `size: S`
+  → When `fridayd run` sends a playbook brief, it also prints the defaults it filled in ("Defaults: pages = Home, Menu…"), so you can stop and correct them. **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

@@ -8,8 +8,8 @@
 use friday_core::{
     agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, completions,
     deploy, doctor, eval, forge, language, limits, models, paths, pipeline, placement, planner,
-    remote, review, router, runner, server_info, shortcuts, spending, status, study, summary,
-    task_cli, tasks, training, vault,
+    remote, review, router, runner, server_info, shortcuts, spending, stats, status, study,
+    summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -49,6 +49,7 @@ USAGE:
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
   fridayd paths             Where every Friday file lives
+  fridayd stats [--year]    Tasks done and failed, per AI, and money spent
   fridayd version
 ";
 
@@ -898,6 +899,30 @@ fn main() {
                 .map(std::path::PathBuf::from)
                 .unwrap_or_default();
             print!("{}", paths::render(&paths::all(&home)));
+        }
+        Some("stats") => {
+            let (period, label) = if args.iter().any(|a| a == "--year") {
+                (stats::Period::Year, "this year")
+            } else {
+                (stats::Period::Month, "this month")
+            };
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let now = limits::now();
+            let since = stats::period_start(period, now);
+            let result = tasks::Store::open(&path).and_then(|store| {
+                let list = store.list()?;
+                let spent = spending::Ledger::new(&store)?.total_since(since)?;
+                Ok(stats::render(&stats::compute(&list, spent, since), label))
+            });
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
