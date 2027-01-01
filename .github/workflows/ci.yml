@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths: ["Mac/**", ".github/workflows/ci.yml"]
+  # Every pull request: main requires this check, so it has to run even when
+  # only core/ or docs/ changed.
   pull_request:
-    paths: ["Mac/**", ".github/workflows/ci.yml"]
 
 # Read-only token: a workflow run (including one from a fork) cannot push,
 # change settings or comment.
