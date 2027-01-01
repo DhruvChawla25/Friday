@@ -237,6 +237,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → How much space each Friday file and folder takes, biggest first, with a total. **Done when** tested.
 - [x] **T91** Shortcut names on Tab · `area: core`, `size: S`
   → `fridayd do <Tab>` completes your own shortcuts in bash and zsh. **Done when** the bash script is tested.
+- [x] **T92** Slides playbook · `area: ai`, `size: S`
+  → `ai/playbooks/slides.md`: a presentation with one idea per slide, speaker notes that fit the time, sources, and likely questions. **Done when** routing and filling are tested.
 
 ---
 
