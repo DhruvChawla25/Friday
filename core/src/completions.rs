@@ -60,6 +60,7 @@ pub fn bash() -> String {
          \x20   else\n\
          \x20       case \"${{COMP_WORDS[1]}}\" in\n\
          {cases}\
+         \x20       do) words=\"$(fridayd shortcut names 2>/dev/null)\" ;;\n\
          \x20       *) words=\"\" ;;\n\
          \x20       esac\n\
          \x20   fi\n\
@@ -84,6 +85,7 @@ pub fn zsh() -> String {
          else\n\
          \x20 case \"$words[2]\" in\n\
          {cases}\
+         \x20   do) compadd -- ${{(f)\"$(fridayd shortcut names 2>/dev/null)\"}} ;;\n\
          \x20 esac\n\
          fi\n",
         top.join(" ")
@@ -133,6 +135,12 @@ mod tests {
             "source {f}; COMP_WORDS=(fridayd task re); COMP_CWORD=2; _fridayd; echo \"${{COMPREPLY[@]}}\""
         ));
         assert_eq!(sub, "retry");
+        // `fridayd do <Tab>` asks fridayd for your shortcuts.
+        let names = check(&format!(
+            "source {f}; fridayd() {{ printf 'fix-tests\\nfix-lint\\nlimits\\n'; }}; \
+             COMP_WORDS=(fridayd do fix); COMP_CWORD=2; _fridayd; echo \"${{COMPREPLY[@]}}\""
+        ));
+        assert_eq!(names, "fix-tests fix-lint");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

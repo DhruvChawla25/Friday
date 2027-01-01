@@ -235,6 +235,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → The same totals since Monday. **Done when** the week start is tested, also across the new year.
 - [x] **T90** `fridayd paths --size` · `area: core`, `size: S`
   → How much space each Friday file and folder takes, biggest first, with a total. **Done when** tested.
+- [x] **T91** Shortcut names on Tab · `area: core`, `size: S`
+  → `fridayd do <Tab>` completes your own shortcuts in bash and zsh. **Done when** the bash script is tested.
 
 ---
 

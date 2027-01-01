@@ -79,6 +79,8 @@ pub fn run_cli(file: &Path, args: &[String]) -> Result<String, String> {
             save(file, &all)?;
             Ok(format!("Saved. Run it with: fridayd do {name}\n"))
         }
+        // One name per line and nothing else, for tab completion.
+        Some("names") => Ok(load(file).iter().map(|(n, _)| format!("{n}\n")).collect()),
         Some("list") | None => {
             let all = load(file);
             if all.is_empty() {
@@ -174,9 +176,11 @@ mod tests {
             .join(format!("friday-shortcut-rename-{}", std::process::id()))
             .join("shortcuts.txt");
         let _ = std::fs::remove_file(&file);
+        assert_eq!(run_cli(&file, &args(&["names"])).unwrap(), "");
         run_cli(&file, &args(&["add", "a", "first"])).unwrap();
         run_cli(&file, &args(&["add", "b", "second"])).unwrap();
         run_cli(&file, &args(&["rename", "a", "c"])).unwrap();
+        assert_eq!(run_cli(&file, &args(&["names"])).unwrap(), "c\nb\n");
         let pair = |n: &str, r: &str| (n.to_string(), r.to_string());
         assert_eq!(load(&file), vec![pair("c", "first"), pair("b", "second")]);
         for bad in [
