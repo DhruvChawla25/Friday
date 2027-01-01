@@ -226,6 +226,10 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T86** Say which defaults the brief used · `area: core`, `area: ai`, `size: S`
   → When `fridayd run` sends a playbook brief, it also prints the defaults it filled in ("Defaults: pages = Home, Menu…"), so you can stop and correct them. **Done when** tested.
 
+## Fri 1 Jan: extras
+- [x] **T87** `fridayd plan --today` · `area: core`, `size: S`
+  → Just today's line of the study plan ("Revise Physics (exam tomorrow)"), for a quick look or a widget later. **Done when** tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

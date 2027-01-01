@@ -31,7 +31,7 @@ USAGE:
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
   fridayd budget [set <$>]  Monthly budget for paid AI use
-  fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd plan [file] [--today]  Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
@@ -454,11 +454,13 @@ fn main() {
             }
         }
         Some("plan") => {
-            let file = args
-                .get(1)
+            let today = args.iter().any(|a| a == "--today");
+            let file = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(planner::default_file);
-            match planner::run_cli(&file, limits::now()) {
+            match planner::run_cli_with(&file, limits::now(), today) {
                 Ok(text) => print!("{text}"),
                 Err(e) => {
                     eprintln!("{e}");
