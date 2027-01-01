@@ -70,9 +70,13 @@ pub fn render(s: &Stats, label: &str) -> String {
     if finished + s.cancelled == 0 {
         return format!("No finished tasks {label}.\n");
     }
-    let rate = (100 * s.done).checked_div(finished).unwrap_or(0);
+    // Only cancelled tasks: there is no success rate, and 0% would look like failures.
+    let rate = (100 * s.done)
+        .checked_div(finished)
+        .map(|r| format!(" ({r}% succeeded)"))
+        .unwrap_or_default();
     let mut out = format!(
-        "Friday {label}: {} done, {} failed, {} cancelled ({rate}% succeeded)\n",
+        "Friday {label}: {} done, {} failed, {} cancelled{rate}\n",
         s.done, s.failed, s.cancelled
     );
     for (agent, (d, f)) in &s.per_agent {
@@ -146,6 +150,11 @@ mod tests {
              \x20 gemini-cli     0 done, 1 failed\n\
              \x20 ollama         1 done, 0 failed\n\
              \x20 Spent: $1.23\n"
+        );
+        let cancelled = [task(1, State::Cancelled, None, 2_000)];
+        assert_eq!(
+            render(&compute(&cancelled, 0.0, since), "this week"),
+            "Friday this week: 0 done, 0 failed, 1 cancelled\n  Spent: $0.00\n"
         );
         assert_eq!(
             render(&compute(&[], 0.0, since), "this year"),
