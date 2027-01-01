@@ -233,6 +233,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → `fridayd shortcut rename <name> <new name>` keeps the request and its place in the list. **Done when** tested.
 - [x] **T89** `fridayd stats --week` · `area: core`, `size: S`
   → The same totals since Monday. **Done when** the week start is tested, also across the new year.
+- [x] **T90** `fridayd paths --size` · `area: core`, `size: S`
+  → How much space each Friday file and folder takes, biggest first, with a total. **Done when** tested.
 
 ---
 

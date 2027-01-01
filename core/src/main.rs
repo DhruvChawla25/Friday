@@ -48,7 +48,7 @@ USAGE:
   fridayd do <name>         Run a shortcut
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
-  fridayd paths             Where every Friday file lives
+  fridayd paths [--size]    Where every Friday file lives, or how much space it takes
   fridayd stats [--week|--year]  Tasks done and failed, per AI, and money spent
   fridayd version
 ";
@@ -900,7 +900,12 @@ fn main() {
             let home = std::env::var_os("HOME")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_default();
-            print!("{}", paths::render(&paths::all(&home)));
+            let items = paths::all(&home);
+            if args.iter().any(|a| a == "--size") {
+                print!("{}", paths::render_sizes(&items));
+            } else {
+                print!("{}", paths::render(&items));
+            }
         }
         Some("stats") => {
             let (period, label) = if args.iter().any(|a| a == "--year") {
