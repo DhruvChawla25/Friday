@@ -229,6 +229,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 ## Fri 1 Jan: extras
 - [x] **T87** `fridayd plan --today` · `area: core`, `size: S`
   → Just today's line of the study plan ("Revise Physics (exam tomorrow)"), for a quick look or a widget later. **Done when** tested.
+- [x] **T88** Rename a shortcut · `area: core`, `size: S`
+  → `fridayd shortcut rename <name> <new name>` keeps the request and its place in the list. **Done when** tested.
 
 ---
 

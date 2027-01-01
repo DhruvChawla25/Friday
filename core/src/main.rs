@@ -44,7 +44,7 @@ USAGE:
                             Copy a project to the server and start it (asks you first)
   fridayd doctor            Check Friday's setup and say what to fix
   fridayd audit [--task N] [--days N]  What Friday did, from the audit log
-  fridayd shortcut ...      add | list | remove short names for requests you repeat
+  fridayd shortcut ...      add | list | rename | remove short names for requests you repeat
   fridayd do <name>         Run a shortcut
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)

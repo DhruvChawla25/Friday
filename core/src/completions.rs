@@ -35,7 +35,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("secret", &["set", "list", "delete"]),
     ("serve", &["--tailnet"]),
     ("server", &["connect", "status"]),
-    ("shortcut", &["add", "list", "remove"]),
+    ("shortcut", &["add", "list", "rename", "remove"]),
     ("stats", &["--year"]),
     ("status", &["--json"]),
     ("study", &["on", "off", "status"]),
