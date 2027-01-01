@@ -94,14 +94,14 @@ pub fn run_cli(file: &Path, args: &[String]) -> Result<String, String> {
             let (old, new) = (args.get(1).ok_or(usage)?, args.get(2).ok_or(usage)?);
             check_name(new)?;
             let mut all = load(file);
+            let at = all
+                .iter()
+                .position(|(n, _)| n == old)
+                .ok_or_else(|| format!("no shortcut called \"{old}\""))?;
             if all.iter().any(|(n, _)| n == new) {
                 return Err(format!("\"{new}\" already exists; remove it first"));
             }
-            let entry = all
-                .iter_mut()
-                .find(|(n, _)| n == old)
-                .ok_or_else(|| format!("no shortcut called \"{old}\""))?;
-            entry.0 = new.clone();
+            all[at].0 = new.clone();
             save(file, &all)?;
             Ok(format!("Renamed. Run it with: fridayd do {new}\n"))
         }
@@ -191,6 +191,8 @@ mod tests {
             assert!(run_cli(&file, &args(&bad)).is_err(), "{bad:?}");
         }
         assert!(run_cli(&file, &args(&["rename", "c"])).is_err());
+        let missing = run_cli(&file, &args(&["rename", "a", "b"])).unwrap_err();
+        assert_eq!(missing, "no shortcut called \"a\"", "even when b is taken");
         assert_eq!(load(&file).len(), 2, "a refused rename changes nothing");
     }
 }
