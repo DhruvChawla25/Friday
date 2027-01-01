@@ -156,12 +156,24 @@ pub fn render(days: &[(i64, Vec<Plan>)]) -> String {
 
 /// `fridayd plan [file]`.
 pub fn run_cli(file: &Path, now: i64) -> Result<String, String> {
+    run_cli_with(file, now, false)
+}
+
+/// `fridayd plan [file] [--today]`: the whole plan, or only today's line.
+pub fn run_cli_with(file: &Path, now: i64, today_only: bool) -> Result<String, String> {
     let text = std::fs::read_to_string(file).unwrap_or_default();
     let (exams, errors) = parse(&text);
     if !errors.is_empty() {
         return Err(format!("{}:\n{}", file.display(), errors.join("\n")));
     }
-    Ok(render(&plan(&exams, now.div_euclid(86_400))))
+    let days = plan(&exams, now.div_euclid(86_400));
+    if today_only {
+        return Ok(match days.first() {
+            Some(day) => render(std::slice::from_ref(day)),
+            None => "No upcoming exams.\n".into(),
+        });
+    }
+    Ok(render(&days))
 }
 
 #[cfg(test)]
@@ -217,6 +229,25 @@ mod tests {
              2026-12-18 Fri  Revise Maths (exam tomorrow)\n\
              2026-12-19 Sat  EXAM: Maths\n"
         );
+    }
+
+    #[test]
+    fn today_only() {
+        let dir = std::env::temp_dir().join(format!("friday-plan-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("exams.txt");
+        std::fs::write(&file, "2026-12-16 Physics\n2026-12-19 Maths\n").unwrap();
+        let now = parse_date("2026-12-15").unwrap() * 86_400 + 3600;
+        assert_eq!(
+            run_cli_with(&file, now, true).unwrap(),
+            "2026-12-15 Tue  Revise Physics (exam tomorrow)\n"
+        );
+        assert_eq!(run_cli_with(&file, now, false).unwrap().lines().count(), 5);
+        assert_eq!(
+            run_cli_with(&file, now + 30 * 86_400, true).unwrap(),
+            "No upcoming exams.\n"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -186,7 +186,7 @@ mod tests {
         // Each fake agent edits the same file name in its own checkout.
         std::fs::write(
             &agent,
-            "#!/bin/sh\nsleep 0.5\necho \"$1\" > notes.txt\ngit add notes.txt\n\
+            "#!/bin/sh\nsleep 1\necho \"$1\" > notes.txt\ngit add notes.txt\n\
              git -c user.name=T -c user.email=t@example.com commit -q -m \"task $1\"\n",
         )
         .unwrap();
@@ -195,8 +195,9 @@ mod tests {
         let load = Load::default();
         let start = Instant::now();
         let results = run_all(vec![1i64, 2, 3], MAX_PARALLEL, |id| {
-            let work = prepare_workspace(id, &root.join(format!("tasks/{id}")), Some(&repo))?;
+            // Count the whole job, so the check is about the queue, not git's speed.
             let _g = load.enter();
+            let work = prepare_workspace(id, &root.join(format!("tasks/{id}")), Some(&repo))?;
             runner::run(&RunSpec {
                 program: agent.clone(),
                 args: vec![id.to_string()],
@@ -205,7 +206,10 @@ mod tests {
             .map(|o| (work, o))
         });
         assert_eq!(load.peak(), 3, "all three ran at the same time");
-        assert!(start.elapsed() < Duration::from_millis(1400));
+        assert!(
+            start.elapsed() < Duration::from_millis(2800),
+            "ran in parallel, not one after another"
+        );
         for (id, r) in (1..=3).zip(results) {
             let (work, outcome) = r.unwrap();
             assert!(outcome.succeeded());

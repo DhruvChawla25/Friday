@@ -220,6 +220,26 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
 - [x] **T84** Cost in `fridayd task show` · `area: core`, `size: S`
   → Show what a task cost, from the spending ledger (T47), when the AI reported a cost. **Done when** tested.
 
+## Thu 31 Dec: extras
+- [x] **T85** `fridayd stats` · `area: core`, `size: S`
+  → Totals for a period (default: this month; `--year` for the year): tasks done and failed, per AI, success rate, and money spent. **Done when** the numbers and text are tested.
+- [x] **T86** Say which defaults the brief used · `area: core`, `area: ai`, `size: S`
+  → When `fridayd run` sends a playbook brief, it also prints the defaults it filled in ("Defaults: pages = Home, Menu…"), so you can stop and correct them. **Done when** tested.
+
+## Fri 1 Jan: extras
+- [x] **T87** `fridayd plan --today` · `area: core`, `size: S`
+  → Just today's line of the study plan ("Revise Physics (exam tomorrow)"), for a quick look or a widget later. **Done when** tested.
+- [x] **T88** Rename a shortcut · `area: core`, `size: S`
+  → `fridayd shortcut rename <name> <new name>` keeps the request and its place in the list. **Done when** tested.
+- [x] **T89** `fridayd stats --week` · `area: core`, `size: S`
+  → The same totals since Monday. **Done when** the week start is tested, also across the new year.
+- [x] **T90** `fridayd paths --size` · `area: core`, `size: S`
+  → How much space each Friday file and folder takes, biggest first, with a total. **Done when** tested.
+- [x] **T91** Shortcut names on Tab · `area: core`, `size: S`
+  → `fridayd do <Tab>` completes your own shortcuts in bash and zsh. **Done when** the bash script is tested.
+- [x] **T92** Slides playbook · `area: ai`, `size: S`
+  → `ai/playbooks/slides.md`: a presentation with one idea per slide, speaker notes that fit the time, sources, and likely questions. **Done when** routing and filling are tested.
+
 ---
 
 ## After 19 Dec (needs your Mac, or you)

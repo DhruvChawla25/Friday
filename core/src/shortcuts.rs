@@ -21,6 +21,15 @@ fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
+fn check_name(name: &str) -> Result<(), String> {
+    if valid_name(name) {
+        return Ok(());
+    }
+    Err(format!(
+        "\"{name}\" is not a valid name (letters, digits, - and _, up to 40)"
+    ))
+}
+
 /// All shortcuts, in file order.
 pub fn load(file: &Path) -> Vec<(String, String)> {
     std::fs::read_to_string(file)
@@ -50,19 +59,15 @@ pub fn get(file: &Path, name: &str) -> Option<String> {
         .map(|(_, r)| r)
 }
 
-/// `fridayd shortcut add|list|remove`.
+/// `fridayd shortcut add|list|rename|remove`.
 pub fn run_cli(file: &Path, args: &[String]) -> Result<String, String> {
-    let usage = "USAGE:\n  fridayd shortcut add <name> \"<request>\"\n  fridayd shortcut list\n  fridayd shortcut remove <name>\n  fridayd do <name>\n";
+    let usage = "USAGE:\n  fridayd shortcut add <name> \"<request>\"\n  fridayd shortcut list\n  fridayd shortcut rename <name> <new name>\n  fridayd shortcut remove <name>\n  fridayd do <name>\n";
     match args.first().map(String::as_str) {
         Some("add") => {
             let name = args.get(1).ok_or(usage)?;
             let request = args[2..].join(" ");
             let request = request.trim();
-            if !valid_name(name) {
-                return Err(format!(
-                    "\"{name}\" is not a valid name (letters, digits, - and _, up to 40)"
-                ));
-            }
+            check_name(name)?;
             if request.is_empty() || request.contains('\n') {
                 return Err(usage.into());
             }
@@ -74,6 +79,8 @@ pub fn run_cli(file: &Path, args: &[String]) -> Result<String, String> {
             save(file, &all)?;
             Ok(format!("Saved. Run it with: fridayd do {name}\n"))
         }
+        // One name per line and nothing else, for tab completion.
+        Some("names") => Ok(load(file).iter().map(|(n, _)| format!("{n}\n")).collect()),
         Some("list") | None => {
             let all = load(file);
             if all.is_empty() {
@@ -82,6 +89,21 @@ pub fn run_cli(file: &Path, args: &[String]) -> Result<String, String> {
                 );
             }
             Ok(all.iter().map(|(n, r)| format!("{n:<20} {r}\n")).collect())
+        }
+        Some("rename") => {
+            let (old, new) = (args.get(1).ok_or(usage)?, args.get(2).ok_or(usage)?);
+            check_name(new)?;
+            let mut all = load(file);
+            let at = all
+                .iter()
+                .position(|(n, _)| n == old)
+                .ok_or_else(|| format!("no shortcut called \"{old}\""))?;
+            if all.iter().any(|(n, _)| n == new) {
+                return Err(format!("\"{new}\" already exists; remove it first"));
+            }
+            all[at].0 = new.clone();
+            save(file, &all)?;
+            Ok(format!("Renamed. Run it with: fridayd do {new}\n"))
         }
         Some("remove") => {
             let name = args.get(1).ok_or(usage)?;
@@ -146,5 +168,31 @@ mod tests {
         run_cli(&file, &args(&["remove", "fix-tests"])).unwrap();
         assert_eq!(get(&file, "fix-tests"), None);
         assert!(run_cli(&file, &args(&["remove", "fix-tests"])).is_err());
+    }
+
+    #[test]
+    fn rename_keeps_the_request_and_the_order() {
+        let file = std::env::temp_dir()
+            .join(format!("friday-shortcut-rename-{}", std::process::id()))
+            .join("shortcuts.txt");
+        let _ = std::fs::remove_file(&file);
+        assert_eq!(run_cli(&file, &args(&["names"])).unwrap(), "");
+        run_cli(&file, &args(&["add", "a", "first"])).unwrap();
+        run_cli(&file, &args(&["add", "b", "second"])).unwrap();
+        run_cli(&file, &args(&["rename", "a", "c"])).unwrap();
+        assert_eq!(run_cli(&file, &args(&["names"])).unwrap(), "c\nb\n");
+        let pair = |n: &str, r: &str| (n.to_string(), r.to_string());
+        assert_eq!(load(&file), vec![pair("c", "first"), pair("b", "second")]);
+        for bad in [
+            ["rename", "a", "d"],
+            ["rename", "c", "b"],
+            ["rename", "c", "x y"],
+        ] {
+            assert!(run_cli(&file, &args(&bad)).is_err(), "{bad:?}");
+        }
+        assert!(run_cli(&file, &args(&["rename", "c"])).is_err());
+        let missing = run_cli(&file, &args(&["rename", "a", "b"])).unwrap_err();
+        assert_eq!(missing, "no shortcut called \"a\"", "even when b is taken");
+        assert_eq!(load(&file).len(), 2, "a refused rename changes nothing");
     }
 }

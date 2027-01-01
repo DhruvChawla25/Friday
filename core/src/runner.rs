@@ -236,7 +236,11 @@ mod tests {
         let text = log(&spec);
         assert!(text.contains("prompt: say hi"), "{text}");
         assert!(
-            text.contains(&format!("cwd: {}", work_dir.display())),
+            // On macOS the temp folder is a link (/var is /private/var).
+            text.contains(&format!(
+                "cwd: {}",
+                work_dir.canonicalize().unwrap().display()
+            )),
             "{text}"
         );
         assert!(text.contains("oops"));

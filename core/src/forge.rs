@@ -426,6 +426,9 @@ mod tests {
                 "writing",
             ),
             ("draft a cover letter for a rust internship", "writing"),
+            ("make a presentation on operating systems", "slides"),
+            ("10 slides about our app for the seminar", "slides"),
+            ("create a ppt for my physics project", "slides"),
         ];
         for (request, id) in cases {
             assert_eq!(

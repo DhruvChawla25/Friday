@@ -8,8 +8,8 @@
 use friday_core::{
     agents, api, app_control, approvals, apps, autopilot, brain, briefing, caddy, completions,
     deploy, doctor, eval, forge, language, limits, models, paths, pipeline, placement, planner,
-    remote, review, router, runner, server_info, shortcuts, spending, status, study, summary,
-    task_cli, tasks, training, vault,
+    remote, review, router, runner, server_info, shortcuts, spending, stats, status, study,
+    summary, task_cli, tasks, training, vault,
 };
 
 const HELP: &str = "fridayd: Friday Core
@@ -31,7 +31,7 @@ USAGE:
   fridayd eval [file]       Score the Friday brain on ai/eval/phrases.jsonl
   fridayd serve [port] [--tailnet]  Local API on 127.0.0.1 (+ the Tailscale address with --tailnet)
   fridayd budget [set <$>]  Monthly budget for paid AI use
-  fridayd plan [file]       Revision plan up to your exams (exams.txt)
+  fridayd plan [file] [--today]  Revision plan up to your exams (exams.txt)
   fridayd language [name]   Reply language: english or haryanvi (hinglish, hindi later)
   fridayd briefing          Morning briefing: overnight tasks, approvals, study, limits
   fridayd review [repo] [--ask]  Check changes not on main; --ask has a free or local AI review them
@@ -44,11 +44,12 @@ USAGE:
                             Copy a project to the server and start it (asks you first)
   fridayd doctor            Check Friday's setup and say what to fix
   fridayd audit [--task N] [--days N]  What Friday did, from the audit log
-  fridayd shortcut ...      add | list | remove short names for requests you repeat
+  fridayd shortcut ...      add | list | rename | remove short names for requests you repeat
   fridayd do <name>         Run a shortcut
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
-  fridayd paths             Where every Friday file lives
+  fridayd paths [--size]    Where every Friday file lives, or how much space it takes
+  fridayd stats [--week|--year]  Tasks done and failed, per AI, and money spent
   fridayd version
 ";
 
@@ -453,11 +454,13 @@ fn main() {
             }
         }
         Some("plan") => {
-            let file = args
-                .get(1)
+            let today = args.iter().any(|a| a == "--today");
+            let file = args[1..]
+                .iter()
+                .find(|a| !a.starts_with("--"))
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(planner::default_file);
-            match planner::run_cli(&file, limits::now()) {
+            match planner::run_cli_with(&file, limits::now(), today) {
                 Ok(text) => print!("{text}"),
                 Err(e) => {
                     eprintln!("{e}");
@@ -897,7 +900,38 @@ fn main() {
             let home = std::env::var_os("HOME")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_default();
-            print!("{}", paths::render(&paths::all(&home)));
+            let items = paths::all(&home);
+            if args.iter().any(|a| a == "--size") {
+                print!("{}", paths::render_sizes(&items));
+            } else {
+                print!("{}", paths::render(&items));
+            }
+        }
+        Some("stats") => {
+            let (period, label) = if args.iter().any(|a| a == "--year") {
+                (stats::Period::Year, "this year")
+            } else if args.iter().any(|a| a == "--week") {
+                (stats::Period::Week, "this week")
+            } else {
+                (stats::Period::Month, "this month")
+            };
+            let path = std::env::var_os("FRIDAY_DB")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(tasks::default_db_path);
+            let now = limits::now();
+            let since = stats::period_start(period, now);
+            let result = tasks::Store::open(&path).and_then(|store| {
+                let list = store.list()?;
+                let spent = spending::Ledger::new(&store)?.total_since(since)?;
+                Ok(stats::render(&stats::compute(&list, spent, since), label))
+            });
+            match result {
+                Ok(text) => print!("{text}"),
+                Err(e) => {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+            }
         }
         Some("version") => println!("fridayd {}", env!("CARGO_PKG_VERSION")),
         _ => print!("{HELP}"),
