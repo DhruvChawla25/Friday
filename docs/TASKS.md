@@ -231,6 +231,8 @@ The Arch laptop runs `fridayd` as a server: it does the heavy computing and host
   → Just today's line of the study plan ("Revise Physics (exam tomorrow)"), for a quick look or a widget later. **Done when** tested.
 - [x] **T88** Rename a shortcut · `area: core`, `size: S`
   → `fridayd shortcut rename <name> <new name>` keeps the request and its place in the list. **Done when** tested.
+- [x] **T89** `fridayd stats --week` · `area: core`, `size: S`
+  → The same totals since Monday. **Done when** the week start is tested, also across the new year.
 
 ---
 

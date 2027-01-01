@@ -49,7 +49,7 @@ USAGE:
   fridayd completions bash|zsh  Tab completion script
   fridayd focus [min|stop]  Study mode for a while (e.g. fridayd focus 25)
   fridayd paths             Where every Friday file lives
-  fridayd stats [--year]    Tasks done and failed, per AI, and money spent
+  fridayd stats [--week|--year]  Tasks done and failed, per AI, and money spent
   fridayd version
 ";
 
@@ -905,6 +905,8 @@ fn main() {
         Some("stats") => {
             let (period, label) = if args.iter().any(|a| a == "--year") {
                 (stats::Period::Year, "this year")
+            } else if args.iter().any(|a| a == "--week") {
+                (stats::Period::Week, "this week")
             } else {
                 (stats::Period::Month, "this month")
             };

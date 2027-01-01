@@ -10,16 +10,21 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Period {
+    Week,
     Month,
     Year,
 }
 
-/// Unix seconds at the start of the month or year that contains `now` (UTC).
+/// Unix seconds at the start of the week (Monday), month or year that
+/// contains `now` (UTC).
 pub fn period_start(period: Period, now: i64) -> i64 {
     let date = crate::audit::date(now);
     let y: i64 = date[..4].parse().unwrap_or(1970);
     let m: i64 = date[5..7].parse().unwrap_or(1);
+    let today = now.div_euclid(86_400);
     let day = match period {
+        // Day 0 (1 Jan 1970) was a Thursday, three days after a Monday.
+        Period::Week => today - (today + 3).rem_euclid(7),
         Period::Month => crate::planner::days_from_civil(y, m, 1),
         Period::Year => crate::planner::days_from_civil(y, 1, 1),
     };
@@ -105,6 +110,18 @@ mod tests {
             "2026-01-01"
         );
         assert_eq!(period_start(Period::Month, now) % 86_400, 0);
+    }
+
+    #[test]
+    fn weeks_start_on_monday() {
+        let start = |d: &str| {
+            let noon = crate::planner::parse_date(d).unwrap() * 86_400 + 43_200;
+            crate::audit::date(period_start(Period::Week, noon))
+        };
+        assert_eq!(start("2026-12-28"), "2026-12-28", "a Monday");
+        assert_eq!(start("2027-01-01"), "2026-12-28", "across the new year");
+        assert_eq!(start("2027-01-03"), "2026-12-28", "a Sunday");
+        assert_eq!(start("2027-01-04"), "2027-01-04");
     }
 
     #[test]
