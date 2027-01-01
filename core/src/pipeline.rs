@@ -225,7 +225,7 @@ pub fn run_existing(
             .map(|f| format!("{} = {}", f.name, f.default))
             .collect();
         print(&format!(
-            "Defaults (not in your request; cancel and ask again to change them): {}",
+            "Defaults (not in your request; name them there to change them): {}",
             used.join(" · ")
         ));
     }
@@ -516,7 +516,7 @@ mod tests {
             );
             assert_eq!(
                 lines[1],
-                "Defaults (not in your request; cancel and ask again to change them): pages = Home, Contact"
+                "Defaults (not in your request; name them there to change them): pages = Home, Contact"
             );
             assert_eq!(
                 store.get(1).unwrap().request,
